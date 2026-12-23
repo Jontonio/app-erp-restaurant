@@ -1,0 +1,55 @@
+@php
+    $enPlataforma = request()->is('plataforma', 'plataforma/*');
+    $usuario = auth($enPlataforma ? 'plataforma' : 'web')->user();
+@endphp
+
+@if ($usuario)
+    <header class="border-b border-stone-200 bg-white">
+        <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+            @if ($enPlataforma)
+                <a href="{{ route('plataforma.empresas') }}" class="font-semibold text-amber-800">Plataforma</a>
+            @else
+                <a href="{{ route('inicio') }}" class="font-semibold text-amber-800">{{ $usuario->empresa->razon_social }}</a>
+
+                <nav class="flex flex-wrap gap-x-4 text-sm">
+                    @can(App\Enums\Permiso::VerMesas->value)
+                        <a href="{{ route('mesas') }}" class="py-2 hover:underline">Mesas</a>
+                        <a href="{{ route('pedidos') }}" class="py-2 hover:underline">Pedidos</a>
+                    @endcan
+                    @can(App\Enums\Permiso::VerCocina->value)
+                        <a href="{{ route('cocina') }}" class="py-2 hover:underline">Cocina</a>
+                    @endcan
+                    @can(App\Enums\Permiso::MarcarAgotados->value)
+                        <a href="{{ route('agotados') }}" class="py-2 hover:underline">Agotados</a>
+                    @endcan
+                    @can(App\Enums\Permiso::GestionarSalones->value)
+                        <a href="{{ route('admin.salones') }}" class="py-2 hover:underline">Salones</a>
+                    @endcan
+                    @can(App\Enums\Permiso::VerCarta->value)
+                        <a href="{{ route('carta') }}" class="py-2 hover:underline">Carta</a>
+                    @endcan
+                    @can(App\Enums\Permiso::GestionarCarta->value)
+                        <a href="{{ route('admin.carta') }}" class="py-2 hover:underline">Editar carta</a>
+                        <a href="{{ route('admin.promociones') }}" class="py-2 hover:underline">Promociones</a>
+                        <a href="{{ route('admin.estaciones') }}" class="py-2 hover:underline">Estaciones</a>
+                    @endcan
+                    @can(App\Enums\Permiso::GestionarUsuarios->value)
+                        <a href="{{ route('admin.usuarios') }}" class="py-2 hover:underline">Usuarios</a>
+                    @endcan
+                    @can(App\Enums\Permiso::GestionarDispositivos->value)
+                        <a href="{{ route('admin.dispositivos') }}" class="py-2 hover:underline">Equipos</a>
+                    @endcan
+                    @unless ($usuario->rol()?->entraConPin())
+                        <a href="{{ route('cuenta') }}" class="py-2 hover:underline">Mi cuenta</a>
+                    @endunless
+                </nav>
+            @endif
+
+            <form method="POST" action="{{ route($enPlataforma ? 'plataforma.salir' : 'salir') }}" class="ml-auto flex items-center gap-3">
+                @csrf
+                <span class="text-sm text-stone-600">{{ $usuario->name }}</span>
+                <x-boton tipo="secundario">Salir</x-boton>
+            </form>
+        </div>
+    </header>
+@endif

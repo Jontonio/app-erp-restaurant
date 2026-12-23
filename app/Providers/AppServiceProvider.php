@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Providers;
+
+use App\Enums\Permiso;
+use App\Http\Middleware\DispositivoVinculado;
+use App\Http\Middleware\EstablecerEmpresa;
+use App\Models\Scopes\EmpresaScope;
+use App\Models\User;
+use App\Support\EmpresaActual;
+use Illuminate\Auth\EloquentUserProvider;
+use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
+
+class AppServiceProvider extends ServiceProvider
+{
+    /**
+     * Register any application services.
+     */
+    public function register(): void
+    {
+        $this->app->singleton(EmpresaActual::class);
+    }
+
+    /**
+     * Bootstrap any application services.
+     */
+    public function boot(): void
+    {
+        // Al autenticar todavía no hay empresa activa: es el usuario quien la determina.
+        Auth::provider('usuarios_empresa', function (Application $app, array $config): EloquentUserProvider {
+            return (new EloquentUserProvider($app['hash'], $config['model']))
+                ->withQuery(fn ($query) => $query->withoutGlobalScope(EmpresaScope::class));
+        });
+
+        // Los datos comunes de la carta afectan a todos los locales: un administrador solo
+        // los cambia si los tiene todos a cargo. Precios y disponibilidad son por local.
+        Gate::define('editar-carta-comun', fn (User $user): bool => $user->can(Permiso::GestionarCarta->value)
+            && $user->accedeATodosLosLocales());
+
+        Livewire::addPersistentMiddleware([EstablecerEmpresa::class, DispositivoVinculado::class]);
+    }
+}

@@ -1,0 +1,20 @@
+<?php
+
+namespace App\Enums;
+
+enum EstadoPedido: string
+{
+    case Abierto = 'abierto';
+    case PorCobrar = 'por_cobrar';
+    /** Se abrió la mesa y no se pidió nada. */
+    case Descartado = 'descartado';
+    /** Su cuenta pasó a otro pedido al juntar mesas. */
+    case Unido = 'unido';
+    /** Lo cerró un administrador mientras no existe la caja (fase 2). No es una venta. */
+    case CierreProvisional = 'cierre_provisional';
+
+    public function estaEnCurso(): bool
+    {
+        return in_array($this, [self::Abierto, self::PorCobrar], true);
+    }
+}
