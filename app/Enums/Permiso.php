@@ -15,4 +15,9 @@ enum Permiso: string
     case AnularPlatos = 'pedidos.anular-platos';
     case VerCocina = 'cocina.ver';
     case MarcarAgotados = 'carta.agotados';
+    case GestionarStock = 'stock.gestionar';
+    /** Abrir y cerrar su turno, cobrar, registrar gastos y retiros. */
+    case OperarCaja = 'caja.operar';
+    /** Crear cajas, ver y cerrar turnos de otros, descontar sin límite y cerrar el día. */
+    case GestionarCajas = 'caja.gestionar';
 }

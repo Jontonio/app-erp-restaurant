@@ -31,7 +31,7 @@ class DatabaseSeeder extends Seeder
 
         $this->crearDemo('20000000001', 'Pollería Demo S.A.C.', Rubro::Polleria, 'dueno@demo.test');
         $this->crearDemo('20000000002', 'Chifa Demo S.A.C.', Rubro::Chifa, 'dueno@chifa.test');
-        $this->call([CartaDemoSeeder::class, MesasDemoSeeder::class]);
+        $this->call([CartaDemoSeeder::class, MesasDemoSeeder::class, CajaDemoSeeder::class]);
     }
 
     private function crearDemo(string $ruc, string $razonSocial, Rubro $rubro, string $email): void

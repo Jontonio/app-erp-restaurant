@@ -148,7 +148,7 @@ new #[Title('Cocina')] class extends Component
     {
         return PedidoItem::query()
             ->where('estacion_id', $this->estacion()->id)
-            ->whereHas('pedido', fn (Builder $query) => $query->whereIn('estado', [EstadoPedido::Abierto, EstadoPedido::PorCobrar]));
+            ->whereHas('pedido', fn (Builder $query) => $query->whereIn('estado', EstadoPedido::enCocina()));
     }
 
     private function estacion(): Estacion

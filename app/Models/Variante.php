@@ -12,13 +12,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Presentación que se vende y tiene precio: 1/4, 1/2, entero. No se borra,
  * se desactiva, porque los pedidos la referencian.
  */
-#[Fillable(['nombre', 'orden', 'activo'])]
+#[Fillable(['nombre', 'orden', 'activo', 'consumo_stock'])]
 class Variante extends Model
 {
     use PerteneceAEmpresa;
 
     protected $attributes = [
         'activo' => true,
+        'consumo_stock' => 1,
     ];
 
     /**
@@ -26,7 +27,7 @@ class Variante extends Model
      */
     protected function casts(): array
     {
-        return ['activo' => 'boolean'];
+        return ['activo' => 'boolean', 'consumo_stock' => 'integer'];
     }
 
     /**

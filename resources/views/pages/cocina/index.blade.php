@@ -37,7 +37,7 @@ new #[Title('Cocina')] class extends Component
             'pendientes' => PedidoItem::where('local_id', $local->id)
                 ->whereNotNull('estacion_id')
                 ->whereIn('estado', [EstadoItem::Pendiente, EstadoItem::EnPreparacion])
-                ->whereHas('pedido', fn ($query) => $query->whereIn('estado', [EstadoPedido::Abierto, EstadoPedido::PorCobrar]))
+                ->whereHas('pedido', fn ($query) => $query->whereIn('estado', EstadoPedido::enCocina()))
                 ->selectRaw('estacion_id, sum(cantidad) as platos')
                 ->groupBy('estacion_id')
                 ->pluck('platos', 'estacion_id'),

@@ -3,6 +3,7 @@
 namespace App\Services\Mesas;
 
 use App\Enums\CanalVenta;
+use App\Enums\EstadoItem;
 use App\Enums\EstadoPedido;
 use App\Events\MesasActualizadas;
 use App\Exceptions\OperacionDeMesaRechazada;
@@ -12,6 +13,7 @@ use App\Models\Mesa;
 use App\Models\Pedido;
 use App\Models\PedidoItem;
 use App\Models\User;
+use App\Services\Stock\Kardex;
 use Closure;
 use Illuminate\Support\Facades\DB;
 
@@ -25,6 +27,8 @@ class GestionMesas
 {
     /** Reintentos si la base de datos detecta un bloqueo cruzado entre dos equipos. */
     private const INTENTOS = 3;
+
+    public function __construct(private Kardex $kardex) {}
 
     public function abrir(Mesa $mesa, User $mozo): Pedido
     {
@@ -269,6 +273,8 @@ class GestionMesas
     private function cerrarConMotivo(Pedido $pedido, string $motivo): Pedido
     {
         $antes = ['estado' => $pedido->estado->value, 'total' => $pedido->total];
+        // La cocina ya no prepara lo pendiente de un pedido cerrado: su reserva vuelve al stock.
+        $this->kardex->liberar($pedido->local_id, PedidoItem::where('pedido_id', $pedido->id)->where('estado', EstadoItem::Pendiente)->lockForUpdate()->get());
         $this->cerrar($pedido, EstadoPedido::CierreProvisional);
 
         Auditoria::registrar(

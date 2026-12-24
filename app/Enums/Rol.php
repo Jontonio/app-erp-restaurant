@@ -71,12 +71,15 @@ enum Rol: string
                 Permiso::AnularPlatos,
                 Permiso::VerCocina,
                 Permiso::MarcarAgotados,
+                Permiso::GestionarStock,
+                Permiso::OperarCaja,
+                Permiso::GestionarCajas,
             ],
             // La carta y las mesas muestran importes: cocina y almacén no las ven.
             self::Mozo => [Permiso::VerCarta, Permiso::VerMesas, Permiso::AtenderMesas],
-            self::Cajero => [Permiso::VerCarta, Permiso::VerMesas],
+            self::Cajero => [Permiso::VerCarta, Permiso::VerMesas, Permiso::OperarCaja],
             self::Cocina => [Permiso::VerCocina, Permiso::MarcarAgotados],
-            self::Almacenero => [],
+            self::Almacenero => [Permiso::GestionarStock],
         };
     }
 }

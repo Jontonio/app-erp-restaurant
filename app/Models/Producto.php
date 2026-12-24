@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TipoControlStock;
 use App\Enums\TipoProducto;
 use App\Models\Concerns\PerteneceAEmpresa;
 use Database\Factories\ProductoFactory;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Plato, bebida o combo. Sus datos son comunes a la empresa; la estación, la
  * disponibilidad y los precios dependen de cada local.
  */
-#[Fillable(['categoria_id', 'tipo', 'nombre', 'nombre_corto', 'descripcion', 'foto', 'activo'])]
+#[Fillable(['categoria_id', 'tipo', 'nombre', 'nombre_corto', 'descripcion', 'foto', 'activo', 'control_stock'])]
 class Producto extends Model
 {
     /** @use HasFactory<ProductoFactory> */
@@ -24,6 +25,7 @@ class Producto extends Model
     protected $attributes = [
         'tipo' => 'simple',
         'activo' => true,
+        'control_stock' => 'sin_control',
     ];
 
     /**
@@ -34,6 +36,7 @@ class Producto extends Model
         return [
             'tipo' => TipoProducto::class,
             'activo' => 'boolean',
+            'control_stock' => TipoControlStock::class,
         ];
     }
 

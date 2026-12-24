@@ -5,15 +5,17 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * Mozos y cajeros van directo a las mesas, y la cocina a sus comandas.
+ * Cada rol va directo a su pantalla: mesas, caja, cocina o stock.
  */
 new #[Title('Inicio')] class extends Component
 {
     public function mount(): void
     {
         $destino = match (auth()->user()->rol()) {
-            Rol::Mozo, Rol::Cajero => 'mesas',
+            Rol::Mozo => 'mesas',
+            Rol::Cajero => 'caja',
             Rol::Cocina => 'cocina',
+            Rol::Almacenero => 'stock',
             default => null,
         };
 

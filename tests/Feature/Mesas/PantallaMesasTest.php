@@ -44,9 +44,9 @@ it('muestra solo las mesas del local', function () {
     abrirConPin('/mesas', Rol::Mozo, $local)->assertOk()->assertSee('Propia')->assertDontSee(['Vecina', 'Ajena']);
 });
 
-it('lleva a mozos y cajeros directo a las mesas', function (Rol $rol) {
-    abrirConPin('/', $rol, Local::factory()->create())->assertRedirect(route('mesas'));
-})->with([Rol::Mozo, Rol::Cajero]);
+it('lleva al mozo directo a las mesas y al cajero a la caja', function (Rol $rol, string $ruta) {
+    abrirConPin('/', $rol, Local::factory()->create())->assertRedirect(route($ruta));
+})->with([[Rol::Mozo, 'mesas'], [Rol::Cajero, 'caja']]);
 
 it('responde 403 a cocina y almacén', function (Rol $rol) {
     abrirConPin('/mesas', $rol, Local::factory()->create())->assertForbidden();

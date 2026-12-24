@@ -30,3 +30,23 @@
 6. ¿Se redondea el total en efectivo? *No por ahora; confírmalo con tu contador.*
 7. ¿Se puede cobrar sin conexión? *No: solo tomar pedidos, para que la caja siempre cuadre.*
 8. ¿Qué ticketera tienes (modelo; USB o red) y la PC de caja usa Windows? *Lo necesito antes del módulo 12; no frena los anteriores.*
+
+## Estado al 24/12/2026
+Hechos y con pruebas (319 en verde): módulos 8, 9, 10, 11 y 13. El día simulado completo cuadra en caja y stock. Las dudas 2 a 7 se resolvieron con lo recomendado.
+
+## Pendientes
+1. **Prueba en el navegador de cada módulo.** No se hizo: el servidor local se saturó. Seguir la guía manual de abajo.
+2. **Módulo 12, cola de impresión.** Solo existe el ticket de 80 mm de la nota de venta, que se imprime desde el navegador (`/caja/ventas/{venta}/ticket`). Faltan las tablas `impresoras` y `trabajos_impresion`, el programa de la PC del local, la comanda de respaldo y la precuenta. Necesita la respuesta a la duda 8.
+3. **Cierre provisional.** Sigue activo. El plan dice que el cobro lo reemplaza, pero quitarlo obliga a cambiar pruebas de la fase 1. Falta tu decisión.
+4. **Duda 1: cajero con pedidos para llevar y delivery.** No está habilitado. Falta tu decisión.
+5. **Anular una nota de venta.** No existe todavía.
+6. **Turno abandonado.** Un administrador no puede cerrar el turno de un cajero que se fue sin cerrarlo, y ese turno impide el cierre del día.
+7. **`erp_central`.** No se actualizó. Las migraciones corrieron solo en `erp_restaurante_local` y `erp_pruebas`. Al actualizar otra base, correr también `RolSeeder` para los permisos nuevos de caja y stock.
+
+## Guía manual
+1. `php artisan serve` y entrar con `dueno@demo.test` / `password`. En **Stock**, el pollo debe mostrar 10 pollos (lo crea `CajaDemoSeeder`).
+2. En la tableta del mozo (PIN 1234), abrir una mesa y pedir 1/2 pollo y 2 gaseosas. En Stock, "En cocina" debe mostrar 4/8 y 2.
+3. En **Caja**, abrir el turno con 100, tocar la mesa y cobrar "Entre personas" con 2: la primera parte en efectivo con 50 (revisar el vuelto y "Imprimir ticket") y el resto con Yape. La mesa queda libre.
+4. Un descuento mayor al 10 % debe pedir el PIN 9999 del dueño.
+5. Registrar un gasto y cerrar el turno contando billetes: debe decir "La caja cuadra".
+6. En **Cierre del día**, decidir el sobrante del pollo y cerrar.

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\EstadoItem;
+use App\Enums\TipoControlStock;
 use App\Models\Concerns\PerteneceAEmpresa;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'local_id', 'pedido_id', 'envio_id', 'item_padre_id', 'producto_id', 'variante_id', 'estacion_id',
     'nombre', 'variante', 'cantidad', 'precio', 'importe', 'nota', 'estado', 'preparacion_at', 'listo_at', 'anulado_at', 'recogido_at',
-    'promocion', 'precio_normal',
+    'promocion', 'precio_normal', 'control_stock', 'unidades_stock',
 ])]
 class PedidoItem extends Model
 {
@@ -37,6 +38,8 @@ class PedidoItem extends Model
             'listo_at' => 'datetime',
             'anulado_at' => 'datetime',
             'recogido_at' => 'datetime',
+            'control_stock' => TipoControlStock::class,
+            'unidades_stock' => 'integer',
         ];
     }
 

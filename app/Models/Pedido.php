@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CanalVenta;
+use App\Enums\DivisionCuenta;
 use App\Enums\EstadoItem;
 use App\Enums\EstadoPedido;
 use App\Models\Concerns\PerteneceAEmpresa;
@@ -32,9 +33,19 @@ class Pedido extends Model
             'canal' => CanalVenta::class,
             'estado' => EstadoPedido::class,
             'total' => 'decimal:2',
+            'cobrado' => 'decimal:2',
+            'division' => DivisionCuenta::class,
             'cuenta_pedida_at' => 'datetime',
             'cerrado_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Lo que falta cobrar de la cuenta.
+     */
+    public function pendiente(): string
+    {
+        return bcsub((string) $this->total, (string) $this->cobrado, 2);
     }
 
     public function estaVacio(): bool
@@ -76,6 +87,14 @@ class Pedido extends Model
     public function items(): HasMany
     {
         return $this->hasMany(PedidoItem::class)->whereNull('item_padre_id')->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<Venta, $this>
+     */
+    public function ventas(): HasMany
+    {
+        return $this->hasMany(Venta::class)->orderBy('id');
     }
 
     /**

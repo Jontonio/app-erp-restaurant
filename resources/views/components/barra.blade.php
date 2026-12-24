@@ -22,6 +22,15 @@
                     @can(App\Enums\Permiso::MarcarAgotados->value)
                         <a href="{{ route('agotados') }}" class="py-2 hover:underline">Agotados</a>
                     @endcan
+                    @can(App\Enums\Permiso::OperarCaja->value)
+                        <a href="{{ route('caja') }}" class="py-2 hover:underline">Caja</a>
+                    @endcan
+                    @can(App\Enums\Permiso::GestionarCajas->value)
+                        <a href="{{ route('cierre') }}" class="py-2 hover:underline">Cierre del día</a>
+                    @endcan
+                    @can(App\Enums\Permiso::GestionarStock->value)
+                        <a href="{{ route('stock') }}" class="py-2 hover:underline">Stock</a>
+                    @endcan
                     @can(App\Enums\Permiso::GestionarSalones->value)
                         <a href="{{ route('admin.salones') }}" class="py-2 hover:underline">Salones</a>
                     @endcan

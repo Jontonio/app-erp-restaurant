@@ -32,6 +32,7 @@ class Empresa extends Model
         return [
             'rubro' => Rubro::class,
             'estado' => EstadoEmpresa::class,
+            'descuento_maximo_cajero' => 'decimal:2',
         ];
     }
 

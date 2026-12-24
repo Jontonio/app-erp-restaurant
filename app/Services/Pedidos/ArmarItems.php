@@ -3,6 +3,7 @@
 namespace App\Services\Pedidos;
 
 use App\Enums\CanalVenta;
+use App\Enums\TipoControlStock;
 use App\Exceptions\PedidoRechazado;
 use App\Models\Local;
 use App\Models\Variante;
@@ -80,6 +81,7 @@ class ArmarItems
                     'nombre' => $componente['nombre'],
                     'variante' => $componente['variante'],
                     'cantidad' => $componente['cantidad'] * $linea['cantidad'],
+                    ...$this->stock($componente['control_stock'], $componente['consumo_stock'], $componente['cantidad'] * $linea['cantidad']),
                     // La nota del combo debe llegar a quien prepara cada parte.
                     'nota' => $linea['nota'] ?? null,
                 ],
@@ -95,6 +97,7 @@ class ArmarItems
                 'nombre' => $producto['nombre'],
                 'variante' => $variante['nombre'],
                 'cantidad' => $linea['cantidad'],
+                ...$this->stock($producto['control_stock'], $variante['consumo_stock'], $linea['cantidad']),
                 'precio' => $precio,
                 'importe' => bcmul($precio, (string) $linea['cantidad'], 2),
                 'promocion' => $promocion,
@@ -144,6 +147,18 @@ class ArmarItems
         }
 
         return $precio;
+    }
+
+    /**
+     * Lo que el ítem reservará del stock, con el control vigente al enviar.
+     *
+     * @return array{control_stock: ?string, unidades_stock: ?int}
+     */
+    private function stock(string $control, int $consumo, int $cantidad): array
+    {
+        return TipoControlStock::from($control)->controla()
+            ? ['control_stock' => $control, 'unidades_stock' => $consumo * $cantidad]
+            : ['control_stock' => null, 'unidades_stock' => null];
     }
 
     private function nombre(int $varianteId): string

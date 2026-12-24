@@ -14,6 +14,7 @@ use App\Models\Local;
 use App\Models\Pedido;
 use App\Models\PedidoItem;
 use App\Models\User;
+use App\Services\Stock\Kardex;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -26,7 +27,7 @@ class EnviarPedido
     /** Reintentos si la base de datos detecta un bloqueo cruzado entre dos equipos. */
     private const INTENTOS = 3;
 
-    public function __construct(private ArmarItems $armarItems) {}
+    public function __construct(private ArmarItems $armarItems, private Kardex $kardex) {}
 
     /**
      * Agrega a la cuenta "pedido_id" o, si no viene, abre un pedido del canal indicado.
@@ -71,18 +72,20 @@ class EnviarPedido
             'clave_idempotencia' => $datos['clave'],
         ]);
 
-        $estaciones = [];
+        $guardados = [];
 
         foreach ($this->armarItems->handle(Local::findOrFail($pedido->local_id), $pedido->canal, $datos['items']) as $item) {
-            $padre = $this->guardarItem($envio, $item);
-            $estaciones[] = $padre->estacion_id;
+            $guardados[] = $padre = $this->guardarItem($envio, $item);
 
             foreach ($item['hijos'] as $hijo) {
-                $estaciones[] = $this->guardarItem($envio, $hijo, $padre->id)->estacion_id;
+                $guardados[] = $this->guardarItem($envio, $hijo, $padre->id);
             }
         }
 
+        // Si algo no alcanza, se rechaza todo el envío: dos mozos no venden el último plato.
+        $this->kardex->reservar($pedido->local_id, $guardados);
         $pedido->recalcularTotal();
+        $estaciones = array_column($guardados, 'estacion_id');
 
         PedidoActualizado::dispatch($pedido->local_id, $pedido->id, array_values(array_unique(array_filter($estaciones))));
 

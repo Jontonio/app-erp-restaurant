@@ -54,6 +54,9 @@ new #[Title('Pedido')] class extends Component
 
     public string $pin = '';
 
+    /** Una bebida cerrada ya servida puede volver al stock en lugar de ser merma. */
+    public bool $vuelveAlStock = false;
+
     public function mount(?Pedido $pedido = null, ?string $canal = null): void
     {
         if ($pedido?->exists) {
@@ -124,7 +127,7 @@ new #[Title('Pedido')] class extends Component
     public function cancelarAnulacion(): void
     {
         $this->resetErrorBag();
-        $this->reset('anularId', 'cantidad', 'motivo', 'autorizaId', 'pin');
+        $this->reset('anularId', 'cantidad', 'motivo', 'autorizaId', 'pin', 'vuelveAlStock');
     }
 
     public function anular(AnularItem $anularItem, AutorizacionPorPin $autorizacion): void
@@ -143,7 +146,7 @@ new #[Title('Pedido')] class extends Component
         $autoriza = $necesitaPin ? $autorizacion->verificar($this->local(), $datos['autorizaId'], $datos['pin']) : auth()->user();
 
         try {
-            $anularItem->handle($item, (int) $datos['cantidad'], $datos['motivo'], auth()->user(), $autoriza);
+            $anularItem->handle($item, (int) $datos['cantidad'], $datos['motivo'], auth()->user(), $autoriza, $this->vuelveAlStock);
             $this->cancelarAnulacion();
         } catch (PedidoRechazado $e) {
             $this->addError('motivo', $e->getMessage());
@@ -348,9 +351,9 @@ new #[Title('Pedido')] class extends Component
 
                             <div x-show="ficha.producto.variantes.length > 1" class="flex flex-wrap gap-2" role="group" aria-label="Presentación">
                                 <template x-for="variante in ficha.producto.variantes" x-bind:key="variante.id">
-                                    <button type="button" x-on:click="ficha.item.variante_id = variante.id" x-bind:aria-pressed="ficha.item.variante_id === variante.id"
-                                        x-bind:class="ficha.item.variante_id === variante.id ? 'bg-amber-700 text-white' : 'border border-stone-300'" class="min-h-12 rounded-lg px-4 font-medium"
-                                        x-text="`${variante.nombre} · ${soles(precioDe(variante).precio)}`"></button>
+                                    <button type="button" x-on:click="ficha.item.variante_id = variante.id" x-bind:aria-pressed="ficha.item.variante_id === variante.id" x-bind:disabled="variante.agotada"
+                                        x-bind:class="ficha.item.variante_id === variante.id ? 'bg-amber-700 text-white' : 'border border-stone-300'" class="min-h-12 rounded-lg px-4 font-medium disabled:opacity-50"
+                                        x-text="`${variante.nombre} · ${variante.agotada ? 'Agotado' : soles(precioDe(variante).precio)}`"></button>
                                 </template>
                             </div>
 
@@ -448,6 +451,12 @@ new #[Title('Pedido')] class extends Component
                                     <x-campo nombre="cantidad" etiqueta="Cuántos anular" type="number" min="1" max="{{ $item->cantidad }}" />
                                 @endif
                                 <x-campo nombre="motivo" etiqueta="Motivo" placeholder="El cliente cambió de plato" />
+                                @if (collect([$item, ...$item->hijos])->contains(fn ($parte) => $parte->control_stock === App\Enums\TipoControlStock::Unidad && App\Services\Stock\Kardex::consumio($parte->estado)))
+                                    <label class="flex min-h-11 items-center gap-3">
+                                        <input type="checkbox" wire:model="vuelveAlStock" class="size-5">
+                                        Vuelve al stock (está cerrado y se puede vender)
+                                    </label>
+                                @endif
                                 @if ($necesitaPin)
                                     @if (count($autorizadores) === 0)
                                         <p class="text-sm text-red-700">Ningún administrador tiene PIN de autorización. Se crea en “Mi cuenta”.</p>

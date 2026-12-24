@@ -76,7 +76,7 @@ new class extends Component
             ->whereNotNull('estacion_id')
             ->whereNull('recogido_at')
             ->whereHas('envio', fn (Builder $query) => $query->where('user_id', auth()->id()))
-            ->whereHas('pedido', fn (Builder $query) => $query->whereIn('estado', [EstadoPedido::Abierto, EstadoPedido::PorCobrar]));
+            ->whereHas('pedido', fn (Builder $query) => $query->whereIn('estado', EstadoPedido::enCocina()));
     }
 };
 ?>

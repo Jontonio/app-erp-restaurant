@@ -3,22 +3,28 @@
 namespace App\Services\Cocina;
 
 use App\Enums\EstadoItem;
+use App\Enums\EstadoPedido;
 use App\Events\PedidoActualizado;
 use App\Events\PlatosListos;
 use App\Models\Envio;
 use App\Models\Estacion;
 use App\Models\Pedido;
 use App\Models\PedidoItem;
+use App\Services\Stock\Kardex;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Cambia el estado de los platos de una estación. Cada paso indica desde qué estados
  * vale: si otro cocinero se adelantó o el plato se anuló, no hace nada.
+ *
+ * Un plato que sale de pendiente consume lo que había reservado del stock.
  */
 class AvanzarPlatos
 {
     private const INTENTOS = 3;
+
+    public function __construct(private Kardex $kardex) {}
 
     /**
      * @param  list<int>  $itemIds
@@ -59,7 +65,7 @@ class AvanzarPlatos
             // Mismo orden de bloqueo que al enviar y anular: primero el pedido.
             $pedido = Pedido::whereKey(PedidoItem::whereKey($itemIds)->value('pedido_id'))->lockForUpdate()->first();
 
-            if ($pedido === null || ! $pedido->estado->estaEnCurso()) {
+            if ($pedido === null || ! in_array($pedido->estado, EstadoPedido::enCocina(), true)) {
                 return 0;
             }
 
@@ -74,6 +80,8 @@ class AvanzarPlatos
                 return 0;
             }
 
+            $empiezan = $items->filter(fn (PedidoItem $item): bool => $item->estado === EstadoItem::Pendiente && $nuevo !== EstadoItem::Pendiente);
+
             foreach ($items as $item) {
                 $item->update([
                     'estado' => $nuevo,
@@ -84,6 +92,7 @@ class AvanzarPlatos
             }
 
             $this->actualizarCombos($items);
+            $this->kardex->consumir($pedido->local_id, $empiezan);
 
             PedidoActualizado::dispatch($pedido->local_id, $pedido->id, [$estacion->id]);
             Envio::whereKey($items->pluck('envio_id')->unique()->all())

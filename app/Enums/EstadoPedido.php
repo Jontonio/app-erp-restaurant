@@ -12,9 +12,22 @@ enum EstadoPedido: string
     case Unido = 'unido';
     /** Lo cerró un administrador mientras no existe la caja (fase 2). No es una venta. */
     case CierreProvisional = 'cierre_provisional';
+    /** Pagado por completo con una o más notas de venta. */
+    case Cobrado = 'cobrado';
 
     public function estaEnCurso(): bool
     {
         return in_array($this, [self::Abierto, self::PorCobrar], true);
+    }
+
+    /**
+     * Estados cuyos platos todavía prepara la cocina: un pedido para llevar suele
+     * cobrarse antes de prepararse.
+     *
+     * @return list<self>
+     */
+    public static function enCocina(): array
+    {
+        return [self::Abierto, self::PorCobrar, self::Cobrado];
     }
 }

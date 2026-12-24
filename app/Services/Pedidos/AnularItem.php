@@ -3,6 +3,7 @@
 namespace App\Services\Pedidos;
 
 use App\Enums\EstadoItem;
+use App\Enums\TipoControlStock;
 use App\Events\MesasActualizadas;
 use App\Events\PedidoActualizado;
 use App\Exceptions\PedidoRechazado;
@@ -11,22 +12,29 @@ use App\Models\Auditoria;
 use App\Models\Pedido;
 use App\Models\PedidoItem;
 use App\Models\User;
+use App\Models\VentaItem;
+use App\Services\Stock\Kardex;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Anula un plato ya enviado, completo o en parte. No se borra: queda en el pedido
  * con quién lo pidió, quién lo autorizó y el motivo.
+ *
+ * Si no se había preparado, libera su reserva de stock. Si ya se preparó, es merma;
+ * solo un producto por unidad (una bebida cerrada) puede volver al stock.
  */
 class AnularItem
 {
     private const INTENTOS = 3;
 
+    public function __construct(private Kardex $kardex) {}
+
     /**
      * @throws PedidoRechazado
      */
-    public function handle(PedidoItem $item, int $cantidad, string $motivo, User $solicita, User $autoriza): Anulacion
+    public function handle(PedidoItem $item, int $cantidad, string $motivo, User $solicita, User $autoriza, bool $vuelveAlStock = false): Anulacion
     {
-        return DB::transaction(function () use ($item, $cantidad, $motivo, $solicita, $autoriza): Anulacion {
+        return DB::transaction(function () use ($item, $cantidad, $motivo, $solicita, $autoriza, $vuelveAlStock): Anulacion {
             // Mismo orden de bloqueo que al enviar: primero el pedido, luego sus ítems.
             $pedido = Pedido::whereKey($item->pedido_id)->lockForUpdate()->firstOrFail();
             $item = PedidoItem::whereKey($item->id)->lockForUpdate()->firstOrFail();
@@ -36,12 +44,22 @@ class AnularItem
             $anulado = $cantidad === $item->cantidad ? $item : $this->separar($item, $cantidad);
             $partes = [$anulado, ...$anulado->hijos()->lockForUpdate()->get()];
             $estadoPrevio = $this->estadoMasAvanzado($partes);
+            $preparadas = array_filter($partes, fn (PedidoItem $parte): bool => Kardex::consumio($parte->estado));
+            $devueltas = array_filter($preparadas, fn (PedidoItem $parte): bool => $vuelveAlStock && $parte->control_stock === TipoControlStock::Unidad);
+
+            $this->kardex->liberar($pedido->local_id, array_filter($partes, fn (PedidoItem $parte): bool => $parte->estado === EstadoItem::Pendiente));
+            $this->kardex->revertir($pedido->local_id, $devueltas, true, "Anulado: {$motivo}");
+            $this->kardex->revertir($pedido->local_id, array_diff_key($preparadas, $devueltas), false, "Anulado: {$motivo}");
 
             foreach ($partes as $parte) {
                 $parte->update(['estado' => EstadoItem::Anulado, 'anulado_at' => now()]);
             }
 
             $pedido->recalcularTotal();
+
+            if (bccomp((string) $pedido->total, (string) $pedido->cobrado, 2) < 0) {
+                throw new PedidoRechazado("La cuenta ya tiene cobros por S/ {$pedido->cobrado}: no puede quedar en menos.");
+            }
 
             $anulacion = Anulacion::create([
                 'local_id' => $pedido->local_id,
@@ -62,6 +80,7 @@ class AnularItem
                     'importe' => $anulado->importe,
                     'motivo' => $motivo,
                     'autorizado_por' => $autoriza->id,
+                    'vuelve_al_stock' => $devueltas !== [],
                 ],
                 $pedido->local_id,
             );
@@ -83,6 +102,7 @@ class AnularItem
             $item->pedido_id !== $pedido->id, ! $pedido->estado->estaEnCurso() => 'La cuenta cambió. Vuelve a abrirla.',
             $item->item_padre_id !== null => 'Un plato de un combo no se anula suelto: anula el combo.',
             $item->estado === EstadoItem::Anulado => 'Ese plato ya estaba anulado.',
+            VentaItem::where('pedido_item_id', $item->id)->exists() => 'Ese plato ya se cobró: no se puede anular.',
             $cantidad < 1 || $cantidad > $item->cantidad => "Puedes anular de 1 a {$item->cantidad}.",
             default => null,
         };
@@ -99,12 +119,19 @@ class AnularItem
     {
         $original = $item->cantidad;
         $parte = $this->copiar($item, $cantidad);
-        $item->update(['cantidad' => $original - $cantidad, 'importe' => bcmul($item->precio, (string) ($original - $cantidad), 2)]);
+        $item->update([
+            'cantidad' => $original - $cantidad,
+            'importe' => bcmul($item->precio, (string) ($original - $cantidad), 2),
+            'unidades_stock' => $this->unidadesDe($item, $original, $original - $cantidad),
+        ]);
 
         foreach ($item->hijos()->lockForUpdate()->get() as $hijo) {
             $porUnidad = intdiv($hijo->cantidad, $original);
             $this->copiar($hijo, $porUnidad * $cantidad, $parte->id);
-            $hijo->update(['cantidad' => $porUnidad * ($original - $cantidad)]);
+            $hijo->update([
+                'cantidad' => $porUnidad * ($original - $cantidad),
+                'unidades_stock' => $this->unidadesDe($hijo, $hijo->cantidad, $porUnidad * ($original - $cantidad)),
+            ]);
         }
 
         return $parte;
@@ -116,6 +143,7 @@ class AnularItem
             'cantidad' => $cantidad,
             'importe' => bcmul($item->precio, (string) $cantidad, 2),
             'item_padre_id' => $padreId,
+            'unidades_stock' => $this->unidadesDe($item, $item->cantidad, $cantidad),
         ]);
         $copia->save();
 
@@ -124,6 +152,19 @@ class AnularItem
         }
 
         return $copia;
+    }
+
+    /**
+     * Parte del stock del ítem que corresponde a otra cantidad. Las unidades siempre
+     * son múltiplo de la cantidad.
+     */
+    private function unidadesDe(PedidoItem $item, int $cantidadActual, int $nuevaCantidad): ?int
+    {
+        if ($item->unidades_stock === null) {
+            return null;
+        }
+
+        return intdiv($item->unidades_stock, $cantidadActual) * $nuevaCantidad;
     }
 
     /**

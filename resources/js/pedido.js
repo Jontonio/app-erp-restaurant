@@ -131,7 +131,7 @@ export default (config) => ({
         if (!hallado) return { precio: 0, promocion: '', detalle: '', problema: 'Ya no está en la carta' };
 
         let { precio, promocion } = this.precioDe(hallado.variante);
-        let problema = hallado.producto.agotado ? 'Agotado' : '';
+        let problema = hallado.producto.agotado || hallado.variante.agotada ? 'Agotado' : '';
         const nombres = [];
         const secciones = this.secciones(hallado.producto);
 

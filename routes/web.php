@@ -4,6 +4,7 @@ use App\Enums\Permiso;
 use App\Http\Controllers\EnviarPedidoController;
 use App\Http\Controllers\FotoProductoController;
 use App\Http\Controllers\SalirController;
+use App\Http\Controllers\TicketVentaController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -40,6 +41,13 @@ Route::middleware(['auth', 'empresa'])->group(function () {
         ->middleware('can:'.Permiso::VerCocina->value)
         ->name('cocina.estacion');
     Route::livewire('/agotados', 'pages::agotados')->middleware('can:'.Permiso::MarcarAgotados->value)->name('agotados');
+    Route::livewire('/stock', 'pages::stock')->middleware('can:'.Permiso::GestionarStock->value)->name('stock');
+    Route::livewire('/caja', 'pages::caja')->middleware('can:'.Permiso::OperarCaja->value)->name('caja');
+    Route::get('/caja/ventas/{venta}/ticket', TicketVentaController::class)
+        ->middleware('can:'.Permiso::OperarCaja->value)
+        ->whereNumber('venta')
+        ->name('venta.ticket');
+    Route::livewire('/cierre', 'pages::cierre')->middleware('can:'.Permiso::GestionarCajas->value)->name('cierre');
 
     Route::livewire('/admin/salones', 'pages::admin.salones')
         ->middleware('can:'.Permiso::GestionarSalones->value)
