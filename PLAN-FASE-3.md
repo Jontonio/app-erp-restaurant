@@ -9,7 +9,7 @@
 - **17. Envío.** Hecho. Cola con reintentos, resumen diario de boletas y aviso antes de cada vencimiento.
 - **18. Correcciones.** Hecho. Nota de crédito y baja, con autorización y devolución en caja.
 - **19. Control.** Hecho. Aceptados, rechazados y pendientes, Excel para el contador y notas de venta sin convertir.
-- **20. Aceptación.** Un caso de cada documento contra SUNAT beta.
+- **20. Aceptación.** Hecho el 25/12/2026. Un caso de cada documento contra SUNAT beta.
 
 ## Cómo quedó el módulo 16
 - Toda venta conserva su número interno (NV). La boleta o factura se emite en la misma operación: si no se puede emitir, no se cobra nada.
@@ -54,6 +54,19 @@
 - Una nota de venta se puede convertir aunque su turno ya se haya cerrado. El comprobante sale con la fecha del día en que se convierte.
 - El cierre del día lista las notas de venta sin convertir y las guarda en su resumen. No impiden cerrar.
 
+## Cómo quedó el módulo 20
+SUNAT beta aceptó todo, sin observaciones, por el mismo camino que usa la caja:
+
+| Documento | Casos |
+| --- | --- |
+| Boleta y factura | 10.5 % (restaurante MYPE) y 18 % (general), con descuento |
+| Nota de crédito de boleta y de factura | Por algunos platos y por el total |
+| Cambio de RUC | Nota de crédito y factura nueva |
+| Comunicación de baja | Factura |
+| Resumen diario | Alta y anulación de boletas |
+
+La prueba se repite cuando haga falta. Sale a internet, así que no corre con las demás. Deja los XML y las constancias en `storage/app/private/aceptacion-sunat`.
+
 **El servidor necesita dos procesos encendidos:** `php artisan queue:work` y `php artisan schedule:run` cada minuto (o `schedule:work`). En desarrollo, `composer run dev` levanta los dos.
 
 ## Por comprobar
@@ -65,6 +78,11 @@
 - El contador confirma el régimen y que todo lo que se vende va gravado.
 - Si algún cliente es principal contribuyente con ingresos de 300 UIT o más: la RS 044-2019 lo obliga a usar OSE o SEE-SOL, y este envío directo no le sirve. Falta confirmar si ese monto sigue vigente.
 - La consulta de comprobantes sin respuesta solo existe en producción: se comprueba en el piloto.
+
+## Guía manual del módulo 20
+1. Con internet, en PowerShell: `$env:SUNAT_BETA=1; php artisan test --compact tests/Feature/Facturacion/AceptacionSunatTest.php; Remove-Item Env:SUNAT_BETA`. Usa la base `erp_pruebas`, no la real.
+2. Deben pasar los 10 casos. Si alguno falla por falta de respuesta, repetir: SUNAT beta a veces no contesta.
+3. Abrir `storage/app/private/aceptacion-sunat`: cada `R-….zip` es la constancia de SUNAT.
 
 ## Guía manual del módulo 19
 1. Cobrar una boleta, una factura y una nota de venta. Devolver la boleta con nota de crédito.
