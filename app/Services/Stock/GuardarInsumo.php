@@ -8,6 +8,7 @@ use App\Models\Auditoria;
 use App\Models\ExistenciaInsumo;
 use App\Models\Insumo;
 use App\Models\Local;
+use App\Models\RecetaLinea;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -29,6 +30,10 @@ class GuardarInsumo
 
             if ($cambiaUnidad && $insumo->movimientos()->exists()) {
                 throw new StockRechazado("{$insumo->nombre} ya tiene movimientos en {$insumo->unidad->abreviatura()}: su unidad no se puede cambiar. Desactívalo y crea otro.");
+            }
+
+            if ($cambiaUnidad && RecetaLinea::where('insumo_id', $insumo->id)->exists()) {
+                throw new StockRechazado("{$insumo->nombre} se usa en recetas en {$insumo->unidad->abreviatura()}: su unidad no se puede cambiar.");
             }
 
             $insumo->fill(['nombre' => $nombre, 'unidad' => $unidad])->save();

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['local_id', 'venta_id', 'pedido_item_id', 'descripcion', 'cantidad', 'precio', 'importe'])]
+#[Fillable(['local_id', 'venta_id', 'pedido_item_id', 'descripcion', 'cantidad', 'precio', 'importe', 'costo', 'costo_igv'])]
 class VentaItem extends Model
 {
     use PerteneceAEmpresa;
@@ -23,6 +23,8 @@ class VentaItem extends Model
             'cantidad' => 'integer',
             'precio' => 'decimal:2',
             'importe' => 'decimal:2',
+            'costo' => 'decimal:4',
+            'costo_igv' => 'decimal:4',
         ];
     }
 

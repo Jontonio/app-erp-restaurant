@@ -75,6 +75,7 @@ enum Rol: string
                 Permiso::GestionarStock,
                 Permiso::OperarCaja,
                 Permiso::GestionarCajas,
+                Permiso::VerReportes,
             ],
             // La carta y las mesas muestran importes: cocina y almacén no las ven.
             self::Mozo => [Permiso::VerCarta, Permiso::VerMesas, Permiso::AtenderMesas],

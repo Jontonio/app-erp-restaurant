@@ -31,6 +31,8 @@ class Existencia extends Model
         return [
             'saldo' => 'integer',
             'reservado' => 'integer',
+            'costo' => 'decimal:8',
+            'costo_igv' => 'decimal:8',
         ];
     }
 

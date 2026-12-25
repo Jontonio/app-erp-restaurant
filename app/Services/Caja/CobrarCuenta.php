@@ -24,6 +24,7 @@ use App\Models\Venta;
 use App\Models\VentaItem;
 use App\Services\Facturacion\EmitirComprobante;
 use App\Services\Impresion\ColaImpresion;
+use App\Services\Stock\CostoDePlatos;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -45,7 +46,7 @@ class CobrarCuenta
 {
     private const INTENTOS = 3;
 
-    public function __construct(private TurnosCaja $turnos, private ColaImpresion $impresion, private EmitirComprobante $emitir) {}
+    public function __construct(private TurnosCaja $turnos, private ColaImpresion $impresion, private EmitirComprobante $emitir, private CostoDePlatos $costos) {}
 
     /**
      * @param  DatosCobro  $datos
@@ -107,6 +108,7 @@ class CobrarCuenta
         }
 
         [$division, $lineas] = $this->lineas($pedido, $datos);
+        $lineas = $this->costos->enLineas($pedido, $lineas);
         $subtotal = array_reduce($lineas, fn (string $suma, array $linea): string => bcadd($suma, $linea['importe'], 2), '0.00');
 
         if (bccomp($subtotal, '0', 2) <= 0) {

@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Línea del kardex. La base de datos rechaza editarla o borrarla.
  */
-#[Fillable(['local_id', 'producto_id', 'tipo', 'cantidad', 'saldo', 'motivo', 'user_id', 'pedido_item_id', 'compra_id'])]
+#[Fillable(['local_id', 'producto_id', 'tipo', 'cantidad', 'saldo', 'motivo', 'user_id', 'pedido_item_id', 'compra_id', 'costo'])]
 class MovimientoStock extends Model
 {
     use PerteneceAEmpresa;
@@ -29,6 +29,7 @@ class MovimientoStock extends Model
             'tipo' => TipoMovimientoStock::class,
             'cantidad' => 'integer',
             'saldo' => 'integer',
+            'costo' => 'decimal:8',
         ];
     }
 

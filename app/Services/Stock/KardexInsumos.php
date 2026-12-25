@@ -91,7 +91,15 @@ class KardexInsumos
     public function porCompra(Compra $compra, TipoMovimientoStock $tipo, Collection $items, string $motivo): void
     {
         foreach ($items->sortBy(['insumo_id', 'id']) as $item) {
-            $this->mover($this->bloquear($compra->local_id, $item->insumo_id), $tipo, $tipo->suma() ? $item->unidades : -$item->unidades, $motivo, $compra->id);
+            $existencia = $this->bloquear($compra->local_id, $item->insumo_id);
+            [$costo, $costoIgv] = CostoPromedio::deCompra((string) $item->importe, (string) $item->igv, $item->unidades);
+
+            // Anular no cambia el promedio: lo comprado pudo usarse ya a ese costo.
+            if ($tipo->suma()) {
+                CostoPromedio::entrar($existencia, $item->unidades, $costo, $costoIgv);
+            }
+
+            $this->mover($existencia, $tipo, $tipo->suma() ? $item->unidades : -$item->unidades, $motivo, $compra->id, costo: $costo);
         }
     }
 
@@ -136,7 +144,19 @@ class KardexInsumos
         }, self::INTENTOS);
     }
 
-    private function mover(ExistenciaInsumo $existencia, TipoMovimientoStock $tipo, int $cantidad, string $motivo, ?int $compraId = null): MovimientoInsumo
+    /**
+     * Movimiento de un plato o de una producción. Llamar dentro de su transacción, con la
+     * existencia bloqueada.
+     */
+    public function moverPorConsumo(ExistenciaInsumo $existencia, TipoMovimientoStock $tipo, int $cantidad, ?string $motivo, ?int $pedidoItemId = null): MovimientoInsumo
+    {
+        return $this->mover($existencia, $tipo, $cantidad, $motivo, pedidoItemId: $pedidoItemId);
+    }
+
+    /**
+     * @param  string|null  $costo  Por unidad menor; sin indicarlo, el promedio vigente
+     */
+    private function mover(ExistenciaInsumo $existencia, TipoMovimientoStock $tipo, int $cantidad, ?string $motivo, ?int $compraId = null, ?int $pedidoItemId = null, ?string $costo = null): MovimientoInsumo
     {
         $existencia->saldo += $cantidad;
         $existencia->save();
@@ -150,6 +170,8 @@ class KardexInsumos
             'motivo' => $motivo,
             'user_id' => auth('web')->id(),
             'compra_id' => $compraId,
+            'pedido_item_id' => $pedidoItemId,
+            'costo' => $costo ?? $existencia->costo,
         ]);
     }
 }

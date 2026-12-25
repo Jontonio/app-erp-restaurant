@@ -54,6 +54,9 @@ Route::middleware(['auth', 'empresa'])->group(function () {
     Route::livewire('/stock', 'pages::stock')->middleware('can:'.Permiso::GestionarStock->value)->name('stock');
     Route::livewire('/insumos', 'pages::insumos')->middleware('can:'.Permiso::GestionarStock->value)->name('insumos');
     Route::livewire('/compras', 'pages::compras')->middleware('can:'.Permiso::GestionarStock->value)->name('compras');
+    Route::livewire('/reportes', 'pages::reportes')->middleware('can:'.Permiso::VerReportes->value)->name('reportes');
+    Route::livewire('/kardex', 'pages::kardex')->middleware('can:'.Permiso::GestionarStock->value)->name('kardex');
+    Route::livewire('/recetas', 'pages::recetas')->middleware('can:'.Permiso::GestionarCarta->value)->name('recetas');
     Route::livewire('/proveedores', 'pages::proveedores')->middleware('can:'.Permiso::GestionarStock->value)->name('proveedores');
     Route::livewire('/caja', 'pages::caja')->middleware('can:'.Permiso::OperarCaja->value)->name('caja');
     Route::livewire('/caja/corregir', 'pages::corregir')->middleware('can:'.Permiso::OperarCaja->value)->name('caja.corregir');

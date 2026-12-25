@@ -27,12 +27,13 @@ use Illuminate\Support\Facades\DB;
  *
  * Bloquea las existencias en orden de producto, después del pedido y sus platos.
  * Si un producto pasa de vendible a agotado o al revés, publica la carta del local.
+ * Después de los productos mueve los insumos de las recetas (InsumosEnPedidos).
  */
 class Kardex
 {
     private const INTENTOS = 3;
 
-    public function __construct(private PublicarCarta $publicar, private EmpresaActual $empresaActual) {}
+    public function __construct(private PublicarCarta $publicar, private EmpresaActual $empresaActual, private InsumosEnPedidos $insumos) {}
 
     /**
      * Producción, ingreso, merma o comida del personal, registrados a mano.
@@ -49,14 +50,26 @@ class Kardex
             throw new StockRechazado('La cantidad debe ser mayor que cero.');
         }
 
-        return DB::transaction(fn (): MovimientoStock => $this->conAviso($local->id, [$producto->id], function (Collection $existencias) use ($producto, $tipo, $cantidad, $motivo): MovimientoStock {
+        return DB::transaction(fn (): MovimientoStock => $this->conAviso($local->id, [$producto->id], function (Collection $existencias) use ($local, $producto, $tipo, $cantidad, $motivo): MovimientoStock {
             $existencia = $existencias[$producto->id];
 
             if (! $tipo->suma() && $cantidad > $existencia->disponible()) {
                 throw new StockRechazado("Solo hay {$producto->control_stock->formatear(max(0, $existencia->disponible()))} disponibles de {$producto->nombre}.");
             }
 
-            return $this->mover($existencia, $tipo, $tipo->suma() ? $cantidad : -$cantidad, $motivo);
+            $costo = null;
+
+            // Lo producido entra al costo de los insumos que gastó, si todos tienen costo.
+            if ($tipo === TipoMovimientoStock::Produccion) {
+                $gastado = $this->insumos->producir($local, $producto, $cantidad, "Producción de {$producto->nombre}");
+
+                if ($gastado !== null) {
+                    $costo = bcdiv($gastado[0], (string) $cantidad, CostoPromedio::ESCALA);
+                    CostoPromedio::entrar($existencia, $cantidad, $costo, bcdiv($gastado[1], (string) $cantidad, CostoPromedio::ESCALA));
+                }
+            }
+
+            return $this->mover($existencia, $tipo, $tipo->suma() ? $cantidad : -$cantidad, $motivo, costo: $costo);
         }), self::INTENTOS);
     }
 
@@ -104,7 +117,15 @@ class Kardex
     {
         $this->conAviso($compra->local_id, $items->pluck('producto_id')->all(), function (Collection $existencias) use ($compra, $tipo, $items, $motivo): void {
             foreach ($items as $item) {
-                $this->mover($existencias[$item->producto_id], $tipo, $tipo->suma() ? $item->unidades : -$item->unidades, $motivo, compraId: $compra->id);
+                $existencia = $existencias[$item->producto_id];
+                [$costo, $costoIgv] = CostoPromedio::deCompra((string) $item->importe, (string) $item->igv, $item->unidades);
+
+                // Anular no cambia el promedio: lo comprado pudo venderse ya a ese costo.
+                if ($tipo->suma()) {
+                    CostoPromedio::entrar($existencia, $item->unidades, $costo, $costoIgv);
+                }
+
+                $this->mover($existencia, $tipo, $tipo->suma() ? $item->unidades : -$item->unidades, $motivo, compraId: $compra->id, costo: $costo);
             }
         });
     }
@@ -136,6 +157,8 @@ class Kardex
                 $existencia->increment('reservado', $unidades);
             }
         });
+
+        $this->insumos->reservar($localId, $items);
     }
 
     /**
@@ -149,6 +172,8 @@ class Kardex
             $existencia->decrement('reservado', $item->unidades_stock);
             $this->mover($existencia, TipoMovimientoStock::Venta, -$item->unidades_stock, null, $item->id);
         });
+
+        $this->insumos->consumir($localId, $items);
     }
 
     /**
@@ -161,6 +186,8 @@ class Kardex
         $this->paraCadaItem($localId, $items, function (Existencia $existencia, PedidoItem $item): void {
             $existencia->decrement('reservado', $item->unidades_stock);
         });
+
+        $this->insumos->liberar($localId, $items);
     }
 
     /**
@@ -178,6 +205,8 @@ class Kardex
                 $this->mover($existencia, TipoMovimientoStock::Merma, -$item->unidades_stock, $motivo, $item->id);
             }
         });
+
+        $this->insumos->revertir($localId, $items, $motivo);
     }
 
     /**
@@ -226,7 +255,10 @@ class Kardex
             ->keyBy('producto_id');
     }
 
-    private function mover(Existencia $existencia, TipoMovimientoStock $tipo, int $cantidad, ?string $motivo, ?int $pedidoItemId = null, ?int $compraId = null): MovimientoStock
+    /**
+     * @param  string|null  $costo  Por unidad; sin indicarlo, el promedio vigente
+     */
+    private function mover(Existencia $existencia, TipoMovimientoStock $tipo, int $cantidad, ?string $motivo, ?int $pedidoItemId = null, ?int $compraId = null, ?string $costo = null): MovimientoStock
     {
         $existencia->saldo += $cantidad;
         $existencia->save();
@@ -241,6 +273,7 @@ class Kardex
             'user_id' => auth('web')->id(),
             'pedido_item_id' => $pedidoItemId,
             'compra_id' => $compraId,
+            'costo' => $costo ?? $existencia->costo,
         ]);
     }
 

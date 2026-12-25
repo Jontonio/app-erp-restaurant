@@ -231,7 +231,14 @@ new #[Title('Insumos')] class extends Component
                             <td class="px-4 py-1">
                                 <button type="button" wire:click="elegir({{ $insumo->id }})" class="min-h-11 w-full text-left font-medium hover:underline">{{ $insumo->nombre }}</button>
                             </td>
-                            <td @class(['whitespace-nowrap px-4 py-1', 'font-semibold text-red-700' => ($existencia?->saldo ?? 0) < 0])>{{ $insumo->unidad->formatear($existencia?->saldo ?? 0) }}</td>
+                            <td @class(['whitespace-nowrap px-4 py-1', 'font-semibold text-red-700' => ($existencia?->saldo ?? 0) < 0])>
+                                {{ $insumo->unidad->formatear($existencia?->saldo ?? 0) }}
+                                @if (($existencia?->reservado ?? 0) > 0)
+                                    <span @class(['block text-sm', 'font-semibold text-red-700' => $existencia->disponible() < 0, 'text-stone-600' => $existencia->disponible() >= 0])>
+                                        {{ $existencia->disponible() < 0 ? 'Falta '.$insumo->unidad->formatear(-$existencia->disponible()).' para lo que está en cocina' : $insumo->unidad->formatear($existencia->reservado).' en cocina' }}
+                                    </span>
+                                @endif
+                            </td>
                             <td class="px-4 py-1">
                                 @if (! $insumo->activo)
                                     <span class="text-stone-600">Desactivado</span>

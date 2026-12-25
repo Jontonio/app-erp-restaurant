@@ -36,6 +36,13 @@
                         <a href="{{ route('insumos') }}" class="py-2 hover:underline">Insumos</a>
                         <a href="{{ route('compras') }}" class="py-2 hover:underline">Compras</a>
                         <a href="{{ route('proveedores') }}" class="py-2 hover:underline">Proveedores</a>
+                        <a href="{{ route('kardex') }}" class="py-2 hover:underline">Kardex</a>
+                    @endcan
+                    @can(App\Enums\Permiso::VerReportes->value)
+                        <a href="{{ route('reportes') }}" class="py-2 hover:underline">Reportes</a>
+                    @endcan
+                    @can(App\Enums\Permiso::GestionarCarta->value)
+                        <a href="{{ route('recetas') }}" class="py-2 hover:underline">Recetas</a>
                     @endcan
                     @can(App\Enums\Permiso::GestionarSalones->value)
                         <a href="{{ route('admin.salones') }}" class="py-2 hover:underline">Salones</a>

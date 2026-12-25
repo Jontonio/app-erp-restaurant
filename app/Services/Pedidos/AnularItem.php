@@ -14,6 +14,7 @@ use App\Models\PedidoItem;
 use App\Models\User;
 use App\Models\VentaItem;
 use App\Services\Impresion\ColaImpresion;
+use App\Services\Stock\InsumosEnPedidos;
 use App\Services\Stock\Kardex;
 use Illuminate\Support\Facades\DB;
 
@@ -28,7 +29,7 @@ class AnularItem
 {
     private const INTENTOS = 3;
 
-    public function __construct(private Kardex $kardex, private ColaImpresion $impresion) {}
+    public function __construct(private Kardex $kardex, private InsumosEnPedidos $insumos, private ColaImpresion $impresion) {}
 
     /**
      * @throws PedidoRechazado
@@ -152,6 +153,7 @@ class AnularItem
             'unidades_stock' => $this->unidadesDe($item, $item->cantidad, $cantidad),
         ]);
         $copia->save();
+        $this->insumos->copiar($item, $copia);
 
         foreach ($item->opciones as $opcion) {
             $copia->opciones()->create($opcion->only(['local_id', 'grupo', 'nombre', 'costo']));
