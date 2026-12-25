@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Permiso;
+use App\Http\Controllers\ComprobantePublicoController;
 use App\Http\Controllers\EnviarPedidoController;
 use App\Http\Controllers\FotoProductoController;
 use App\Http\Controllers\Impresion\ProgramaController;
@@ -29,6 +30,10 @@ Route::middleware(['auth', 'empresa'])->group(function () {
         Route::get('/impresoras/programa', ProgramaController::class)->name('impresoras.programa');
     });
 
+    Route::livewire('/admin/facturacion', 'pages::admin.facturacion')
+        ->middleware('can:'.Permiso::ConfigurarFacturacion->value)
+        ->name('admin.facturacion');
+
     Route::livewire('/mesas', 'pages::mesas')->middleware('can:'.Permiso::VerMesas->value)->name('mesas');
 
     Route::middleware('can:'.Permiso::VerMesas->value)->prefix('pedidos')->group(function () {
@@ -47,12 +52,18 @@ Route::middleware(['auth', 'empresa'])->group(function () {
         ->name('cocina.estacion');
     Route::livewire('/agotados', 'pages::agotados')->middleware('can:'.Permiso::MarcarAgotados->value)->name('agotados');
     Route::livewire('/stock', 'pages::stock')->middleware('can:'.Permiso::GestionarStock->value)->name('stock');
+    Route::livewire('/insumos', 'pages::insumos')->middleware('can:'.Permiso::GestionarStock->value)->name('insumos');
+    Route::livewire('/compras', 'pages::compras')->middleware('can:'.Permiso::GestionarStock->value)->name('compras');
+    Route::livewire('/proveedores', 'pages::proveedores')->middleware('can:'.Permiso::GestionarStock->value)->name('proveedores');
     Route::livewire('/caja', 'pages::caja')->middleware('can:'.Permiso::OperarCaja->value)->name('caja');
+    Route::livewire('/caja/corregir', 'pages::corregir')->middleware('can:'.Permiso::OperarCaja->value)->name('caja.corregir');
     Route::get('/caja/ventas/{venta}/ticket', TicketVentaController::class)
         ->middleware('can:'.Permiso::OperarCaja->value)
         ->whereNumber('venta')
         ->name('venta.ticket');
     Route::livewire('/impresion', 'pages::impresion')->middleware('can:'.Permiso::OperarCaja->value)->name('impresion');
+    Route::livewire('/sunat', 'pages::sunat')->middleware('can:'.Permiso::GestionarCajas->value)->name('sunat');
+    Route::livewire('/comprobantes', 'pages::control')->middleware('can:'.Permiso::GestionarCajas->value)->name('control');
     Route::livewire('/cierre', 'pages::cierre')->middleware('can:'.Permiso::GestionarCajas->value)->name('cierre');
 
     Route::livewire('/admin/salones', 'pages::admin.salones')
@@ -71,6 +82,13 @@ Route::middleware(['auth', 'empresa'])->group(function () {
         Route::livewire('/importar', 'pages::admin.importar')->middleware('can:editar-carta-comun')->name('importar');
     });
 });
+
+// Para el cliente: la dirección firmada reemplaza a la sesión.
+Route::get('/comprobantes/{comprobante}/{formato}', ComprobantePublicoController::class)
+    ->whereNumber('comprobante')
+    ->whereIn('formato', ['pdf', 'xml'])
+    ->middleware(['signed', 'throttle:60,1'])
+    ->name('comprobante.publico');
 
 Route::middleware('guest')->group(function () {
     Route::livewire('/ingresar', 'pages::acceso.login')->name('login');

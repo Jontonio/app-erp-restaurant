@@ -5,6 +5,7 @@ namespace App\Services\Impresion;
 use App\Enums\EstadoTrabajo;
 use App\Enums\TipoTicket;
 use App\Exceptions\ImpresionRechazada;
+use App\Models\Comprobante;
 use App\Models\Envio;
 use App\Models\Estacion;
 use App\Models\Impresora;
@@ -61,23 +62,39 @@ class ColaImpresion
 
     public function notaVenta(Venta $venta, User $user): ?TrabajoImpresion
     {
-        $impresora = Impresora::where('local_id', $venta->local_id)->where('activo', true)->where('notas_venta', true)->first();
+        $impresora = $this->impresoraDeCobros($venta->local_id);
 
         return $impresora === null
             ? null
             : $this->encolar($impresora, TipoTicket::NotaVenta, "{$venta->codigo()} · S/ {$venta->total}", $this->tickets->notaVenta($impresora, $venta), $user, "venta:{$venta->id}");
     }
 
-    /**
-     * Otra copia de una nota de venta, pedida desde la caja.
-     */
-    public function copiaNotaVenta(Venta $venta, User $user): ?TrabajoImpresion
+    public function comprobante(Comprobante $comprobante, User $user): ?TrabajoImpresion
     {
-        $impresora = Impresora::where('local_id', $venta->local_id)->where('activo', true)->where('notas_venta', true)->first();
+        $impresora = $this->impresoraDeCobros($comprobante->local_id);
 
         return $impresora === null
             ? null
-            : $this->encolar($impresora, TipoTicket::NotaVenta, "{$venta->codigo()} · copia", TicketTermico::reimpresion($this->tickets->notaVenta($impresora, $venta)), $user);
+            : $this->encolar($impresora, TipoTicket::Comprobante, "{$comprobante->codigo()} · S/ {$comprobante->total}", $this->tickets->comprobante($impresora, $comprobante), $user, "comprobante:{$comprobante->id}");
+    }
+
+    /**
+     * Otra copia del documento de una venta, pedida desde la caja: su boleta o factura si ya la tiene.
+     */
+    public function copiaDeVenta(Venta $venta, User $user): ?TrabajoImpresion
+    {
+        $impresora = $this->impresoraDeCobros($venta->local_id);
+
+        if ($impresora === null) {
+            return null;
+        }
+
+        $comprobante = $venta->comprobante;
+        [$tipo, $codigo, $contenido] = $comprobante === null
+            ? [TipoTicket::NotaVenta, $venta->codigo(), $this->tickets->notaVenta($impresora, $venta)]
+            : [TipoTicket::Comprobante, $comprobante->codigo(), $this->tickets->comprobante($impresora, $comprobante)];
+
+        return $this->encolar($impresora, $tipo, "{$codigo} · copia", TicketTermico::reimpresion($contenido), $user);
     }
 
     public function prueba(Impresora $impresora, User $user): TrabajoImpresion
@@ -175,6 +192,11 @@ class ColaImpresion
             'estado' => EstadoTrabajo::Pendiente,
             'user_id' => $user?->id,
         ]);
+    }
+
+    private function impresoraDeCobros(int $localId): ?Impresora
+    {
+        return Impresora::where('local_id', $localId)->where('activo', true)->where('notas_venta', true)->first();
     }
 
     private function bloquear(TrabajoImpresion $trabajo): TrabajoImpresion

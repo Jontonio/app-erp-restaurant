@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
- * Punto de cobro de un local. Cada caja tiene su serie de notas de venta.
+ * Punto de cobro de un local. Cada caja tiene una serie por tipo de documento.
  */
 #[Fillable(['local_id', 'nombre', 'activo'])]
 class Caja extends Model

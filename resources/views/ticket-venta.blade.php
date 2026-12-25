@@ -23,15 +23,32 @@
         <h1>{{ $venta->empresa->nombre_comercial ?: $venta->empresa->razon_social }}</h1>
         <p class="centro">{{ $venta->empresa->razon_social }} · RUC {{ $venta->empresa->ruc }}</p>
         <p class="centro">{{ $local->nombre }}{{ $local->direccion ? " · {$local->direccion}" : '' }}</p>
+        @if ($comprobante)
+            <p class="centro">{{ $domicilio }}</p>
+        @endif
         <div class="linea"></div>
-        <p class="centro"><strong>NOTA DE VENTA {{ $venta->codigo() }}</strong></p>
+        <p class="centro"><strong>{{ $comprobante ? $comprobante->tipo_documento->denominacion() : 'NOTA DE VENTA' }} {{ ($comprobante ?? $venta)->codigo() }}</strong></p>
+        @if ($comprobante?->prueba)
+            <p class="centro total">PRUEBA SIN VALOR</p>
+        @endif
         @if ($venta->estaAnulada())
             <p class="centro total">*** ANULADA ***</p>
             <p class="centro">{{ $venta->anulada_at->format('d/m/Y H:i') }} · {{ $venta->anulacion_motivo }}</p>
         @endif
-        <p>{{ $venta->created_at->format('d/m/Y H:i') }} · {{ $venta->pedido->destino() }}</p>
-        <p>Atendió: {{ $venta->user->name }}</p>
-        @if ($venta->cliente_nombre || $venta->cliente_documento)
+        @if ((float) $venta->devuelto > 0)
+            <p class="centro total">DEVUELTO S/ {{ $soles($venta->devuelto) }}</p>
+        @endif
+        <p>{{ ($comprobante?->emitido_at ?? $venta->created_at)->format('d/m/Y H:i') }} · {{ $venta->pedido->destino() }}</p>
+        <p>Atendió: {{ $venta->user->name }}{{ $comprobante ? " · Venta {$venta->codigo()}" : '' }}</p>
+        @if ($comprobante)
+            <p>Cliente: {{ $comprobante->cliente_nombre }}</p>
+            @if ($comprobante->cliente_numero !== '')
+                <p>{{ $comprobante->cliente_tipo->etiqueta() }}: {{ $comprobante->cliente_numero }}</p>
+            @endif
+            @if ($comprobante->cliente_direccion)
+                <p>Dirección: {{ $comprobante->cliente_direccion }}</p>
+            @endif
+        @elseif ($venta->cliente_nombre || $venta->cliente_documento)
             <p>Cliente: {{ $venta->cliente_nombre }}{{ $venta->cliente_documento ? " · {$venta->cliente_documento}" : '' }}</p>
         @endif
         <div class="linea"></div>
@@ -44,7 +61,14 @@
             <p class="fila"><span>Subtotal</span><span>{{ $soles($venta->subtotal) }}</span></p>
             <p class="fila"><span>Descuento</span><span>-{{ $soles($venta->descuento) }}</span></p>
         @endif
-        <p class="fila total"><span>TOTAL S/</span><span>{{ $soles($venta->total) }}</span></p>
+        @if ($comprobante)
+            <p class="fila"><span>Op. gravada</span><span>{{ $soles($comprobante->gravado) }}</span></p>
+            <p class="fila"><span>IGV ({{ $comprobante->tasa() }} %)</span><span>{{ $soles($comprobante->impuesto) }}</span></p>
+        @endif
+        <p class="fila total"><span>{{ $comprobante ? 'IMPORTE TOTAL S/' : 'TOTAL S/' }}</span><span>{{ $soles($venta->total) }}</span></p>
+        @if ($comprobante)
+            <p>{{ App\Services\Facturacion\ImporteEnLetras::de($comprobante->total) }}</p>
+        @endif
         <div class="linea"></div>
         @foreach ($venta->pagos as $pago)
             <p class="fila"><span>{{ $pago->medio->etiqueta() }}{{ $pago->referencia ? " ({$pago->referencia})" : '' }}</span><span>{{ $soles($pago->monto) }}</span></p>
@@ -54,9 +78,15 @@
             @endif
         @endforeach
         <div class="linea"></div>
-        <p class="centro">Documento de control interno.</p>
-        <p class="centro">No es comprobante de pago.</p>
-        <p class="centro">Solicite su boleta o factura.</p>
+        @if ($comprobante)
+            <p class="centro">Representación impresa de la {{ $comprobante->tipo_documento->denominacion() }}</p>
+            <p class="centro">Resumen: {{ $comprobante->hash }}</p>
+            <p class="centro"><img src="{{ $qr }}" alt="Código QR del comprobante" style="width:35mm;height:35mm"></p>
+        @else
+            <p class="centro">Documento de control interno.</p>
+            <p class="centro">No es comprobante de pago.</p>
+            <p class="centro">Solicite su boleta o factura.</p>
+        @endif
 
         <div class="acciones">
             <button type="button" onclick="window.print()" style="min-height:44px;padding:0 16px">Imprimir</button>

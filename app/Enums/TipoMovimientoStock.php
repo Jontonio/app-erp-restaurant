@@ -6,8 +6,10 @@ enum TipoMovimientoStock: string
 {
     /** Platos o pollos preparados para vender hoy. */
     case Produccion = 'produccion';
-    /** Entrada manual de productos por unidad, sin costo, hasta que lleguen las compras. */
+    /** Entrada manual sin costo, para lo que llega sin registrar una compra. */
     case Ingreso = 'ingreso';
+    case Compra = 'compra';
+    case CompraAnulada = 'compra_anulada';
     /** Un plato pasó a preparación: la reserva se vuelve consumo. */
     case Venta = 'venta';
     /** Revierte una venta anulada; si no vuelve al stock, le sigue una merma. */
@@ -22,6 +24,8 @@ enum TipoMovimientoStock: string
         return match ($this) {
             self::Produccion => 'Producción',
             self::Ingreso => 'Ingreso',
+            self::Compra => 'Compra',
+            self::CompraAnulada => 'Compra anulada',
             self::Venta => 'Venta',
             self::Anulacion => 'Anulación de venta',
             self::Merma => 'Merma',
@@ -36,8 +40,8 @@ enum TipoMovimientoStock: string
     public function suma(): ?bool
     {
         return match ($this) {
-            self::Produccion, self::Ingreso, self::Anulacion => true,
-            self::Venta, self::Merma, self::ComidaPersonal => false,
+            self::Produccion, self::Ingreso, self::Compra, self::Anulacion => true,
+            self::Venta, self::CompraAnulada, self::Merma, self::ComidaPersonal => false,
             self::AjusteConteo => null,
         };
     }

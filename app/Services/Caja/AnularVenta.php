@@ -61,6 +61,17 @@ class AnularVenta
                 throw new CajaRechazada("{$venta->codigo()} ya estaba anulada.");
             }
 
+            // Es la primera lectura sin bloqueo: ve la boleta que otro equipo acabe de emitir.
+            $comprobante = $venta->comprobante()->first();
+
+            if ($comprobante !== null) {
+                throw new CajaRechazada("Esa venta ya tiene la {$comprobante->codigo()}: se corrige con una nota de crédito.");
+            }
+
+            if (bccomp($venta->devuelto, '0', 2) > 0) {
+                throw new CajaRechazada('Ya se devolvió el dinero de esa venta.');
+            }
+
             if ($turno->user_id !== $solicita->id && ! $solicita->can(Permiso::GestionarCajas->value)) {
                 throw new CajaRechazada('Esa venta es del turno de otro cajero.');
             }

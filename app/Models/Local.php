@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-#[Fillable(['nombre', 'direccion', 'activo'])]
+#[Fillable(['nombre', 'direccion', 'codigo_sunat', 'activo'])]
 #[Hidden(['impresion_token_hash'])]
 class Local extends Model
 {

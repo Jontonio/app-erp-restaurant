@@ -28,9 +28,14 @@
                     @endcan
                     @can(App\Enums\Permiso::GestionarCajas->value)
                         <a href="{{ route('cierre') }}" class="py-2 hover:underline">Cierre del día</a>
+                        <a href="{{ route('sunat') }}" class="py-2 hover:underline">SUNAT</a>
+                        <a href="{{ route('control') }}" class="py-2 hover:underline">Comprobantes</a>
                     @endcan
                     @can(App\Enums\Permiso::GestionarStock->value)
                         <a href="{{ route('stock') }}" class="py-2 hover:underline">Stock</a>
+                        <a href="{{ route('insumos') }}" class="py-2 hover:underline">Insumos</a>
+                        <a href="{{ route('compras') }}" class="py-2 hover:underline">Compras</a>
+                        <a href="{{ route('proveedores') }}" class="py-2 hover:underline">Proveedores</a>
                     @endcan
                     @can(App\Enums\Permiso::GestionarSalones->value)
                         <a href="{{ route('admin.salones') }}" class="py-2 hover:underline">Salones</a>
@@ -49,6 +54,9 @@
                     @can(App\Enums\Permiso::GestionarDispositivos->value)
                         <a href="{{ route('admin.dispositivos') }}" class="py-2 hover:underline">Equipos</a>
                         <a href="{{ route('admin.impresoras') }}" class="py-2 hover:underline">Impresoras</a>
+                    @endcan
+                    @can(App\Enums\Permiso::ConfigurarFacturacion->value)
+                        <a href="{{ route('admin.facturacion') }}" class="py-2 hover:underline">Facturación</a>
                     @endcan
                     @unless ($usuario->rol()?->entraConPin())
                         <a href="{{ route('cuenta') }}" class="py-2 hover:underline">Mi cuenta</a>

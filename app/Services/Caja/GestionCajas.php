@@ -11,7 +11,7 @@ use App\Models\Serie;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Crea cajas con su serie de notas de venta, y las desactiva.
+ * Crea cajas con una serie por documento, y las desactiva.
  */
 class GestionCajas
 {
@@ -23,7 +23,11 @@ class GestionCajas
             }
 
             $caja = Caja::create(['local_id' => $local->id, 'nombre' => $nombre]);
-            $this->crearSerie($caja, TipoDocumento::NotaVenta);
+
+            foreach (TipoDocumento::cases() as $tipo) {
+                Serie::siguiente($caja, $tipo);
+            }
+
             Auditoria::registrar('caja.creada', $caja, null, ['nombre' => $nombre], $local->id);
 
             return $caja;
@@ -42,24 +46,5 @@ class GestionCajas
             $caja->update(['activo' => $activo]);
             Auditoria::registrar($activo ? 'caja.activada' : 'caja.desactivada', $caja, null, null, $caja->local_id);
         });
-    }
-
-    /**
-     * Series correlativas por empresa: NV01, NV02...
-     */
-    private function crearSerie(Caja $caja, TipoDocumento $tipo): Serie
-    {
-        $siguiente = Serie::where('tipo_documento', $tipo)->lockForUpdate()->count() + 1;
-
-        if ($siguiente > 99) {
-            throw new CajaRechazada('La empresa ya usa 99 series de este documento.');
-        }
-
-        return Serie::create([
-            'local_id' => $caja->local_id,
-            'caja_id' => $caja->id,
-            'tipo_documento' => $tipo,
-            'serie' => $tipo->prefijo().str_pad((string) $siguiente, 2, '0', STR_PAD_LEFT),
-        ]);
     }
 }

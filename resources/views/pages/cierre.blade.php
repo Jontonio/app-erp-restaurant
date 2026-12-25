@@ -137,15 +137,28 @@ new #[Title('Cierre del día')] class extends Component
 
         <section class="flex flex-col gap-2 rounded-xl border border-stone-200 bg-white p-5 text-sm">
             <h2 class="text-lg font-semibold">Resumen{{ $cerrado ? '' : ' hasta ahora' }}</h2>
-            <p class="text-base">{{ $resumen['ventas'] }} notas de venta · <span class="font-semibold">{{ $soles($resumen['vendido']) }}</span></p>
-            <p class="text-stone-600">Las notas de venta no son comprobantes de pago; se convierten a boleta o factura desde la fase 3.</p>
+            <p class="text-base">{{ $resumen['ventas'] }} ventas · <span class="font-semibold">{{ $soles($resumen['vendido']) }}</span></p>
             @foreach (App\Enums\MedioPago::cases() as $medio)
                 <p class="flex justify-between"><span>{{ $medio->etiqueta() }}</span><span>{{ $soles($resumen['por_medio'][$medio->value]) }}</span></p>
+            @endforeach
+            {{-- Los cierres guardados antes de que hubiera devoluciones no las traen. --}}
+            @foreach (App\Enums\MedioPago::cases() as $medio)
+                @if ((float) ($resumen['devoluciones'][$medio->value] ?? 0) > 0)
+                    <p class="flex justify-between"><span>Devuelto en {{ mb_strtolower($medio->etiqueta()) }}</span><span>-{{ $soles($resumen['devoluciones'][$medio->value]) }}</span></p>
+                @endif
             @endforeach
             @if ($resumen['anuladas'] ?? 0)
                 <p class="flex justify-between"><span>Notas anuladas ({{ $resumen['anuladas'] }})</span><span>{{ $soles($resumen['monto_anulado']) }}</span></p>
             @endif
             <p class="flex justify-between"><span>Descuentos</span><span>{{ $soles($resumen['descuentos']) }}</span></p>
+
+            @if ($resumen['sin_convertir'] ?? [])
+                <p class="mt-2 font-medium">Notas de venta sin boleta ni factura ({{ count($resumen['sin_convertir']) }})</p>
+                @foreach ($resumen['sin_convertir'] as $nota)
+                    <p wire:key="nota-{{ $nota['codigo'] }}" class="flex justify-between"><span>{{ $nota['codigo'] }}</span><span>{{ $soles($nota['total']) }}</span></p>
+                @endforeach
+                <p class="text-stone-600">No son comprobantes de pago. Conviértelas en <a href="{{ route('control', ['local' => $local->id]) }}" class="text-amber-800 underline">Comprobantes</a>.</p>
+            @endif
 
             <p class="mt-2 font-medium">Turnos cerrados</p>
             @forelse ($resumen['turnos'] as $turno)

@@ -1,13 +1,18 @@
 <?php
 
+use App\Enums\DocumentoIdentidad;
 use App\Enums\EstadoItem;
 use App\Enums\EstadoPedido;
 use App\Enums\MedioPago;
 use App\Enums\Permiso;
+use App\Enums\TipoDocumento;
 use App\Enums\TipoMovimientoCaja;
 use App\Exceptions\CajaRechazada;
+use App\Exceptions\FacturacionRechazada;
 use App\Livewire\Concerns\EligeLocal;
+use App\Livewire\Concerns\PideDatosCliente;
 use App\Models\Caja;
+use App\Models\Comprobante;
 use App\Models\Pedido;
 use App\Models\PedidoItem;
 use App\Models\TurnoCaja;
@@ -19,6 +24,9 @@ use App\Services\Caja\GestionCajas;
 use App\Services\Caja\PartesIguales;
 use App\Services\Caja\ResumenTurno;
 use App\Services\Caja\TurnosCaja;
+use App\Services\Facturacion\AvisosSunat;
+use App\Services\Facturacion\ConfigurarFacturacion;
+use App\Services\Facturacion\ConvertirVenta;
 use App\Services\Impresion\ColaImpresion;
 use App\Services\Impresion\EstadoImpresion;
 use App\Support\EmpresaActual;
@@ -36,7 +44,7 @@ use Livewire\Component;
  */
 new #[Title('Caja')] class extends Component
 {
-    use EligeLocal;
+    use EligeLocal, PideDatosCliente;
 
     public int|string $cajaId = '';
 
@@ -71,9 +79,12 @@ new #[Title('Caja')] class extends Component
 
     public string $pin = '';
 
-    public string $clienteNombre = '';
+    /** Venta ya cobrada a la que se le dará boleta o factura. */
+    #[Locked]
+    public ?int $convertirId = null;
 
-    public string $clienteDocumento = '';
+    /** Número de venta o de comprobante, para encontrar una que ya no está entre las últimas. */
+    public string $buscarVenta = '';
 
     #[Locked]
     public ?int $ultimaVentaId = null;
@@ -247,12 +258,13 @@ new #[Title('Caja')] class extends Component
         $this->clave = (string) Str::uuid();
         $this->modo = 'total';
         $this->pagos = [$this->lineaDePago()];
+        $this->documento = ($this->emite() ? TipoDocumento::Boleta : TipoDocumento::NotaVenta)->value;
     }
 
     public function cerrarCobro(): void
     {
         $this->resetErrorBag();
-        $this->reset('pedidoId', 'clave', 'modo', 'platos', 'personas', 'monto', 'descuento', 'descuentoMotivo', 'pagos', 'autorizaId', 'pin', 'clienteNombre', 'clienteDocumento', 'cerrando', 'turnoAjenoId', 'anularId', 'motivoAnulacion');
+        $this->reset('pedidoId', 'clave', 'modo', 'platos', 'personas', 'monto', 'descuento', 'descuentoMotivo', 'pagos', 'autorizaId', 'pin', 'clienteNombre', 'clienteDocumento', 'clienteDireccion', 'documento', 'clienteTipo', 'clienteRecordado', 'convertirId', 'cerrando', 'turnoAjenoId', 'anularId', 'motivoAnulacion');
     }
 
     public function empezarAnulacion(int $ventaId): void
@@ -286,14 +298,47 @@ new #[Title('Caja')] class extends Component
         }
     }
 
+    public function empezarConversion(int $ventaId): void
+    {
+        $turno = $this->turno() ?? abort(409);
+        abort_unless($this->emite(), 409, 'Falta configurar la facturación.');
+        $venta = Venta::vigentes()->where('turno_id', $turno->id)->where('total', '>', 0)->where('devuelto', 0)->doesntHave('comprobante')->findOrFail($ventaId);
+
+        $this->cerrarCobro();
+        $this->ultimaVentaId = null;
+        $this->convertirId = $venta->id;
+        $this->documento = TipoDocumento::Boleta->value;
+    }
+
+    /**
+     * Da boleta o factura por una venta ya cobrada, sin tocar sus pagos.
+     */
+    public function convertir(ConvertirVenta $convertir): void
+    {
+        $turno = $this->turno() ?? abort(409);
+        $venta = Venta::where('turno_id', $turno->id)->findOrFail($this->convertirId);
+        $datos = $this->validate($this->reglasDelDocumento());
+
+        try {
+            $convertir->handle($venta, TipoDocumento::from($datos['documento']), $this->cliente(), auth()->user());
+        } catch (FacturacionRechazada $e) {
+            $this->addError('documento', $e->getMessage());
+
+            return;
+        }
+
+        $this->cerrarCobro();
+        $this->ultimaVentaId = $venta->id;
+    }
+
     /**
      * Otra copia en la ticketera, marcada como reimpresión.
      */
     public function reimprimir(int $ventaId, ColaImpresion $cola): void
     {
         $turno = $this->turno() ?? abort(409);
-        $trabajo = $cola->copiaNotaVenta(Venta::where('turno_id', $turno->id)->findOrFail($ventaId), auth()->user());
-        abort_if($trabajo === null, 409, 'Este local no tiene ticketera para notas de venta.');
+        $trabajo = $cola->copiaDeVenta(Venta::where('turno_id', $turno->id)->findOrFail($ventaId), auth()->user());
+        abort_if($trabajo === null, 409, 'Este local no tiene ticketera para los cobros.');
         session()->flash('aviso', "Se mandó a imprimir: {$trabajo->titulo}.");
     }
 
@@ -337,8 +382,7 @@ new #[Title('Caja')] class extends Component
             'pagos.*.monto' => ['nullable', 'string', 'max:12'],
             'pagos.*.recibido' => ['nullable', 'string', 'max:12'],
             'pagos.*.referencia' => ['nullable', 'string', 'max:40'],
-            'clienteNombre' => ['nullable', 'string', 'max:100'],
-            'clienteDocumento' => ['nullable', 'string', 'max:15'],
+            ...$this->reglasDelDocumento(),
             'autorizaId' => ['nullable', 'integer'],
             'pin' => ['nullable', 'string', 'max:12'],
         ]);
@@ -355,9 +399,16 @@ new #[Title('Caja')] class extends Component
                 'descuento' => $datos['descuento'] ?: null,
                 'descuento_motivo' => $datos['descuentoMotivo'] ?: null,
                 'pagos' => $this->completarPagos($datos['pagos'], $cobro['subtotal']),
-                'cliente_nombre' => $datos['clienteNombre'] ?: null,
-                'cliente_documento' => $datos['clienteDocumento'] ?: null,
+                'cliente_nombre' => $datos['clienteNombre'] ? mb_substr($datos['clienteNombre'], 0, 100) : null,
+                'cliente_documento' => $this->cliente()['numero'] ?: null,
+                'comprobante' => $datos['documento'] === TipoDocumento::NotaVenta->value
+                    ? null
+                    : ['tipo' => TipoDocumento::from($datos['documento']), 'cliente' => $this->cliente()],
             ], $autoriza);
+        } catch (FacturacionRechazada $e) {
+            $this->addError('documento', $e->getMessage());
+
+            return;
         } catch (CajaRechazada $e) {
             $this->addError('pagos', $e->getMessage());
 
@@ -407,11 +458,14 @@ new #[Title('Caja')] class extends Component
             'limite' => $limite,
             'necesitaPin' => $necesitaPin,
             'autorizadores' => $necesitaPin || ($porAnular !== null && ! $puedeGestionar) ? app(AutorizacionPorPin::class)->autorizadores($local) : [],
-            'ventas' => $turno === null ? new Collection : Venta::where('turno_id', $turno->id)->with('pedido.mesas', 'pedido.mesa')->latest('id')->limit(10)->get(),
-            'ultimaVenta' => $this->ultimaVentaId === null ? null : Venta::with('pagos')->find($this->ultimaVentaId),
+            'ventas' => $turno === null ? new Collection : $this->ventasDelTurno($turno),
+            'emite' => $turno !== null && $this->emite(),
+            'porConvertir' => $this->convertirId === null || $turno === null ? null : Venta::where('turno_id', $turno->id)->find($this->convertirId),
+            'ultimaVenta' => $this->ultimaVentaId === null ? null : Venta::with('pagos', 'comprobante', 'empresa')->find($this->ultimaVentaId),
             'turnoCerrado' => $this->turnoCerradoId === null ? null : TurnoCaja::with('user')->find($this->turnoCerradoId),
             'puedeGestionar' => $puedeGestionar,
             'impresion' => app(EstadoImpresion::class)->de($local),
+            'avisosSunat' => app(AvisosSunat::class)->del($local),
             'porAnular' => $porAnular,
             'turnosDeOtros' => $puedeGestionar ? $this->turnosDeOtros()->get() : new Collection,
             'turnoAjeno' => $this->turnoAjenoId === null ? null : $this->turnosDeOtros()->find($this->turnoAjenoId),
@@ -420,11 +474,34 @@ new #[Title('Caja')] class extends Component
 
     private function turno(): ?TurnoCaja
     {
-        return TurnoCaja::where('local_id', $this->localElegido()->id)
-            ->where('user_id', auth()->id())
-            ->whereNull('cerrado_at')
-            ->with('caja')
-            ->first();
+        return TurnoCaja::de(auth()->user(), $this->localElegido());
+    }
+
+    private function emite(): bool
+    {
+        $turno = $this->turno();
+
+        return $turno !== null && app(ConfigurarFacturacion::class)->listaPara($turno->caja);
+    }
+
+    /**
+     * Las últimas del turno, o las que coinciden con el número buscado.
+     *
+     * @return Collection<int, Venta>
+     */
+    private function ventasDelTurno(TurnoCaja $turno): Collection
+    {
+        // De "B001-25" o "NV01-000025" interesa lo que va después del guion.
+        $numero = (int) Str::afterLast(trim($this->buscarVenta), '-');
+
+        return Venta::where('turno_id', $turno->id)
+            ->when($numero > 0, fn ($ventas) => $ventas->where(fn ($query) => $query
+                ->where('numero', $numero)
+                ->orWhereHas('comprobante', fn ($comprobante) => $comprobante->where('numero', $numero))))
+            ->with(['pedido.mesas', 'pedido.mesa', 'comprobante' => fn ($comprobante) => $comprobante->select('id', 'empresa_id', 'venta_id', 'tipo_documento', 'serie', 'numero', 'emitido_at')])
+            ->latest('id')
+            ->limit(10)
+            ->get();
     }
 
     /**
@@ -559,6 +636,8 @@ new #[Title('Caja')] class extends Component
         </p>
     @endif
 
+    <x-avisos-sunat :avisos="$avisosSunat" :local="$local" />
+
     @if ($turnoCerrado)
         <section class="flex flex-col gap-1 rounded-xl border border-stone-200 bg-white p-5" role="status">
             <h2 class="text-lg font-semibold">Turno cerrado{{ $turnoCerrado->user_id === auth()->id() ? '' : " · {$turnoCerrado->user->name}" }}</h2>
@@ -650,32 +729,43 @@ new #[Title('Caja')] class extends Component
                 <div class="grid gap-4 md:grid-cols-2 md:items-start">
                     <section class="rounded-xl border border-stone-200 bg-white p-5">
                         <h2 class="mb-2 text-lg font-semibold">Ventas del turno</h2>
+                        <input type="search" wire:model.live.debounce.400ms="buscarVenta" aria-label="Buscar por número" placeholder="Buscar por número" inputmode="search" class="mb-1 min-h-11 w-full rounded-lg border border-stone-300 px-3 text-sm">
                         <ul class="flex flex-col divide-y divide-stone-200 text-sm">
                             @forelse ($ventas as $venta)
-                                <li wire:key="venta-{{ $venta->id }}" class="flex justify-between gap-3 py-2">
+                                <li wire:key="venta-{{ $venta->id }}" class="flex flex-wrap justify-between gap-x-3 py-2">
                                     <span>
-                                        <span class="block font-medium">{{ $venta->codigo() }}</span>
-                                        <span class="block text-stone-600">{{ $venta->created_at->format('H:i') }} · {{ $venta->pedido->destino() }}</span>
+                                        <span class="block font-medium">{{ ($venta->comprobante ?? $venta)->codigo() }}</span>
+                                        <span class="block text-stone-600">{{ $venta->created_at->format('H:i') }} · {{ $venta->pedido->destino() }}{{ $venta->comprobante ? " · {$venta->codigo()}" : '' }}</span>
+                                        @if ((float) $venta->devuelto > 0)
+                                            <span class="block text-stone-600">Devuelto: {{ $soles($venta->devuelto) }}</span>
+                                        @endif
                                     </span>
-                                    <span class="flex shrink-0 flex-col items-end">
-                                        <span @class(['font-medium', 'text-stone-500 line-through' => $venta->estaAnulada()])>{{ $soles($venta->total) }}</span>
-                                        <span class="flex gap-3">
-                                            @if ($venta->estaAnulada())
-                                                <span class="text-red-700">Anulada</span>
-                                            @else
-                                                <button type="button" wire:click="empezarAnulacion({{ $venta->id }})" class="text-red-700 underline">Anular</button>
+                                    <span @class(['shrink-0 font-medium', 'text-stone-500 line-through' => $venta->estaAnulada()])>{{ $soles($venta->total) }}</span>
+                                    <span class="flex w-full flex-wrap justify-end gap-x-3">
+                                        @if ($venta->estaAnulada())
+                                            <span class="text-red-700">Anulada</span>
+                                        @elseif ($venta->comprobante)
+                                            <a href="{{ $venta->comprobante->enlace() }}" target="_blank" class="text-amber-800 underline">PDF</a>
+                                            <a href="{{ route('caja.corregir', ['local' => $local->id, 'numero' => $venta->comprobante->codigo()]) }}" class="text-red-700 underline">Devolver o corregir</a>
+                                        @elseif ((float) $venta->devuelto > 0)
+                                            <span class="text-red-700">Devuelta</span>
+                                        @else
+                                            @if ($emite && (float) $venta->total > 0)
+                                                <button type="button" wire:click="empezarConversion({{ $venta->id }})" class="text-amber-800 underline">Dar boleta o factura</button>
                                             @endif
-                                            @if ($impresion['notas_venta'])
-                                                <button type="button" wire:click="reimprimir({{ $venta->id }})" class="text-amber-800 underline">Reimprimir</button>
-                                            @endif
-                                            <a href="{{ route('venta.ticket', $venta) }}" target="_blank" class="text-amber-800 underline">Ticket</a>
-                                        </span>
+                                            <button type="button" wire:click="empezarAnulacion({{ $venta->id }})" class="text-red-700 underline">Anular</button>
+                                        @endif
+                                        @if ($impresion['notas_venta'])
+                                            <button type="button" wire:click="reimprimir({{ $venta->id }})" class="text-amber-800 underline">Reimprimir</button>
+                                        @endif
+                                        <a href="{{ route('venta.ticket', $venta) }}" target="_blank" class="text-amber-800 underline">Ticket</a>
                                     </span>
                                 </li>
                             @empty
-                                <li class="py-2 text-stone-600">Todavía no hay ventas.</li>
+                                <li class="py-2 text-stone-600">{{ $buscarVenta === '' ? 'Todavía no hay ventas.' : 'Ninguna venta del turno tiene ese número.' }}</li>
                             @endforelse
                         </ul>
+                        <a href="{{ route('caja.corregir', ['local' => $local->id]) }}" class="inline-flex min-h-11 items-center text-sm text-amber-800 underline">Corregir un comprobante de otro turno</a>
                     </section>
 
                     <form wire:submit="registrarMovimiento" class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5">
@@ -697,12 +787,21 @@ new #[Title('Caja')] class extends Component
             <aside class="flex flex-col gap-4">
                 @if ($ultimaVenta)
                     <section class="rounded-xl border border-green-300 bg-green-50 p-4" role="status">
-                        <p class="font-semibold">{{ $ultimaVenta->codigo() }} cobrada: {{ $soles($ultimaVenta->total) }}</p>
+                        <p class="font-semibold">{{ ($ultimaVenta->comprobante ?? $ultimaVenta)->codigo() }} {{ $ultimaVenta->comprobante ? 'emitida' : 'cobrada' }}: {{ $soles($ultimaVenta->total) }}</p>
                         @php($vuelto = $ultimaVenta->pagos->sum(fn ($pago) => (float) $pago->vuelto))
                         @if ($vuelto > 0)
                             <p class="text-lg font-semibold">Vuelto: {{ $soles($vuelto) }}</p>
                         @endif
-                        <a href="{{ route('venta.ticket', ['venta' => $ultimaVenta->id, 'imprimir' => 1]) }}" target="_blank" class="inline-flex min-h-11 items-center text-amber-800 underline">Imprimir ticket</a>
+                        @if ($ultimaVenta->comprobante?->prueba)
+                            <p class="text-sm">Es un documento de prueba, sin valor tributario.</p>
+                        @endif
+                        <div class="flex flex-wrap gap-x-4">
+                            <a href="{{ route('venta.ticket', ['venta' => $ultimaVenta->id, 'imprimir' => 1]) }}" target="_blank" class="inline-flex min-h-11 items-center text-amber-800 underline">Imprimir ticket</a>
+                            @if ($comprobante = $ultimaVenta->comprobante)
+                                <a href="{{ $comprobante->enlace() }}" target="_blank" class="inline-flex min-h-11 items-center text-amber-800 underline">Ver PDF</a>
+                                <a href="https://wa.me/?text={{ rawurlencode(($ultimaVenta->empresa->nombre_comercial ?: $ultimaVenta->empresa->razon_social).": {$comprobante->tipo_documento->etiqueta()} {$comprobante->codigo()} por {$soles($comprobante->total)}. {$comprobante->enlace()}") }}" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center text-amber-800 underline">Enviar por WhatsApp</a>
+                            @endif
+                        </div>
                     </section>
                 @endif
 
@@ -801,16 +900,32 @@ new #[Title('Caja')] class extends Component
                             @enderror
                         </fieldset>
 
-                        <details class="text-sm">
-                            <summary class="min-h-11 cursor-pointer py-2">Nombre del cliente (opcional)</summary>
-                            <div class="flex flex-col gap-3">
-                                <x-campo nombre="clienteNombre" etiqueta="Nombre" />
-                                <x-campo nombre="clienteDocumento" etiqueta="DNI o RUC" inputmode="numeric" />
-                            </div>
-                        </details>
+                        @if ($emite)
+                            <x-datos-comprobante :$documento :$clienteTipo :total="$totalCobro" :opciones="[App\Enums\TipoDocumento::Boleta, App\Enums\TipoDocumento::Factura, App\Enums\TipoDocumento::NotaVenta]" />
+                        @else
+                            <details class="text-sm">
+                                <summary class="min-h-11 cursor-pointer py-2">Nombre del cliente (opcional)</summary>
+                                <div class="flex flex-col gap-3">
+                                    <x-campo nombre="clienteNombre" etiqueta="Nombre" />
+                                    <x-campo nombre="clienteDocumento" etiqueta="DNI o RUC" inputmode="numeric" />
+                                </div>
+                            </details>
+                        @endif
 
                         <x-boton wire:loading.attr="disabled">Cobrar {{ $soles($totalCobro) }}</x-boton>
-                        <p class="text-xs text-stone-500">Se emite una nota de venta: es control interno, no un comprobante de pago.</p>
+                        @if ($documento === App\Enums\TipoDocumento::NotaVenta->value || (float) $totalCobro <= 0)
+                            <p class="text-xs text-stone-500">Se emite una nota de venta: es control interno, no un comprobante de pago.</p>
+                        @endif
+                    </form>
+                @elseif ($porConvertir)
+                    <form wire:submit="convertir" class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5">
+                        <h2 class="text-lg font-semibold">Boleta o factura de {{ $porConvertir->codigo() }} · {{ $soles($porConvertir->total) }}</h2>
+                        <p class="text-sm text-stone-600">Ya está cobrada: no se vuelve a cobrar ni cambia la caja.</p>
+                        <x-datos-comprobante :$documento :$clienteTipo :total="$porConvertir->total" :opciones="[App\Enums\TipoDocumento::Boleta, App\Enums\TipoDocumento::Factura]" />
+                        <div class="flex gap-2">
+                            <x-boton wire:loading.attr="disabled">Emitir</x-boton>
+                            <x-boton tipo="secundario" type="button" wire:click="cerrarCobro">Volver</x-boton>
+                        </div>
                     </form>
                 @elseif ($porAnular)
                     <form wire:submit="anularVenta" class="flex flex-col gap-3 rounded-xl border border-red-300 bg-white p-5">
@@ -847,6 +962,11 @@ new #[Title('Caja')] class extends Component
                         <p class="flex justify-between"><span>{{ $medio->etiqueta() }}</span><span>{{ $soles($resumen['por_medio'][$medio->value]) }}</span></p>
                     @endforeach
                     <p class="flex justify-between"><span>Gastos y retiros</span><span>{{ $soles(bcadd($resumen['gastos'], $resumen['retiros'], 2)) }}</span></p>
+                    @foreach (App\Enums\MedioPago::cases() as $medio)
+                        @if ((float) $resumen['devoluciones'][$medio->value] > 0)
+                            <p class="flex justify-between"><span>Devuelto en {{ mb_strtolower($medio->etiqueta()) }}</span><span>-{{ $soles($resumen['devoluciones'][$medio->value]) }}</span></p>
+                        @endif
+                    @endforeach
                     @unless ($cerrando)
                         <x-boton tipo="secundario" type="button" wire:click="empezarCierre">Cerrar turno</x-boton>
                     @endunless

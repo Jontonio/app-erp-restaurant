@@ -33,8 +33,8 @@ it('crea cada caja con su serie correlativa de notas de venta', function () {
     [$local, $caja] = cajaConCajero();
     $segunda = app(GestionCajas::class)->crear($local, 'Caja 2');
 
-    expect($caja->series()->value('serie'))->toBe('NV01')
-        ->and($segunda->series()->value('serie'))->toBe('NV02');
+    expect($caja->series()->where('tipo_documento', 'nota_venta')->value('serie'))->toBe('NV01')
+        ->and($segunda->series()->where('tipo_documento', 'nota_venta')->value('serie'))->toBe('NV02');
 
     expect(fn () => app(GestionCajas::class)->crear($local, 'Caja 1'))->toThrow(CajaRechazada::class, 'Ya existe');
 });

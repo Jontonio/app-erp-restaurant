@@ -37,6 +37,14 @@ class TurnoCaja extends Model
         ];
     }
 
+    /**
+     * El que tiene abierto un cajero en un local.
+     */
+    public static function de(User $user, Local $local): ?self
+    {
+        return self::where('local_id', $local->id)->where('user_id', $user->id)->whereNull('cerrado_at')->with('caja')->first();
+    }
+
     public function estaAbierto(): bool
     {
         return $this->cerrado_at === null;
