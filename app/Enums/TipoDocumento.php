@@ -75,6 +75,11 @@ enum TipoDocumento: string
         return $this !== self::NotaVenta;
     }
 
+    public function esNotaCredito(): bool
+    {
+        return in_array($this, [self::NotaCreditoBoleta, self::NotaCreditoFactura], true);
+    }
+
     /**
      * Código en el catálogo 01 de SUNAT.
      */

@@ -8,7 +8,7 @@
 - **16. Caja.** Hecho. Boleta, factura o nota de venta al cobrar; conversión sin volver a cobrar; ticket con QR, PDF y enlace.
 - **17. Envío.** Hecho. Cola con reintentos, resumen diario de boletas y aviso antes de cada vencimiento.
 - **18. Correcciones.** Hecho. Nota de crédito y baja, con autorización y devolución en caja.
-- **19. Control.** Aceptados, rechazados y pendientes, Excel para el contador y notas de venta sin convertir.
+- **19. Control.** Hecho. Aceptados, rechazados y pendientes, Excel para el contador y notas de venta sin convertir.
 - **20. Aceptación.** Un caso de cada documento contra SUNAT beta.
 
 ## Cómo quedó el módulo 16
@@ -46,15 +46,32 @@
 | Nota por cliente equivocado | 10.º día hábil del mes siguiente. No se descuentan feriados, así que puede cerrar antes | RS 097-2012 art. 22.3 |
 | Nota por devolución | Sin plazo en la norma | RS 097-2012 art. 22 |
 
+## Cómo quedó el módulo 19
+- **Comprobantes** (dueño o administrador) muestra un mes de un local o de todos los suyos, con lo que respondió SUNAT.
+- Suman los aceptados, los que faltan enviar y los que están por revisar. Las notas de crédito restan, en el mes en que se emiten. No suman los rechazados, los fuera de plazo ni las bajas que SUNAT aceptó.
+- El Excel trae cuatro hojas: Resumen, Comprobantes, No suman y Notas de venta. Hasta 20 000 documentos por archivo.
+- Un servidor en producción no cuenta los documentos de prueba.
+- Una nota de venta se puede convertir aunque su turno ya se haya cerrado. El comprobante sale con la fecha del día en que se convierte.
+- El cierre del día lista las notas de venta sin convertir y las guarda en su resumen. No impiden cerrar.
+
 **El servidor necesita dos procesos encendidos:** `php artisan queue:work` y `php artisan schedule:run` cada minuto (o `schedule:work`). En desarrollo, `composer run dev` levanta los dos.
 
 ## Por comprobar
+- El contador revisa el Excel y dice si le falta alguna columna.
+- El contador confirma qué hacer con las notas de venta de días anteriores: al convertirlas, la boleta lleva la fecha de hoy.
 - El contador confirma los motivos que usamos: 01 al anular todo, 02 por RUC equivocado y 07 al devolver algunos platos.
 - El contador confirma el plazo para cambiar el cliente. Las fuentes de SUNAT no coinciden (10.º o 15.º día hábil) y usamos el más corto.
 - Si SUNAT rechaza una nota de crédito, el sistema avisa pero no emite otra: hay que verlo con el contador.
 - El contador confirma el régimen y que todo lo que se vende va gravado.
 - Si algún cliente es principal contribuyente con ingresos de 300 UIT o más: la RS 044-2019 lo obliga a usar OSE o SEE-SOL, y este envío directo no le sirve. Falta confirmar si ese monto sigue vigente.
 - La consulta de comprobantes sin respuesta solo existe en producción: se comprueba en el piloto.
+
+## Guía manual del módulo 19
+1. Cobrar una boleta, una factura y una nota de venta. Devolver la boleta con nota de crédito.
+2. Entrar a **Comprobantes**: la nota de crédito resta y la nota de venta aparece abajo.
+3. "Descargar Excel" y comparar el total del Resumen con la suma de la hoja Comprobantes.
+4. "Dar boleta o factura" en la nota de venta: desaparece de la lista y la boleta entra en la suma.
+5. En **Cierre del día**, con otra nota de venta cobrada, revisar que aparezca por su número.
 
 ## Guía manual del módulo 18
 1. Correr las migraciones y levantar `composer run dev`. Abrir turno en **Caja**.

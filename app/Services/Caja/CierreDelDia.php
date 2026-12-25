@@ -19,6 +19,7 @@ use App\Models\Producto;
 use App\Models\TurnoCaja;
 use App\Models\User;
 use App\Models\Venta;
+use App\Services\Facturacion\ControlComprobantes;
 use App\Services\Stock\Kardex;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
@@ -36,7 +37,7 @@ class CierreDelDia
 
     public const MANANA = 'manana';
 
-    public function __construct(private Kardex $kardex) {}
+    public function __construct(private Kardex $kardex, private ControlComprobantes $control) {}
 
     /**
      * @return array{turnos: Collection<int, TurnoCaja>, cuentas: Collection<int, Pedido>, sobrantes: Collection<int, Producto>, saldos: array<int, int>}
@@ -65,7 +66,7 @@ class CierreDelDia
     }
 
     /**
-     * @return array{fecha: string, ventas: int, vendido: string, anuladas: int, monto_anulado: string, descuentos: string, por_medio: array<string, string>, devoluciones: array<string, string>, turnos: list<array{cajero: string, caja: string, esperado: string, contado: string, diferencia: string}>, diferencia: string, mermas: list<array{producto: string, cantidad: string}>}
+     * @return array{fecha: string, ventas: int, vendido: string, anuladas: int, monto_anulado: string, descuentos: string, por_medio: array<string, string>, devoluciones: array<string, string>, sin_convertir: list<array{codigo: string, total: string}>, turnos: list<array{cajero: string, caja: string, esperado: string, contado: string, diferencia: string}>, diferencia: string, mermas: list<array{producto: string, cantidad: string}>}
      */
     public function resumen(Local $local, CarbonImmutable $fecha): array
     {
@@ -97,6 +98,8 @@ class CierreDelDia
             'descuentos' => $ventas->reduce(fn (string $suma, Venta $venta): string => bcadd($suma, $venta->descuento, 2), '0.00'),
             'por_medio' => $porMedio,
             'devoluciones' => Devolucion::porMedio(Devolucion::where('local_id', $local->id)->whereBetween('created_at', [$desde, $hasta])),
+            'sin_convertir' => $this->control->sinConvertir([$local->id], $desde, $hasta)->orderBy('id')->get(['id', 'serie', 'numero', 'total'])
+                ->map(fn (Venta $venta): array => ['codigo' => $venta->codigo(), 'total' => $venta->total])->all(),
             'turnos' => $turnos->map(fn (TurnoCaja $turno): array => [
                 'cajero' => $turno->user->name,
                 'caja' => $turno->caja->nombre,
