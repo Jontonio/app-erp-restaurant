@@ -3,22 +3,30 @@
 namespace App\Services\Facturacion;
 
 use App\Enums\DocumentoIdentidad;
+use App\Enums\TipoResumen;
 use App\Exceptions\FacturacionRechazada;
 use App\Models\Comprobante;
 use App\Models\ComprobanteItem;
+use App\Models\Correccion;
 use App\Models\DatosFiscales;
 use App\Models\ResumenSunat;
 use DOMDocument;
 use Greenter\Model\Client\Client;
 use Greenter\Model\Company\Address;
 use Greenter\Model\Company\Company;
+use Greenter\Model\DocumentInterface;
+use Greenter\Model\Sale\BaseSale;
 use Greenter\Model\Sale\Charge;
+use Greenter\Model\Sale\Document;
 use Greenter\Model\Sale\FormaPagos\FormaPagoContado;
 use Greenter\Model\Sale\Invoice;
 use Greenter\Model\Sale\Legend;
+use Greenter\Model\Sale\Note;
 use Greenter\Model\Sale\SaleDetail;
 use Greenter\Model\Summary\Summary;
 use Greenter\Model\Summary\SummaryDetail;
+use Greenter\Model\Voided\Voided;
+use Greenter\Model\Voided\VoidedDetail;
 use Greenter\See;
 use Greenter\Xml\Builder\SummaryBuilder;
 use Greenter\XMLSecLibs\Sunat\SignedXml;
@@ -43,16 +51,57 @@ class FacturadorGreenter implements FacturadorElectronico
     /** Catálogo 19: la boleta se informa por primera vez. */
     private const ADICIONAR = '1';
 
+    private const ANULAR = '3';
+
     private const CAC = 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2';
 
     private const CBC = 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2';
 
     public function firmar(Comprobante $comprobante, array $items, DatosFiscales $datos): array
     {
+        return $this->firmado($this->venta($comprobante, $items, $datos), $datos);
+    }
+
+    public function firmarNota(Comprobante $nota, array $items, Comprobante $corregido, string $codigoMotivo, string $motivo, DatosFiscales $datos): array
+    {
+        $documento = (new Note)
+            ->setCodMotivo($codigoMotivo)
+            ->setDesMotivo($this->escapado($motivo))
+            ->setTipDocAfectado($corregido->tipo_documento->codigoSunat())
+            ->setNumDocfectado($corregido->codigo())
+            ->setValorVenta((float) $nota->gravado)
+            ->setSubTotal((float) $nota->total);
+        $this->llenar($documento, $nota, $items, $datos);
+        // La plantilla de la nota lo escribe aunque esté vacío, y SUNAT lo observa (4092).
+        $emisor = $documento->getCompany();
+        $emisor->setNombreComercial($emisor->getNombreComercial() ?: $emisor->getRazonSocial());
+
+        return $this->firmado($documento, $datos);
+    }
+
+    public function firmarBaja(ResumenSunat $resumen, array $correcciones, DatosFiscales $datos): string
+    {
+        return $this->firmado((new Voided)
+            ->setCorrelativo((string) $resumen->correlativo)
+            ->setFecGeneracion($resumen->emision)
+            ->setFecComunicacion($resumen->generado)
+            ->setCompany((new Company)->setRuc($resumen->empresa->ruc)->setRazonSocial($this->texto($resumen->empresa->razon_social)))
+            ->setDetails(array_map(fn (Correccion $correccion): VoidedDetail => (new VoidedDetail)
+                ->setTipoDoc($correccion->comprobante->tipo_documento->codigoSunat())
+                ->setSerie($correccion->comprobante->serie)
+                ->setCorrelativo((string) $correccion->comprobante->numero)
+                ->setDesMotivoBaja(mb_substr($this->texto($correccion->motivo), 0, 100)), $correcciones)), $datos)['xml'];
+    }
+
+    /**
+     * @return array{xml: string, hash: string}
+     */
+    private function firmado(DocumentInterface $original, DatosFiscales $datos): array
+    {
         $see = new See;
         $see->setBuilderOptions($this->plantillas());
         $see->setCertificate($datos->certificado);
-        $xml = $see->getXmlSigned($this->venta($comprobante, $items, $datos));
+        $xml = $see->getXmlSigned($original);
 
         $documento = new DOMDocument;
 
@@ -73,7 +122,7 @@ class FacturadorGreenter implements FacturadorElectronico
             ->setFecResumen($resumen->generado)
             ->setCorrelativo((string) $resumen->correlativo)
             ->setCompany((new Company)->setRuc($resumen->empresa->ruc)->setRazonSocial($this->texto($resumen->empresa->razon_social)))
-            ->setDetails(array_map($this->boletaDelResumen(...), $boletas))));
+            ->setDetails(array_map(fn (Comprobante $boleta): SummaryDetail => $this->boletaDelResumen($boleta, $resumen->tipo === TipoResumen::Anulacion ? self::ANULAR : self::ADICIONAR), $boletas))));
 
         // SUNAT exige la tasa de cada línea (RS 000048-2026, error 2992) y Greenter no la pone.
         foreach (iterator_to_array($documento->getElementsByTagNameNS(self::CAC, 'TaxCategory')) as $i => $categoria) {
@@ -86,12 +135,15 @@ class FacturadorGreenter implements FacturadorElectronico
         return $firma->signXml($documento->saveXML());
     }
 
-    private function boletaDelResumen(Comprobante $boleta): SummaryDetail
+    private function boletaDelResumen(Comprobante $boleta, string $estado): SummaryDetail
     {
+        $corregido = $boleta->origen?->comprobante;
+
         return (new SummaryDetail)
+            ->setDocReferencia($corregido === null ? null : (new Document)->setTipoDoc($corregido->tipo_documento->codigoSunat())->setNroDoc($corregido->codigo()))
             ->setTipoDoc($boleta->tipo_documento->codigoSunat())
             ->setSerieNro($boleta->codigo())
-            ->setEstado(self::ADICIONAR)
+            ->setEstado($estado)
             ->setClienteTipo($boleta->cliente_tipo->value)
             ->setClienteNro($boleta->cliente_tipo === DocumentoIdentidad::Ninguno ? '00000000' : $boleta->cliente_numero)
             ->setTotal((float) $boleta->total)
@@ -117,14 +169,25 @@ class FacturadorGreenter implements FacturadorElectronico
         $venta = (new Invoice)
             ->setTipoOperacion(self::VENTA_INTERNA)
             ->setValorVenta((float) $comprobante->gravado)
-            ->setSubTotal((float) $comprobante->total);
+            ->setSubTotal((float) $comprobante->total)
+            ->setFormaPago(new FormaPagoContado);
+        $this->llenar($venta, $comprobante, $items, $datos);
 
-        $venta->setUblVersion('2.1')
+        return $venta;
+    }
+
+    /**
+     * Lo que comparten la venta y la nota de crédito.
+     *
+     * @param  list<ComprobanteItem>  $items
+     */
+    private function llenar(BaseSale $documento, Comprobante $comprobante, array $items, DatosFiscales $datos): void
+    {
+        $documento->setUblVersion('2.1')
             ->setTipoDoc($comprobante->tipo_documento->codigoSunat())
             ->setSerie($comprobante->serie)
             ->setCorrelativo((string) $comprobante->numero)
             ->setFechaEmision($comprobante->emitido_at)
-            ->setFormaPago(new FormaPagoContado)
             ->setTipoMoneda('PEN')
             ->setCompany($this->emisor($comprobante, $datos))
             ->setClient($this->cliente($comprobante))
@@ -134,8 +197,6 @@ class FacturadorGreenter implements FacturadorElectronico
             ->setMtoImpVenta((float) $comprobante->total)
             ->setDetails(array_map(fn (ComprobanteItem $item): SaleDetail => $this->linea($item, $comprobante->tasa()), $items))
             ->setLegends([(new Legend)->setCode(self::IMPORTE_EN_LETRAS)->setValue(ImporteEnLetras::de($comprobante->total))]);
-
-        return $venta;
     }
 
     private function emisor(Comprobante $comprobante, DatosFiscales $datos): Company

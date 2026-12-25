@@ -88,6 +88,10 @@ class ArmarTickets
             $ticket->centro('*** ANULADA ***', grande: true)->centro("{$venta->anulada_at->format('d/m/Y H:i')} · {$venta->anulacion_motivo}");
         }
 
+        if (bccomp($venta->devuelto, '0', 2) > 0) {
+            $ticket->centro("DEVUELTO S/ {$venta->devuelto}", grande: true);
+        }
+
         $ticket->texto("{$venta->created_at->format('d/m/Y H:i')} · {$venta->pedido->destino()}")->texto("Atendió: {$venta->user->name}");
 
         if ($venta->cliente_nombre || $venta->cliente_documento) {
@@ -106,7 +110,7 @@ class ArmarTickets
     }
 
     /**
-     * Representación impresa de una boleta o factura.
+     * Representación impresa de una boleta, una factura o una nota de crédito.
      */
     public function comprobante(Impresora $impresora, Comprobante $comprobante): string
     {
@@ -133,13 +137,31 @@ class ArmarTickets
             $ticket->texto("Dirección: {$comprobante->cliente_direccion}");
         }
 
-        $this->consumo($ticket, $venta);
+        $origen = $comprobante->origen;
+
+        if ($origen === null) {
+            $this->consumo($ticket, $venta);
+        } else {
+            $ticket->texto("Modifica: {$origen->comprobante->codigo()} del {$origen->comprobante->emitido_at->format('d/m/Y')}")
+                ->texto("Motivo: {$origen->motivo}")
+                ->linea();
+
+            foreach ($comprobante->items as $item) {
+                $ticket->fila("{$item->cantidad} x {$item->descripcion}", $item->importe);
+            }
+
+            $ticket->linea();
+        }
+
         $ticket->fila('Op. gravada', $comprobante->gravado)
             ->fila("IGV ({$comprobante->tasa()} %)", $comprobante->impuesto)
             ->fila('IMPORTE TOTAL S/', $comprobante->total, negrita: true)
             ->texto(ImporteEnLetras::de($comprobante->total))
             ->linea();
-        $this->pagos($ticket, $venta);
+
+        if ($origen === null) {
+            $this->pagos($ticket, $venta);
+        }
 
         return $ticket->linea()
             ->centro("Representación impresa de la {$comprobante->tipo_documento->denominacion()}")

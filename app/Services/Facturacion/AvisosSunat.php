@@ -3,6 +3,7 @@
 namespace App\Services\Facturacion;
 
 use App\Enums\EstadoSunat;
+use App\Models\Correccion;
 use App\Models\EnvioSunat;
 use App\Models\Local;
 use Illuminate\Support\Carbon;
@@ -30,13 +31,16 @@ class AvisosSunat
         // La factura vence al tercer día: recién emitida no es motivo de aviso.
         $porVencer = $pendientes()->where('vence_at', '<=', now()->addDays(self::DIAS_ANTES)->endOfDay());
 
+        $bajas = Correccion::where('local_id', $local->id);
+        $bajasPorVencer = (clone $bajas)->where('estado', EstadoSunat::Pendiente)->where('vence_at', '<=', now()->addDays(self::DIAS_ANTES)->endOfDay());
+
         return [
-            'por_vencer' => (clone $porVencer)->count(),
-            'vence' => (clone $porVencer)->orderBy('vence_at')->first(['id', 'vence_at'])?->vence_at,
-            'con_problema' => EnvioSunat::where('local_id', $local->id)
+            'por_vencer' => (clone $porVencer)->count() + (clone $bajasPorVencer)->count(),
+            'vence' => collect([$porVencer->orderBy('vence_at')->first(['id', 'vence_at']), $bajasPorVencer->orderBy('vence_at')->first(['id', 'vence_at'])])->pluck('vence_at')->filter()->min(),
+            'con_problema' => collect([EnvioSunat::where('local_id', $local->id), $bajas])->sum(fn ($consulta): int => $consulta
                 ->whereIn('estado', EstadoSunat::conProblema())
                 ->where('respondido_at', '>=', now()->subDays(self::DIAS_CON_AVISO))
-                ->count(),
+                ->count()),
             'detenido' => $pendientes()
                 ->when(! EnviarASunat::permitido(false), fn ($query) => $query->where('prueba', true))
                 ->whereNull('resumen_id')

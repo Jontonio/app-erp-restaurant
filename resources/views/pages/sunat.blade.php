@@ -4,9 +4,11 @@ use App\Enums\EstadoSunat;
 use App\Enums\Permiso;
 use App\Exceptions\FacturacionRechazada;
 use App\Livewire\Concerns\EligeLocal;
+use App\Models\Correccion;
 use App\Models\EnvioSunat;
 use App\Services\Facturacion\AvisosSunat;
 use App\Services\Facturacion\EnviarASunat;
+use App\Services\Facturacion\EnviarBajas;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -20,6 +22,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 new #[Title('Envíos a SUNAT')] class extends Component
 {
     use EligeLocal, WithPagination;
+
+    private const BAJAS = 30;
 
     #[Url]
     public string $estado = '';
@@ -39,6 +43,28 @@ new #[Title('Envíos a SUNAT')] class extends Component
         } catch (FacturacionRechazada $rechazo) {
             $this->addError('envio', $rechazo->getMessage());
         }
+    }
+
+    public function reintentarBaja(int $id, EnviarBajas $bajas): void
+    {
+        $baja = $this->baja($id);
+
+        try {
+            $bajas->reintentar($baja);
+            session()->flash('aviso', "La baja de {$baja->comprobante->codigo()} sale otra vez en unos minutos.");
+        } catch (FacturacionRechazada $rechazo) {
+            $this->addError('envio', $rechazo->getMessage());
+        }
+    }
+
+    public function constanciaBaja(int $id): StreamedResponse
+    {
+        $resumen = $this->baja($id)->resumen;
+        $cdr = $resumen?->cdr ?? abort(404);
+
+        return response()->streamDownload(function () use ($cdr): void {
+            echo base64_decode($cdr);
+        }, "R-{$resumen->codigo()}.zip", ['Content-Type' => 'application/zip']);
     }
 
     public function constancia(int $id): StreamedResponse
@@ -64,6 +90,16 @@ new #[Title('Envíos a SUNAT')] class extends Component
             'opcionesLocales' => $this->locales(),
             'avisos' => $avisos->del($local),
             'cuentas' => EnvioSunat::where('local_id', $local->id)->toBase()->selectRaw('estado, count(*) as cuantos')->groupBy('estado')->pluck('cuantos', 'estado'),
+            'bajas' => Correccion::where('local_id', $local->id)
+                ->whereNotNull('estado')
+                ->when($estado, fn ($query) => $query->where('estado', $estado))
+                ->with([
+                    'comprobante:id,empresa_id,local_id,tipo_documento,serie,numero,emitido_at,cliente_nombre,total',
+                    'resumen' => fn ($query) => $query->select(['id', 'empresa_id', 'tipo', 'generado', 'correlativo'])->selectRaw('cdr is not null as con_constancia'),
+                ])
+                ->latest('id')
+                ->limit(self::BAJAS)
+                ->get(),
             // Sin los archivos: pesan y la lista no los usa.
             'envios' => EnvioSunat::where('local_id', $local->id)
                 ->when($estado, fn ($query) => $query->where('estado', $estado))
@@ -71,11 +107,21 @@ new #[Title('Envíos a SUNAT')] class extends Component
                 ->selectRaw('cdr is not null as con_constancia')
                 ->with([
                     'comprobante:id,empresa_id,local_id,tipo_documento,serie,numero,emitido_at,cliente_nombre,total',
-                    'resumen' => fn ($query) => $query->select(['id', 'empresa_id', 'generado', 'correlativo'])->selectRaw('cdr is not null as con_constancia'),
+                    'comprobante.origen:id,empresa_id,nota_id',
+                    'comprobante.anulacion:id,empresa_id,comprobante_id',
+                    'resumen' => fn ($query) => $query->select(['id', 'empresa_id', 'tipo', 'generado', 'correlativo'])->selectRaw('cdr is not null as con_constancia'),
                 ])
                 ->latest('id')
                 ->paginate(30),
         ];
+    }
+
+    private function baja(int $id): Correccion
+    {
+        Gate::authorize(Permiso::GestionarCajas->value);
+        $this->resetErrorBag();
+
+        return Correccion::where('local_id', $this->localElegido()->id)->whereNotNull('estado')->findOrFail($id);
     }
 
     private function envio(int $id): EnvioSunat
@@ -146,6 +192,9 @@ new #[Title('Envíos a SUNAT')] class extends Component
                     @if (($pendiente && $envio->resumen_id === null) || $envio->estado === App\Enums\EstadoSunat::Revisar)
                         <x-boton type="button" tipo="secundario" wire:click="reintentar({{ $envio->id }})" wire:loading.attr="disabled">Enviar ahora</x-boton>
                     @endif
+                    @if (in_array($envio->estado, [App\Enums\EstadoSunat::Rechazado, App\Enums\EstadoSunat::Vencido], true) && $envio->comprobante->origen === null && $envio->comprobante->anulacion === null)
+                        <a href="{{ route('caja.corregir', ['local' => $local->id, 'numero' => $envio->comprobante->codigo()]) }}" class="inline-flex min-h-11 items-center px-2 text-amber-800 underline">Emitir otro</a>
+                    @endif
                 </li>
             @empty
                 <li class="py-4 text-stone-600">No hay comprobantes para mostrar.</li>
@@ -154,4 +203,38 @@ new #[Title('Envíos a SUNAT')] class extends Component
     </section>
 
     {{ $envios->links() }}
+
+    @if ($bajas->isNotEmpty())
+        <section class="rounded-xl border border-stone-200 bg-white px-5">
+            <h2 class="pt-4 text-lg font-semibold">Bajas</h2>
+            <ul class="flex flex-col divide-y divide-stone-200">
+                @foreach ($bajas as $baja)
+                    @php($conProblema = in_array($baja->estado, App\Enums\EstadoSunat::conProblema(), true))
+                    <li wire:key="baja-{{ $baja->id }}" class="flex flex-wrap items-center gap-3 py-3">
+                        <div class="min-w-0 grow basis-64">
+                            <p class="font-medium">Baja de {{ $baja->comprobante->codigo() }} · S/ {{ $baja->comprobante->total }}</p>
+                            <p class="text-sm text-stone-600">{{ $baja->created_at->format('d/m/Y H:i') }} · {{ $baja->motivo }}</p>
+                            @if ($baja->mensaje)
+                                <p @class(['text-sm break-words', 'text-red-700' => $conProblema, 'text-stone-600' => ! $conProblema])>{{ $baja->mensaje }}{{ $baja->codigo ? " (código {$baja->codigo})" : '' }}</p>
+                            @elseif ($baja->estado === App\Enums\EstadoSunat::Pendiente)
+                                <p class="text-sm text-stone-600">Sale cuando SUNAT acepte el comprobante. Último día: {{ $baja->vence_at->format('d/m/Y') }}</p>
+                            @endif
+                        </div>
+                        <span @class([
+                            'rounded-full px-3 py-1 text-sm font-medium',
+                            'bg-green-100 text-green-900' => $baja->estado === App\Enums\EstadoSunat::Aceptado,
+                            'bg-amber-100 text-amber-900' => $baja->estado === App\Enums\EstadoSunat::Pendiente,
+                            'bg-red-100 text-red-900' => $conProblema,
+                        ])>{{ $baja->estado->etiqueta() }}</span>
+                        @if ($baja->resumen?->con_constancia)
+                            <button type="button" wire:click="constanciaBaja({{ $baja->id }})" class="min-h-11 px-2 text-amber-800 underline">Constancia</button>
+                        @endif
+                        @if ($baja->estado === App\Enums\EstadoSunat::Revisar)
+                            <x-boton type="button" tipo="secundario" wire:click="reintentarBaja({{ $baja->id }})" wire:loading.attr="disabled">Enviar ahora</x-boton>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 </main>

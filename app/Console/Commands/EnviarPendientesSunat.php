@@ -9,6 +9,7 @@ use App\Models\Empresa;
 use App\Models\EnvioSunat;
 use App\Models\ResumenSunat;
 use App\Services\Facturacion\EnviarASunat;
+use App\Services\Facturacion\EnviarBajas;
 use App\Services\Facturacion\EnviarResumenes;
 use App\Support\EmpresaActual;
 use Illuminate\Console\Attributes\Description;
@@ -52,6 +53,7 @@ class EnviarPendientesSunat extends Command
 
         try {
             app(EnviarResumenes::class)->preparar();
+            app(EnviarBajas::class)->preparar();
         } finally {
             foreach ($this->porEnviar(ResumenSunat::orderBy('emision')) as $id) {
                 EnviarResumen::dispatch($id);

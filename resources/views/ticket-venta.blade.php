@@ -35,6 +35,9 @@
             <p class="centro total">*** ANULADA ***</p>
             <p class="centro">{{ $venta->anulada_at->format('d/m/Y H:i') }} · {{ $venta->anulacion_motivo }}</p>
         @endif
+        @if ((float) $venta->devuelto > 0)
+            <p class="centro total">DEVUELTO S/ {{ $soles($venta->devuelto) }}</p>
+        @endif
         <p>{{ ($comprobante?->emitido_at ?? $venta->created_at)->format('d/m/Y H:i') }} · {{ $venta->pedido->destino() }}</p>
         <p>Atendió: {{ $venta->user->name }}{{ $comprobante ? " · Venta {$venta->codigo()}" : '' }}</p>
         @if ($comprobante)

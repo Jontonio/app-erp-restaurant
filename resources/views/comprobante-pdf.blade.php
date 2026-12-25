@@ -41,6 +41,10 @@
             <p class="prueba">DOCUMENTO DE PRUEBA, SIN VALOR TRIBUTARIO</p>
         @endif
 
+        @if ($anulacion = $comprobante->anulacion)
+            <p class="prueba">ANULADO{{ $anulacion->nota ? " con {$anulacion->nota->codigo()}" : '' }}{{ $anulacion->reemplazo ? " · Lo reemplaza {$anulacion->reemplazo->codigo()}" : '' }}</p>
+        @endif
+
         <div class="bloque">
             <p>Fecha de emisión: {{ $comprobante->emitido_at->format('d/m/Y H:i') }}</p>
             <p>Cliente: {{ $comprobante->cliente_nombre }}</p>
@@ -50,7 +54,13 @@
             @if ($comprobante->cliente_direccion)
                 <p>Dirección: {{ $comprobante->cliente_direccion }}</p>
             @endif
-            <p>Moneda: soles · Forma de pago: contado</p>
+            @if ($origen = $comprobante->origen)
+                <p>Moneda: soles</p>
+                <p>Documento que modifica: {{ $origen->comprobante->tipo_documento->etiqueta() }} {{ $origen->comprobante->codigo() }} del {{ $origen->comprobante->emitido_at->format('d/m/Y') }}</p>
+                <p>Motivo: {{ $origen->motivo }}</p>
+            @else
+                <p>Moneda: soles · Forma de pago: contado</p>
+            @endif
         </div>
 
         <table class="platos bloque">

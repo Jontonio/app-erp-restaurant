@@ -9,6 +9,7 @@ use App\Enums\TipoMovimientoStock;
 use App\Exceptions\CajaRechazada;
 use App\Models\Auditoria;
 use App\Models\CierreDia;
+use App\Models\Devolucion;
 use App\Models\Existencia;
 use App\Models\Local;
 use App\Models\MovimientoStock;
@@ -64,7 +65,7 @@ class CierreDelDia
     }
 
     /**
-     * @return array{fecha: string, ventas: int, vendido: string, anuladas: int, monto_anulado: string, descuentos: string, por_medio: array<string, string>, turnos: list<array{cajero: string, caja: string, esperado: string, contado: string, diferencia: string}>, diferencia: string, mermas: list<array{producto: string, cantidad: string}>}
+     * @return array{fecha: string, ventas: int, vendido: string, anuladas: int, monto_anulado: string, descuentos: string, por_medio: array<string, string>, devoluciones: array<string, string>, turnos: list<array{cajero: string, caja: string, esperado: string, contado: string, diferencia: string}>, diferencia: string, mermas: list<array{producto: string, cantidad: string}>}
      */
     public function resumen(Local $local, CarbonImmutable $fecha): array
     {
@@ -95,6 +96,7 @@ class CierreDelDia
             'monto_anulado' => $anuladas->reduce(fn (string $suma, Venta $venta): string => bcadd($suma, $venta->total, 2), '0.00'),
             'descuentos' => $ventas->reduce(fn (string $suma, Venta $venta): string => bcadd($suma, $venta->descuento, 2), '0.00'),
             'por_medio' => $porMedio,
+            'devoluciones' => Devolucion::porMedio(Devolucion::where('local_id', $local->id)->whereBetween('created_at', [$desde, $hasta])),
             'turnos' => $turnos->map(fn (TurnoCaja $turno): array => [
                 'cajero' => $turno->user->name,
                 'caja' => $turno->caja->nombre,

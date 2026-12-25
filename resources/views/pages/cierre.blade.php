@@ -142,6 +142,12 @@ new #[Title('Cierre del día')] class extends Component
             @foreach (App\Enums\MedioPago::cases() as $medio)
                 <p class="flex justify-between"><span>{{ $medio->etiqueta() }}</span><span>{{ $soles($resumen['por_medio'][$medio->value]) }}</span></p>
             @endforeach
+            {{-- Los cierres guardados antes de que hubiera devoluciones no las traen. --}}
+            @foreach (App\Enums\MedioPago::cases() as $medio)
+                @if ((float) ($resumen['devoluciones'][$medio->value] ?? 0) > 0)
+                    <p class="flex justify-between"><span>Devuelto en {{ mb_strtolower($medio->etiqueta()) }}</span><span>-{{ $soles($resumen['devoluciones'][$medio->value]) }}</span></p>
+                @endif
+            @endforeach
             @if ($resumen['anuladas'] ?? 0)
                 <p class="flex justify-between"><span>Notas anuladas ({{ $resumen['anuladas'] }})</span><span>{{ $soles($resumen['monto_anulado']) }}</span></p>
             @endif

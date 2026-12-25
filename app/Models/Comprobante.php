@@ -29,6 +29,9 @@ class Comprobante extends Model
 
     public const UPDATED_AT = null;
 
+    /** Lo que lleva un resumen diario, sin el XML. */
+    public const PARA_RESUMEN = ['id', 'empresa_id', 'local_id', 'tipo_documento', 'serie', 'numero', 'emitido_at', 'cliente_tipo', 'cliente_numero', 'igv', 'ipm', 'gravado', 'impuesto', 'total', 'prueba'];
+
     /**
      * @return array<string, string>
      */
@@ -96,6 +99,36 @@ class Comprobante extends Model
     public function envioSunat(): HasOne
     {
         return $this->hasOne(EnvioSunat::class);
+    }
+
+    /**
+     * Notas de crédito, baja o anulación que recibió.
+     *
+     * @return HasMany<Correccion, $this>
+     */
+    public function correcciones(): HasMany
+    {
+        return $this->hasMany(Correccion::class)->orderBy('id');
+    }
+
+    /**
+     * La que lo dejó sin valor, si la hay.
+     *
+     * @return HasOne<Correccion, $this>
+     */
+    public function anulacion(): HasOne
+    {
+        return $this->hasOne(Correccion::class)->where('anula', true);
+    }
+
+    /**
+     * Si es una nota de crédito, la corrección que la emitió.
+     *
+     * @return HasOne<Correccion, $this>
+     */
+    public function origen(): HasOne
+    {
+        return $this->hasOne(Correccion::class, 'nota_id');
     }
 
     /**

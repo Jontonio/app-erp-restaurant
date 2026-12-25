@@ -10,6 +10,7 @@ use App\Enums\TipoMovimientoCaja;
 use App\Exceptions\CajaRechazada;
 use App\Exceptions\FacturacionRechazada;
 use App\Livewire\Concerns\EligeLocal;
+use App\Livewire\Concerns\PideDatosCliente;
 use App\Models\Caja;
 use App\Models\Comprobante;
 use App\Models\Pedido;
@@ -43,7 +44,7 @@ use Livewire\Component;
  */
 new #[Title('Caja')] class extends Component
 {
-    use EligeLocal;
+    use EligeLocal, PideDatosCliente;
 
     public int|string $cajaId = '';
 
@@ -77,22 +78,6 @@ new #[Title('Caja')] class extends Component
     public ?int $autorizaId = null;
 
     public string $pin = '';
-
-    public string $clienteNombre = '';
-
-    public string $clienteDocumento = '';
-
-    public string $clienteDireccion = '';
-
-    /** Boleta, factura o nota de venta (App\Enums\TipoDocumento). */
-    public string $documento = 'nota_venta';
-
-    /** Documento de quien pide boleta (App\Enums\DocumentoIdentidad). */
-    public string $clienteTipo = '0';
-
-    /** El nombre y la dirección se llenaron solos, de un comprobante anterior. */
-    #[Locked]
-    public bool $clienteRecordado = false;
 
     /** Venta ya cobrada a la que se le dará boleta o factura. */
     #[Locked]
@@ -317,7 +302,7 @@ new #[Title('Caja')] class extends Component
     {
         $turno = $this->turno() ?? abort(409);
         abort_unless($this->emite(), 409, 'Falta configurar la facturación.');
-        $venta = Venta::vigentes()->where('turno_id', $turno->id)->where('total', '>', 0)->doesntHave('comprobante')->findOrFail($ventaId);
+        $venta = Venta::vigentes()->where('turno_id', $turno->id)->where('total', '>', 0)->where('devuelto', 0)->doesntHave('comprobante')->findOrFail($ventaId);
 
         $this->cerrarCobro();
         $this->ultimaVentaId = null;
@@ -344,23 +329,6 @@ new #[Title('Caja')] class extends Component
 
         $this->cerrarCobro();
         $this->ultimaVentaId = $venta->id;
-    }
-
-    public function updatedDocumento(): void
-    {
-        $this->resetErrorBag();
-        $this->recordarCliente();
-    }
-
-    public function updatedClienteTipo(): void
-    {
-        $this->resetErrorBag();
-        $this->recordarCliente();
-    }
-
-    public function updatedClienteDocumento(): void
-    {
-        $this->recordarCliente();
     }
 
     /**
@@ -506,11 +474,7 @@ new #[Title('Caja')] class extends Component
 
     private function turno(): ?TurnoCaja
     {
-        return TurnoCaja::where('local_id', $this->localElegido()->id)
-            ->where('user_id', auth()->id())
-            ->whereNull('cerrado_at')
-            ->with('caja')
-            ->first();
+        return TurnoCaja::de(auth()->user(), $this->localElegido());
     }
 
     private function emite(): bool
@@ -538,59 +502,6 @@ new #[Title('Caja')] class extends Component
             ->latest('id')
             ->limit(10)
             ->get();
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function reglasDelDocumento(): array
-    {
-        return [
-            'documento' => ['required', Rule::in([TipoDocumento::NotaVenta->value, TipoDocumento::Boleta->value, TipoDocumento::Factura->value])],
-            'clienteTipo' => ['required', Rule::enum(DocumentoIdentidad::class)],
-            'clienteDocumento' => ['nullable', 'string', 'max:15'],
-            'clienteNombre' => ['nullable', 'string', 'max:200'],
-            'clienteDireccion' => ['nullable', 'string', 'max:200'],
-        ];
-    }
-
-    /**
-     * Datos de quien compra, sin lo que quedó escrito en campos que ya no se ven.
-     *
-     * @return array{tipo: DocumentoIdentidad, numero: string, nombre: string, direccion: string}
-     */
-    private function cliente(): array
-    {
-        $esFactura = $this->documento === TipoDocumento::Factura->value;
-        $esNota = $this->documento === TipoDocumento::NotaVenta->value;
-        $tipo = $esFactura ? DocumentoIdentidad::Ruc : (DocumentoIdentidad::tryFrom($this->clienteTipo) ?? DocumentoIdentidad::Ninguno);
-
-        return [
-            'tipo' => $tipo,
-            'numero' => $tipo === DocumentoIdentidad::Ninguno && ! $esNota ? '' : mb_strtoupper(trim($this->clienteDocumento)),
-            'nombre' => trim($this->clienteNombre),
-            'direccion' => $esFactura ? trim($this->clienteDireccion) : '',
-        ];
-    }
-
-    /**
-     * Llena el nombre con el del último comprobante de ese documento. Si el número cambia
-     * a uno desconocido, quita lo que llenó: no debe quedar el nombre de otro cliente.
-     */
-    private function recordarCliente(): void
-    {
-        $cliente = $this->cliente();
-        $anterior = $cliente['numero'] !== '' && $cliente['tipo'] !== DocumentoIdentidad::Ninguno && $cliente['tipo']->acepta($cliente['numero'])
-            ? Comprobante::where('cliente_numero', $cliente['numero'])->where('cliente_tipo', $cliente['tipo'])->latest('id')->first(['id', 'cliente_nombre', 'cliente_direccion'])
-            : null;
-
-        if ($anterior !== null) {
-            $this->clienteNombre = $anterior->cliente_nombre;
-            $this->clienteDireccion = (string) $anterior->cliente_direccion;
-            $this->clienteRecordado = true;
-        } elseif ($this->clienteRecordado) {
-            $this->reset('clienteNombre', 'clienteDireccion', 'clienteRecordado');
-        }
     }
 
     /**
@@ -825,6 +736,9 @@ new #[Title('Caja')] class extends Component
                                     <span>
                                         <span class="block font-medium">{{ ($venta->comprobante ?? $venta)->codigo() }}</span>
                                         <span class="block text-stone-600">{{ $venta->created_at->format('H:i') }} · {{ $venta->pedido->destino() }}{{ $venta->comprobante ? " · {$venta->codigo()}" : '' }}</span>
+                                        @if ((float) $venta->devuelto > 0)
+                                            <span class="block text-stone-600">Devuelto: {{ $soles($venta->devuelto) }}</span>
+                                        @endif
                                     </span>
                                     <span @class(['shrink-0 font-medium', 'text-stone-500 line-through' => $venta->estaAnulada()])>{{ $soles($venta->total) }}</span>
                                     <span class="flex w-full flex-wrap justify-end gap-x-3">
@@ -832,6 +746,9 @@ new #[Title('Caja')] class extends Component
                                             <span class="text-red-700">Anulada</span>
                                         @elseif ($venta->comprobante)
                                             <a href="{{ $venta->comprobante->enlace() }}" target="_blank" class="text-amber-800 underline">PDF</a>
+                                            <a href="{{ route('caja.corregir', ['local' => $local->id, 'numero' => $venta->comprobante->codigo()]) }}" class="text-red-700 underline">Devolver o corregir</a>
+                                        @elseif ((float) $venta->devuelto > 0)
+                                            <span class="text-red-700">Devuelta</span>
                                         @else
                                             @if ($emite && (float) $venta->total > 0)
                                                 <button type="button" wire:click="empezarConversion({{ $venta->id }})" class="text-amber-800 underline">Dar boleta o factura</button>
@@ -848,6 +765,7 @@ new #[Title('Caja')] class extends Component
                                 <li class="py-2 text-stone-600">{{ $buscarVenta === '' ? 'Todavía no hay ventas.' : 'Ninguna venta del turno tiene ese número.' }}</li>
                             @endforelse
                         </ul>
+                        <a href="{{ route('caja.corregir', ['local' => $local->id]) }}" class="inline-flex min-h-11 items-center text-sm text-amber-800 underline">Corregir un comprobante de otro turno</a>
                     </section>
 
                     <form wire:submit="registrarMovimiento" class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5">
@@ -1044,6 +962,11 @@ new #[Title('Caja')] class extends Component
                         <p class="flex justify-between"><span>{{ $medio->etiqueta() }}</span><span>{{ $soles($resumen['por_medio'][$medio->value]) }}</span></p>
                     @endforeach
                     <p class="flex justify-between"><span>Gastos y retiros</span><span>{{ $soles(bcadd($resumen['gastos'], $resumen['retiros'], 2)) }}</span></p>
+                    @foreach (App\Enums\MedioPago::cases() as $medio)
+                        @if ((float) $resumen['devoluciones'][$medio->value] > 0)
+                            <p class="flex justify-between"><span>Devuelto en {{ mb_strtolower($medio->etiqueta()) }}</span><span>-{{ $soles($resumen['devoluciones'][$medio->value]) }}</span></p>
+                        @endif
+                    @endforeach
                     @unless ($cerrando)
                         <x-boton tipo="secundario" type="button" wire:click="empezarCierre">Cerrar turno</x-boton>
                     @endunless

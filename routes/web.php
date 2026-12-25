@@ -53,6 +53,7 @@ Route::middleware(['auth', 'empresa'])->group(function () {
     Route::livewire('/agotados', 'pages::agotados')->middleware('can:'.Permiso::MarcarAgotados->value)->name('agotados');
     Route::livewire('/stock', 'pages::stock')->middleware('can:'.Permiso::GestionarStock->value)->name('stock');
     Route::livewire('/caja', 'pages::caja')->middleware('can:'.Permiso::OperarCaja->value)->name('caja');
+    Route::livewire('/caja/corregir', 'pages::corregir')->middleware('can:'.Permiso::OperarCaja->value)->name('caja.corregir');
     Route::get('/caja/ventas/{venta}/ticket', TicketVentaController::class)
         ->middleware('can:'.Permiso::OperarCaja->value)
         ->whereNumber('venta')

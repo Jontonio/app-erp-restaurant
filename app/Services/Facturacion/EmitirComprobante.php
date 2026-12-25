@@ -71,8 +71,12 @@ class EmitirComprobante
             throw new FacturacionRechazada("La venta {$venta->codigo()} está anulada.");
         }
 
+        if (bccomp($venta->devuelto, '0', 2) > 0) {
+            throw new FacturacionRechazada("Ya se devolvió dinero de la venta {$venta->codigo()}.");
+        }
+
         $cliente = $this->cliente($tipo, $cliente, $venta->total);
-        $datos = $this->datos();
+        $datos = DatosFiscales::paraEmitir();
         $ahora = now();
         $tasa = $this->tasas->para($ahora);
         $lineas = VentaItem::where('venta_id', $venta->id)->orderBy('id')->get();
@@ -159,20 +163,5 @@ class EmitirComprobante
             'cliente_nombre' => mb_substr($nombre === '' ? 'CLIENTE VARIOS' : $nombre, 0, 200),
             'cliente_direccion' => $direccion === '' ? null : mb_substr($direccion, 0, 200),
         ];
-    }
-
-    private function datos(): DatosFiscales
-    {
-        $datos = DatosFiscales::actuales();
-
-        if (blank($datos->direccion) || blank($datos->ubigeo)) {
-            throw new FacturacionRechazada('Falta el domicilio fiscal de la empresa.');
-        }
-
-        if (blank($datos->certificado) || $datos->certificado_vence_at->isPast()) {
-            throw new FacturacionRechazada('Falta un certificado digital vigente.');
-        }
-
-        return $datos;
     }
 }

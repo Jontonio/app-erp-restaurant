@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\FacturacionRechazada;
 use App\Models\Concerns\PerteneceAEmpresa;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -50,5 +51,25 @@ class DatosFiscales extends Model
     public static function actuales(): self
     {
         return self::query()->firstOrNew();
+    }
+
+    /**
+     * Los de la empresa activa, si alcanzan para firmar.
+     *
+     * @throws FacturacionRechazada
+     */
+    public static function paraEmitir(): self
+    {
+        $datos = self::actuales();
+
+        if (blank($datos->direccion) || blank($datos->ubigeo)) {
+            throw new FacturacionRechazada('Falta el domicilio fiscal de la empresa.');
+        }
+
+        if (blank($datos->certificado) || $datos->certificado_vence_at->isPast()) {
+            throw new FacturacionRechazada('Falta un certificado digital vigente.');
+        }
+
+        return $datos;
     }
 }

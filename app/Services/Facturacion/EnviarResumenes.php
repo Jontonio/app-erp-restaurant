@@ -5,6 +5,7 @@ namespace App\Services\Facturacion;
 use App\Enums\EstadoSunat;
 use App\Enums\ResultadoSunat;
 use App\Enums\TipoDocumento;
+use App\Enums\TipoResumen;
 use App\Models\Comprobante;
 use App\Models\DatosFiscales;
 use App\Models\Empresa;
@@ -78,7 +79,7 @@ class EnviarResumenes
         // Un solo proceso numera los resúmenes de la empresa.
         $empresa = Empresa::whereKey($this->empresa->idObligatorio())->lockForUpdate()->firstOrFail();
         $envios = $this->porInformar()
-            ->with(['comprobante' => fn ($query) => $query->select(['id', 'empresa_id', 'local_id', 'tipo_documento', 'serie', 'numero', 'emitido_at', 'cliente_tipo', 'cliente_numero', 'igv', 'ipm', 'gravado', 'impuesto', 'total'])])
+            ->with(['comprobante' => fn ($query) => $query->select(Comprobante::PARA_RESUMEN)->with('origen.comprobante:id,empresa_id,tipo_documento,serie,numero')])
             ->orderBy('vence_at')
             ->orderBy('id')
             ->limit(self::LINEAS)
@@ -93,15 +94,7 @@ class EnviarResumenes
         $dia = $primero->comprobante->emitido_at->toDateString();
         $envios = $envios->filter(fn (EnvioSunat $envio): bool => $envio->prueba === $primero->prueba && $envio->comprobante->emitido_at->toDateString() === $dia);
 
-        $resumen = new ResumenSunat([
-            'emision' => $dia,
-            'generado' => today(),
-            'correlativo' => (int) ResumenSunat::whereDate('generado', today())->max('correlativo') + 1,
-            'prueba' => $primero->prueba,
-            'estado' => EstadoSunat::Pendiente,
-            'proximo_at' => now(),
-        ]);
-        $resumen->empresa()->associate($empresa);
+        $resumen = ResumenSunat::nuevo($empresa, TipoResumen::Alta, $dia, $primero->prueba);
         $resumen->xml = $this->facturador->firmarResumen($resumen, $envios->map(fn (EnvioSunat $envio): Comprobante => $envio->comprobante)->values()->all(), DatosFiscales::actuales());
         $resumen->save();
         EnvioSunat::whereKey($envios->modelKeys())->update(['resumen_id' => $resumen->id, 'mensaje' => "Va en el resumen {$resumen->codigo()}."]);
@@ -122,7 +115,9 @@ class EnviarResumenes
             ->where('vence_at', '>=', now())
             ->where(fn ($query) => $query->where('sin_respuesta', false)->orWhere('prueba', true)->orWhere('vence_at', '<=', now()->endOfDay()))
             ->when(! EnviarASunat::permitido(false), fn ($query) => $query->where('prueba', true))
-            ->whereHas('comprobante', fn ($query) => $query->where('tipo_documento', TipoDocumento::Boleta))
+            ->whereHas('comprobante', fn ($query) => $query->whereIn('tipo_documento', [TipoDocumento::Boleta, TipoDocumento::NotaCreditoBoleta]))
+            // La nota espera a que SUNAT tenga la boleta que corrige.
+            ->whereDoesntHave('comprobante.origen.comprobante.envioSunat', fn ($query) => $query->where('estado', '!=', EstadoSunat::Aceptado))
             // El plazo individual termina dos días antes que el del resumen.
             ->where('vence_at', '<', now()->addDays(2)->startOfDay());
     }
@@ -162,6 +157,10 @@ class EnviarResumenes
                 'proximo_at' => $estado === EstadoSunat::Pendiente ? $resumen->proximo_at : null,
                 'respondido_at' => $estado === EstadoSunat::Pendiente ? null : now(),
             ]);
+
+            $resumen->correcciones()->update($estado === EstadoSunat::Pendiente
+                ? ['codigo' => $respuesta->codigo, 'mensaje' => $respuesta->mensaje]
+                : ['estado' => $estado === EstadoSunat::Aceptado ? $estado : EstadoSunat::Revisar, 'codigo' => $respuesta->codigo, 'mensaje' => $respuesta->mensaje, 'respondido_at' => now()]);
 
             // El rechazo es del resumen, no de cada boleta: alguien lo revisa y las vuelve a mandar.
             $resumen->envios()->update($estado === EstadoSunat::Pendiente

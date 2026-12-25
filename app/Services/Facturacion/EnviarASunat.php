@@ -4,7 +4,6 @@ namespace App\Services\Facturacion;
 
 use App\Enums\EstadoSunat;
 use App\Enums\ResultadoSunat;
-use App\Enums\TipoDocumento;
 use App\Exceptions\FacturacionRechazada;
 use App\Jobs\EnviarComprobante;
 use App\Models\Auditoria;
@@ -124,12 +123,35 @@ class EnviarASunat
                 return null;
             }
 
+            if (! $this->corregidoListo($envio)) {
+                return null;
+            }
+
             $envio->intentos++;
             $envio->proximo_at = now()->addMinutes(self::espera($envio->intentos));
             $envio->save();
 
             return $envio;
         });
+    }
+
+    /**
+     * SUNAT rechaza la nota de un comprobante que todavía no tiene: la nota lo espera.
+     */
+    private function corregidoListo(EnvioSunat $envio): bool
+    {
+        $corregido = $envio->comprobante->origen?->comprobante;
+        $estado = $corregido?->envioSunat?->estado;
+
+        if ($estado === null || $estado === EstadoSunat::Aceptado) {
+            return true;
+        }
+
+        $envio->update($estado === EstadoSunat::Pendiente
+            ? ['proximo_at' => now()->addMinutes(self::ESPERAS[0]), 'mensaje' => "Espera a que SUNAT acepte la {$corregido->codigo()}."]
+            : ['estado' => EstadoSunat::Revisar, 'proximo_at' => null, 'respondido_at' => now(), 'mensaje' => "No se envió: SUNAT no aceptó la {$corregido->codigo()}, que es la que corrige."]);
+
+        return false;
     }
 
     /**
@@ -164,7 +186,7 @@ class EnviarASunat
     {
         $envio->sin_respuesta = ! $huboRespuesta;
 
-        if ($comprobante->tipo_documento === TipoDocumento::Boleta && now()->lte($envio->vence_at)) {
+        if (PlazoSunat::esDeBoleta($comprobante) && now()->lte($envio->vence_at)) {
             $envio->mensaje = 'Pasó el plazo para mandarla sola: va en el resumen diario.';
         } elseif ($huboRespuesta) {
             $envio->fill(['estado' => EstadoSunat::Vencido, 'proximo_at' => null, 'respondido_at' => now(), 'mensaje' => 'Pasó el último día para enviarlo a SUNAT.']);

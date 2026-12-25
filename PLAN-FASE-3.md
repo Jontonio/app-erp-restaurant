@@ -7,7 +7,7 @@
 - **15. Emisión.** Hecho. Base e impuesto al céntimo y XML firmado.
 - **16. Caja.** Hecho. Boleta, factura o nota de venta al cobrar; conversión sin volver a cobrar; ticket con QR, PDF y enlace.
 - **17. Envío.** Hecho. Cola con reintentos, resumen diario de boletas y aviso antes de cada vencimiento.
-- **18. Correcciones.** Nota de crédito y baja, con autorización y devolución en caja.
+- **18. Correcciones.** Hecho. Nota de crédito y baja, con autorización y devolución en caja.
 - **19. Control.** Aceptados, rechazados y pendientes, Excel para el contador y notas de venta sin convertir.
 - **20. Aceptación.** Un caso de cada documento contra SUNAT beta.
 
@@ -23,7 +23,7 @@
 - El resumen diario queda como segunda vía: solo lleva las boletas que no pudieron ir solas. La norma permite elegir, y la constancia individual dice qué pasó con cada boleta.
 - Si no hubo respuesta, se pregunta a SUNAT antes de volver a mandar. Siempre va el mismo archivo, con el mismo número.
 - Un comprobante de prueba solo va a SUNAT beta. Uno real solo sale de un servidor con `FACTURACION_PRODUCCION=true`.
-- Un rechazo no se reintenta: se corregirá en el módulo 18.
+- Un rechazo no se reintenta: se emite otro comprobante desde "Emitir otro" (módulo 18).
 - Greenter no pone la tasa en el resumen y SUNAT beta lo rechaza (error 2992): la agregamos antes de firmar.
 
 | Documento | Último día para enviarlo, contado desde el siguiente al de emisión | Norma |
@@ -32,12 +32,37 @@
 | Boleta sola | 5.º día calendario | RS 097-2012 art. 12, texto de la RS 114-2019 |
 | Boleta en resumen | 7.º día calendario | RS 097-2012 art. 21, texto de la RS 114-2019 |
 
+## Cómo quedó el módulo 18
+- Si el cliente ya recibió el comprobante, sale una nota de crédito. Si no se le entregó, se da de baja. Si SUNAT lo rechazó o venció, no hay nada que anular: se emite otro o se devuelve el dinero.
+- Devolver puede ser todo o algunos platos. El dinero sale del turno abierto de quien devuelve, aunque la venta sea de otro turno. No cambia el stock ni reabre la cuenta.
+- Cambiar el cliente anula el comprobante y emite otro por la misma venta, sin mover dinero.
+- Siempre autoriza un administrador. Un comprobante se anula una sola vez.
+- La nota usa la tasa del comprobante que corrige, aunque después haya cambiado.
+- La nota y la baja esperan a que SUNAT acepte el comprobante.
+
+| Corrección | Último día | Norma |
+| --- | --- | --- |
+| Baja | 7.º día calendario, contado desde el siguiente al de emisión | RS 097-2012 art. 14, texto de la RS 000048-2026 |
+| Nota por cliente equivocado | 10.º día hábil del mes siguiente. No se descuentan feriados, así que puede cerrar antes | RS 097-2012 art. 22.3 |
+| Nota por devolución | Sin plazo en la norma | RS 097-2012 art. 22 |
+
 **El servidor necesita dos procesos encendidos:** `php artisan queue:work` y `php artisan schedule:run` cada minuto (o `schedule:work`). En desarrollo, `composer run dev` levanta los dos.
 
 ## Por comprobar
+- El contador confirma los motivos que usamos: 01 al anular todo, 02 por RUC equivocado y 07 al devolver algunos platos.
+- El contador confirma el plazo para cambiar el cliente. Las fuentes de SUNAT no coinciden (10.º o 15.º día hábil) y usamos el más corto.
+- Si SUNAT rechaza una nota de crédito, el sistema avisa pero no emite otra: hay que verlo con el contador.
 - El contador confirma el régimen y que todo lo que se vende va gravado.
 - Si algún cliente es principal contribuyente con ingresos de 300 UIT o más: la RS 044-2019 lo obliga a usar OSE o SEE-SOL, y este envío directo no le sirve. Falta confirmar si ese monto sigue vigente.
 - La consulta de comprobantes sin respuesta solo existe en producción: se comprueba en el piloto.
+
+## Guía manual del módulo 18
+1. Correr las migraciones y levantar `composer run dev`. Abrir turno en **Caja**.
+2. Cobrar una boleta con dos platos. En Ventas del turno, "Devolver o corregir" → Devolver dinero → Algunos platos → Sí, ya la recibió. Sale una nota de crédito y "Mi turno" resta lo devuelto.
+3. Cobrar una factura y esperar "Aceptado" en **SUNAT**. Cambiar el cliente a otro RUC: sale la nota y una factura nueva, y el efectivo no cambia.
+4. Cobrar otra factura y devolver todo con "No se le entregó": aparece en **SUNAT**, sección Bajas, y pasa a "Aceptado" en unos minutos.
+5. Entrar como cajero: pide el PIN de un administrador.
+6. Cerrar el turno y abrir otro: "Corregir un comprobante de otro turno" encuentra la boleta por su número.
 
 ## Guía manual del módulo 17
 1. Correr las migraciones y levantar `composer run dev`.

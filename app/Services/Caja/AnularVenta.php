@@ -68,6 +68,10 @@ class AnularVenta
                 throw new CajaRechazada("Esa venta ya tiene la {$comprobante->codigo()}: se corrige con una nota de crédito.");
             }
 
+            if (bccomp($venta->devuelto, '0', 2) > 0) {
+                throw new CajaRechazada('Ya se devolvió el dinero de esa venta.');
+            }
+
             if ($turno->user_id !== $solicita->id && ! $solicita->can(Permiso::GestionarCajas->value)) {
                 throw new CajaRechazada('Esa venta es del turno de otro cajero.');
             }
