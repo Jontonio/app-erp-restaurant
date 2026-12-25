@@ -9,8 +9,8 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 /**
- * Ticket de 80 mm de una nota de venta, para imprimir desde el navegador. La cola
- * de impresión directa llega cuando se conozca el modelo de impresora.
+ * Ticket de 80 mm de una nota de venta, para imprimir desde el navegador en un local
+ * sin ticketera configurada. Con ticketera sale solo, por App\Services\Impresion\ColaImpresion.
  */
 class TicketVentaController extends Controller
 {

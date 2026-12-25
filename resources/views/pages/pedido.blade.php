@@ -14,6 +14,8 @@ use App\Services\Acceso\AutorizacionPorPin;
 use App\Services\Acceso\LocalesDeTrabajo;
 use App\Services\Carta\CartaDelLocal;
 use App\Services\Carta\PromocionesDelLocal;
+use App\Services\Impresion\ColaImpresion;
+use App\Services\Impresion\EstadoImpresion;
 use App\Services\Mesas\GestionMesas;
 use App\Services\Pedidos\AnularItem;
 use App\Support\EmpresaActual;
@@ -167,6 +169,16 @@ new #[Title('Pedido')] class extends Component
         }
     }
 
+    public function imprimirPrecuenta(ColaImpresion $cola): void
+    {
+        abort_unless($this->puedeImprimir(), 403);
+        $pedido = $this->pedido();
+        abort_unless($pedido->estado->estaEnCurso(), 422);
+
+        $trabajo = $cola->precuenta($pedido, auth()->user());
+        session()->flash('aviso', $trabajo === null ? 'No hay nada que imprimir.' : 'La precuenta se mandó a la ticketera.');
+    }
+
     public function asignarRepartidor(string $usuarioId): void
     {
         Gate::authorize('tomar-pedido', CanalVenta::from($this->canal));
@@ -208,6 +220,7 @@ new #[Title('Pedido')] class extends Component
             'pedido' => $pedido,
             'titulo' => $pedido?->destino() ?? "Nuevo: {$canal->etiqueta()}",
             'puedeAtender' => $puedeAtender,
+            'imprimePrecuenta' => $this->puedeImprimir() && app(EstadoImpresion::class)->de($local)['precuentas'],
             'puedeAgregar' => $puedeAtender && ($pedido === null || $pedido->estado === EstadoPedido::Abierto),
             'necesitaPin' => Gate::denies(Permiso::AnularPlatos->value),
             'autorizadores' => $this->anularId === null ? [] : app(AutorizacionPorPin::class)->autorizadores($local),
@@ -225,6 +238,11 @@ new #[Title('Pedido')] class extends Component
                 'ahora' => now()->getTimestampMs(),
             ],
         ];
+    }
+
+    private function puedeImprimir(): bool
+    {
+        return Gate::allows('tomar-pedido', CanalVenta::from($this->canal)) || Gate::allows(Permiso::OperarCaja->value);
     }
 
     private function local(): Local
@@ -488,6 +506,11 @@ new #[Title('Pedido')] class extends Component
             </ul>
 
             <p class="flex justify-between border-t border-stone-200 pt-3 text-xl font-semibold"><span>Total de la cuenta</span> <span>S/ {{ $pedido->total }}</span></p>
+
+            <x-aviso />
+            @if ($imprimePrecuenta && $pedido->estado->estaEnCurso() && ! $pedido->estaVacio())
+                <x-boton type="button" tipo="secundario" wire:click="imprimirPrecuenta" wire:loading.attr="disabled">Imprimir precuenta</x-boton>
+            @endif
 
             @if ($puedeAtender && $pedido->mesas->isEmpty() && $pedido->estado->estaEnCurso() && $pedido->estaVacio())
                 <x-boton type="button" tipo="secundario" wire:click="descartar" wire:loading.attr="disabled">Cerrar pedido sin consumo</x-boton>

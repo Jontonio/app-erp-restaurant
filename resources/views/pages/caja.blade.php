@@ -19,6 +19,8 @@ use App\Services\Caja\GestionCajas;
 use App\Services\Caja\PartesIguales;
 use App\Services\Caja\ResumenTurno;
 use App\Services\Caja\TurnosCaja;
+use App\Services\Impresion\ColaImpresion;
+use App\Services\Impresion\EstadoImpresion;
 use App\Support\EmpresaActual;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -284,6 +286,17 @@ new #[Title('Caja')] class extends Component
         }
     }
 
+    /**
+     * Otra copia en la ticketera, marcada como reimpresión.
+     */
+    public function reimprimir(int $ventaId, ColaImpresion $cola): void
+    {
+        $turno = $this->turno() ?? abort(409);
+        $trabajo = $cola->copiaNotaVenta(Venta::where('turno_id', $turno->id)->findOrFail($ventaId), auth()->user());
+        abort_if($trabajo === null, 409, 'Este local no tiene ticketera para notas de venta.');
+        session()->flash('aviso', "Se mandó a imprimir: {$trabajo->titulo}.");
+    }
+
     public function updatedModo(string $modo): void
     {
         $this->resetErrorBag();
@@ -398,6 +411,7 @@ new #[Title('Caja')] class extends Component
             'ultimaVenta' => $this->ultimaVentaId === null ? null : Venta::with('pagos')->find($this->ultimaVentaId),
             'turnoCerrado' => $this->turnoCerradoId === null ? null : TurnoCaja::with('user')->find($this->turnoCerradoId),
             'puedeGestionar' => $puedeGestionar,
+            'impresion' => app(EstadoImpresion::class)->de($local),
             'porAnular' => $porAnular,
             'turnosDeOtros' => $puedeGestionar ? $this->turnosDeOtros()->get() : new Collection,
             'turnoAjeno' => $this->turnoAjenoId === null ? null : $this->turnosDeOtros()->find($this->turnoAjenoId),
@@ -537,6 +551,14 @@ new #[Title('Caja')] class extends Component
         <x-selector-local :locales="$opcionesLocales" />
     </div>
 
+    <x-aviso />
+
+    @if ($impresion['problema'])
+        <p class="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-red-900" role="alert">
+            {{ $impresion['problema'] }} <a href="{{ route('impresion', ['local' => $local->id]) }}" class="underline">Ver la cola</a>
+        </p>
+    @endif
+
     @if ($turnoCerrado)
         <section class="flex flex-col gap-1 rounded-xl border border-stone-200 bg-white p-5" role="status">
             <h2 class="text-lg font-semibold">Turno cerrado{{ $turnoCerrado->user_id === auth()->id() ? '' : " · {$turnoCerrado->user->name}" }}</h2>
@@ -642,6 +664,9 @@ new #[Title('Caja')] class extends Component
                                                 <span class="text-red-700">Anulada</span>
                                             @else
                                                 <button type="button" wire:click="empezarAnulacion({{ $venta->id }})" class="text-red-700 underline">Anular</button>
+                                            @endif
+                                            @if ($impresion['notas_venta'])
+                                                <button type="button" wire:click="reimprimir({{ $venta->id }})" class="text-amber-800 underline">Reimprimir</button>
                                             @endif
                                             <a href="{{ route('venta.ticket', $venta) }}" target="_blank" class="text-amber-800 underline">Ticket</a>
                                         </span>

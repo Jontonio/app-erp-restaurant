@@ -13,6 +13,7 @@ use App\Models\Pedido;
 use App\Models\PedidoItem;
 use App\Models\User;
 use App\Models\VentaItem;
+use App\Services\Impresion\ColaImpresion;
 use App\Services\Stock\Kardex;
 use Illuminate\Support\Facades\DB;
 
@@ -27,7 +28,7 @@ class AnularItem
 {
     private const INTENTOS = 3;
 
-    public function __construct(private Kardex $kardex) {}
+    public function __construct(private Kardex $kardex, private ColaImpresion $impresion) {}
 
     /**
      * @throws PedidoRechazado
@@ -69,6 +70,11 @@ class AnularItem
                 'solicitado_por' => $solicita->id,
                 'autorizado_por' => $autoriza->id,
             ]);
+
+            // La cocina ya entregó un plato listo: no necesita el aviso.
+            if ($estadoPrevio !== EstadoItem::Listo) {
+                $this->impresion->anulacion($anulacion->id, $pedido, $solicita, $partes);
+            }
 
             Auditoria::registrar(
                 'pedido.plato_anulado',

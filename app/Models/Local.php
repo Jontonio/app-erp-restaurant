@@ -5,11 +5,13 @@ namespace App\Models;
 use App\Models\Concerns\PerteneceAEmpresa;
 use Database\Factories\LocalFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 #[Fillable(['nombre', 'direccion', 'activo'])]
+#[Hidden(['impresion_token_hash'])]
 class Local extends Model
 {
     /** @use HasFactory<LocalFactory> */
@@ -25,6 +27,7 @@ class Local extends Model
         return [
             'version_carta' => 'integer',
             'activo' => 'boolean',
+            'impresion_vista_at' => 'datetime',
         ];
     }
 

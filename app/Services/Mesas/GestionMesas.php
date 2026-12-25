@@ -12,6 +12,7 @@ use App\Models\Mesa;
 use App\Models\Pedido;
 use App\Models\PedidoItem;
 use App\Models\User;
+use App\Services\Impresion\ColaImpresion;
 use App\Services\Stock\Kardex;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +28,7 @@ class GestionMesas
     /** Reintentos si la base de datos detecta un bloqueo cruzado entre dos equipos. */
     private const INTENTOS = 3;
 
-    public function __construct(private Kardex $kardex) {}
+    public function __construct(private Kardex $kardex, private ColaImpresion $impresion) {}
 
     public function abrir(Mesa $mesa, User $mozo): Pedido
     {
@@ -123,12 +124,16 @@ class GestionMesas
         });
     }
 
-    public function pedirCuenta(Mesa $mesa): Pedido
+    /**
+     * Imprime la precuenta si el local tiene una ticketera para eso.
+     */
+    public function pedirCuenta(Mesa $mesa, ?User $user = null): Pedido
     {
-        return $this->operar($mesa->local_id, function () use ($mesa): Pedido {
+        return $this->operar($mesa->local_id, function () use ($mesa, $user): Pedido {
             [$mesa] = $this->bloquear($mesa);
             $pedido = $this->pedidoAbierto($mesa);
             $pedido->update(['estado' => EstadoPedido::PorCobrar, 'cuenta_pedida_at' => now()]);
+            $this->impresion->precuenta($pedido, $user);
 
             return $pedido;
         });

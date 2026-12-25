@@ -99,7 +99,7 @@ new #[Title('Mesas')] class extends Component
 
     public function pedirCuenta(GestionMesas $gestion): void
     {
-        $this->operar(fn (Mesa $mesa) => $gestion->pedirCuenta($mesa));
+        $this->operar(fn (Mesa $mesa) => $gestion->pedirCuenta($mesa, auth()->user()));
     }
 
     public function reabrir(GestionMesas $gestion): void

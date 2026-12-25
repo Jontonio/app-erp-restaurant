@@ -21,6 +21,7 @@ use App\Models\TurnoCaja;
 use App\Models\User;
 use App\Models\Venta;
 use App\Models\VentaItem;
+use App\Services\Impresion\ColaImpresion;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -39,7 +40,7 @@ class CobrarCuenta
 {
     private const INTENTOS = 3;
 
-    public function __construct(private TurnosCaja $turnos) {}
+    public function __construct(private TurnosCaja $turnos, private ColaImpresion $impresion) {}
 
     /**
      * @param  DatosCobro  $datos
@@ -157,6 +158,7 @@ class CobrarCuenta
             Pago::create([...$pago, 'local_id' => $venta->local_id, 'venta_id' => $venta->id, 'turno_id' => $turno->id]);
         }
 
+        $this->impresion->notaVenta($venta, $cajero);
         $this->registrarEnPedido($pedido, $subtotal, $division);
 
         if (bccomp($descuento, '0', 2) > 0) {

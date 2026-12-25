@@ -32,11 +32,11 @@
 8. ¿Qué ticketera tienes (modelo; USB o red) y la PC de caja usa Windows? *Lo necesito antes del módulo 12; no frena los anteriores.*
 
 ## Estado al 24/12/2026
-Hechos y con pruebas (332 en verde): módulos 8, 9, 10, 11 y 13. El día simulado completo cuadra en caja y stock, también en el navegador. Las dudas 1 a 7 se resolvieron con lo recomendado.
+Hechos y con pruebas (363 en verde): módulos 8 a 13. El día simulado completo cuadra en caja y stock, también en el navegador. Las dudas 1 a 7 se resolvieron con lo recomendado.
 
 ## Pendientes
-1. **Módulo 12, cola de impresión.** Solo existe el ticket de 80 mm de la nota de venta, que se imprime desde el navegador (`/caja/ventas/{venta}/ticket`). Faltan las tablas `impresoras` y `trabajos_impresion`, el programa de la PC del local, la comanda de respaldo y la precuenta. Necesita la respuesta a la duda 8.
-2. **Otras bases.** `erp_central` quedó al día el 24/12/2026, con los permisos nuevos del cajero. Al actualizar otra base, correr también `RolSeeder`.
+1. **Probar con la ticketera real (duda 8).** El programa se probó con una ticketera de red simulada. Falta comprobar en el local la impresión por USB, el corte, las tildes y el instalador.
+2. **Otras bases.** `erp_central` quedó al día el 24/12/2026, con las tablas de impresión. Al actualizar otra base, correr las migraciones y `RolSeeder`: sin las tablas de impresión fallan los pedidos y los cobros.
 
 ## Resuelto después
 - **Anular una nota de venta.** Desde "Ventas del turno", con motivo y PIN de un administrador, solo mientras el turno siga abierto. El dinero sale del turno, el número no se reutiliza y la cuenta vuelve a quedar por cobrar. No mueve stock.
@@ -45,6 +45,7 @@ Hechos y con pruebas (332 en verde): módulos 8, 9, 10, 11 y 13. El día simulad
 - **Cierre provisional.** Se quitó. Una cuenta termina cobrada, o vacía después de anular sus platos con motivo. Si el cliente se va sin pagar, se anulan los platos o se cobra con un descuento total autorizado. Las cuentas antiguas conservan su estado.
 - **Cajero con pedidos sin mesa.** Toma pedidos para llevar y delivery, asigna repartidor y anula platos con el PIN de un administrador. No atiende mesas.
 - **Prueba en el navegador.** Se siguió la guía manual en Chrome con una base desechable, sin errores.
+- **Impresión.** El servidor guarda cada ticket en una cola, dentro de la misma operación que registra el pedido o el cobro. Un programa en la PC del local (`resources/impresion/impresion-erp.ps1`) los imprime por red o por USB. Salen solos la comanda, el aviso de plato anulado, la precuenta y la nota de venta, según lo que se marque en **Impresoras**. Si la ticketera está apagada, esperan; si se corta a la mitad, quedan en "Revisar" y decide una persona.
 
 ## Guía manual
 1. `php artisan serve` y entrar con `dueno@demo.test` / `password`. En **Stock**, el pollo debe mostrar 10 pollos (lo crea `CajaDemoSeeder`).
@@ -56,3 +57,5 @@ Hechos y con pruebas (332 en verde): módulos 8, 9, 10, 11 y 13. El día simulad
 7. Con el turno de un cajero abierto, entrar como dueño a **Cierre del día** y usar "Contar y cerrar".
 8. En **Cierre del día**, decidir el sobrante del pollo y cerrar.
 9. Como cajero, crear un pedido **Para llevar**, anular sus platos con el PIN 9999 y usar "Cerrar pedido sin consumo".
+10. En **Impresoras**, seguir los pasos para instalar el programa en la PC, agregar la ticketera e "Imprimir prueba". Revisar tildes, ancho y corte.
+11. Apagar la ticketera, cobrar una mesa y encenderla: la nota debe salir una sola vez. En **Impresión** se ve la cola.

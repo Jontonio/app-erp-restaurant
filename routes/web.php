@@ -3,6 +3,7 @@
 use App\Enums\Permiso;
 use App\Http\Controllers\EnviarPedidoController;
 use App\Http\Controllers\FotoProductoController;
+use App\Http\Controllers\Impresion\ProgramaController;
 use App\Http\Controllers\SalirController;
 use App\Http\Controllers\TicketVentaController;
 use Illuminate\Support\Facades\Route;
@@ -22,6 +23,11 @@ Route::middleware(['auth', 'empresa'])->group(function () {
     Route::livewire('/admin/dispositivos', 'pages::admin.dispositivos')
         ->middleware('can:'.Permiso::GestionarDispositivos->value)
         ->name('admin.dispositivos');
+
+    Route::middleware('can:'.Permiso::GestionarDispositivos->value)->prefix('admin')->name('admin.')->group(function () {
+        Route::livewire('/impresoras', 'pages::admin.impresoras')->name('impresoras');
+        Route::get('/impresoras/programa', ProgramaController::class)->name('impresoras.programa');
+    });
 
     Route::livewire('/mesas', 'pages::mesas')->middleware('can:'.Permiso::VerMesas->value)->name('mesas');
 
@@ -46,6 +52,7 @@ Route::middleware(['auth', 'empresa'])->group(function () {
         ->middleware('can:'.Permiso::OperarCaja->value)
         ->whereNumber('venta')
         ->name('venta.ticket');
+    Route::livewire('/impresion', 'pages::impresion')->middleware('can:'.Permiso::OperarCaja->value)->name('impresion');
     Route::livewire('/cierre', 'pages::cierre')->middleware('can:'.Permiso::GestionarCajas->value)->name('cierre');
 
     Route::livewire('/admin/salones', 'pages::admin.salones')

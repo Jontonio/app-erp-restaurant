@@ -24,6 +24,7 @@
                     @endcan
                     @can(App\Enums\Permiso::OperarCaja->value)
                         <a href="{{ route('caja') }}" class="py-2 hover:underline">Caja</a>
+                        <a href="{{ route('impresion') }}" class="py-2 hover:underline">Impresión</a>
                     @endcan
                     @can(App\Enums\Permiso::GestionarCajas->value)
                         <a href="{{ route('cierre') }}" class="py-2 hover:underline">Cierre del día</a>
@@ -47,6 +48,7 @@
                     @endcan
                     @can(App\Enums\Permiso::GestionarDispositivos->value)
                         <a href="{{ route('admin.dispositivos') }}" class="py-2 hover:underline">Equipos</a>
+                        <a href="{{ route('admin.impresoras') }}" class="py-2 hover:underline">Impresoras</a>
                     @endcan
                     @unless ($usuario->rol()?->entraConPin())
                         <a href="{{ route('cuenta') }}" class="py-2 hover:underline">Mi cuenta</a>
