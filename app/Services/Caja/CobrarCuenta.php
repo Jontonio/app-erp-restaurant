@@ -11,6 +11,7 @@ use App\Enums\TipoDocumento;
 use App\Events\MesasActualizadas;
 use App\Events\PedidoActualizado;
 use App\Exceptions\CajaRechazada;
+use App\Exceptions\FacturacionRechazada;
 use App\Models\Auditoria;
 use App\Models\Mesa;
 use App\Models\Pago;
@@ -21,32 +22,37 @@ use App\Models\TurnoCaja;
 use App\Models\User;
 use App\Models\Venta;
 use App\Models\VentaItem;
+use App\Services\Facturacion\EmitirComprobante;
 use App\Services\Impresion\ColaImpresion;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Cobra una cuenta completa o una parte: por platos, por monto o por persona. Cada
- * cobro es una nota de venta con sus pagos. Cuando lo cobrado cubre la cuenta, el
+ * cobro es una venta con número interno y sus pagos; si se pide boleta o factura, se
+ * emite en la misma operación, y si no se puede emitir no se cobra. Cuando lo cobrado cubre la cuenta, el
  * pedido se cierra y sus mesas quedan libres.
  *
  * Bloquea en el orden de todo el sistema: mesas, pedido, platos y caja. Repetir la
  * misma clave devuelve la venta original.
  *
  * @phpstan-type Linea array{pedido_item_id: ?int, descripcion: string, cantidad: int, precio: string, importe: string}
- * @phpstan-type DatosCobro array{clave: string, modo: string, platos?: array<int, int>, monto?: ?string, descuento?: ?string, descuento_motivo?: ?string, pagos: list<array{medio: string, monto: string, recibido?: ?string, referencia?: ?string}>, cliente_nombre?: ?string, cliente_documento?: ?string}
+ * @phpstan-type DatosCobro array{clave: string, modo: string, platos?: array<int, int>, monto?: ?string, descuento?: ?string, descuento_motivo?: ?string, pagos: list<array{medio: string, monto: string, recibido?: ?string, referencia?: ?string}>, cliente_nombre?: ?string, cliente_documento?: ?string, comprobante?: ?array{tipo: TipoDocumento, cliente: DatosCliente}}
+ *
+ * @phpstan-import-type DatosCliente from EmitirComprobante
  */
 class CobrarCuenta
 {
     private const INTENTOS = 3;
 
-    public function __construct(private TurnosCaja $turnos, private ColaImpresion $impresion) {}
+    public function __construct(private TurnosCaja $turnos, private ColaImpresion $impresion, private EmitirComprobante $emitir) {}
 
     /**
      * @param  DatosCobro  $datos
      * @param  User|null  $autoriza  Administrador que autorizó con su PIN un descuento sobre el límite
      *
      * @throws CajaRechazada
+     * @throws FacturacionRechazada
      */
     public function handle(Pedido $pedido, TurnoCaja $turno, User $cajero, array $datos, ?User $autoriza = null): Venta
     {
@@ -158,7 +164,13 @@ class CobrarCuenta
             Pago::create([...$pago, 'local_id' => $venta->local_id, 'venta_id' => $venta->id, 'turno_id' => $turno->id]);
         }
 
-        $this->impresion->notaVenta($venta, $cajero);
+        // Una cuenta con descuento total no lleva comprobante de pago.
+        if (isset($datos['comprobante']) && bccomp($total, '0', 2) > 0) {
+            $this->impresion->comprobante($this->emitir->handle($venta, $datos['comprobante']['tipo'], $datos['comprobante']['cliente'], $cajero), $cajero);
+        } else {
+            $this->impresion->notaVenta($venta, $cajero);
+        }
+
         $this->registrarEnPedido($pedido, $subtotal, $division);
 
         if (bccomp($descuento, '0', 2) > 0) {

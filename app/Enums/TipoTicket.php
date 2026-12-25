@@ -8,6 +8,7 @@ enum TipoTicket: string
     case Anulacion = 'anulacion';
     case Precuenta = 'precuenta';
     case NotaVenta = 'nota_venta';
+    case Comprobante = 'comprobante';
     case Prueba = 'prueba';
 
     public function etiqueta(): string
@@ -17,6 +18,7 @@ enum TipoTicket: string
             self::Anulacion => 'Anulación',
             self::Precuenta => 'Precuenta',
             self::NotaVenta => 'Nota de venta',
+            self::Comprobante => 'Boleta o factura',
             self::Prueba => 'Prueba',
         };
     }

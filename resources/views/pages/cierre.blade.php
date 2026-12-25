@@ -137,8 +137,8 @@ new #[Title('Cierre del día')] class extends Component
 
         <section class="flex flex-col gap-2 rounded-xl border border-stone-200 bg-white p-5 text-sm">
             <h2 class="text-lg font-semibold">Resumen{{ $cerrado ? '' : ' hasta ahora' }}</h2>
-            <p class="text-base">{{ $resumen['ventas'] }} notas de venta · <span class="font-semibold">{{ $soles($resumen['vendido']) }}</span></p>
-            <p class="text-stone-600">Las notas de venta no son comprobantes de pago; se convierten a boleta o factura desde la fase 3.</p>
+            <p class="text-base">{{ $resumen['ventas'] }} ventas · <span class="font-semibold">{{ $soles($resumen['vendido']) }}</span></p>
+            <p class="text-stone-600">Las notas de venta no son comprobantes de pago: conviértelas a boleta o factura desde Caja.</p>
             @foreach (App\Enums\MedioPago::cases() as $medio)
                 <p class="flex justify-between"><span>{{ $medio->etiqueta() }}</span><span>{{ $soles($resumen['por_medio'][$medio->value]) }}</span></p>
             @endforeach

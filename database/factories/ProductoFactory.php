@@ -41,6 +41,17 @@ class ProductoFactory extends Factory
     }
 
     /**
+     * En venta en el salón y para llevar, al mismo precio.
+     */
+    public function paraLlevar(Local $local, string $precio = '10.00'): static
+    {
+        return $this->enVenta($local, $precio)->afterCreating(fn (Producto $producto) => app(EmpresaActual::class)->ejecutarComo(
+            $producto->empresa,
+            fn () => $producto->variantes()->sole()->precios()->create(['local_id' => $local->id, 'canal' => CanalVenta::Llevar, 'precio' => $precio]),
+        ));
+    }
+
+    /**
      * Combo en venta formado por la primera variante de cada producto.
      */
     public function comboDe(Local $local, Producto ...$productos): static

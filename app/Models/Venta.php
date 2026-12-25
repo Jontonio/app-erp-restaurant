@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Cobro de una cuenta o de parte de ella. Copia descripciones y precios al cobrar
@@ -61,6 +62,24 @@ class Venta extends Model
     public function scopeVigentes(Builder $query): void
     {
         $query->where($this->qualifyColumn('estado'), EstadoVenta::Emitida);
+    }
+
+    /**
+     * @return HasMany<Comprobante, $this>
+     */
+    public function comprobantes(): HasMany
+    {
+        return $this->hasMany(Comprobante::class);
+    }
+
+    /**
+     * Su boleta o factura; nulo mientras siga como nota de venta.
+     *
+     * @return HasOne<Comprobante, $this>
+     */
+    public function comprobante(): HasOne
+    {
+        return $this->hasOne(Comprobante::class)->whereIn('tipo_documento', [TipoDocumento::Boleta, TipoDocumento::Factura]);
     }
 
     /**

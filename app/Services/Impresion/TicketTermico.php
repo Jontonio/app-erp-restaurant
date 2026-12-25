@@ -69,6 +69,24 @@ class TicketTermico
     }
 
     /**
+     * Código QR modelo 2 con corrección de error Q, que dibuja la propia ticketera.
+     */
+    public function qr(string $datos): self
+    {
+        $orden = fn (string $parametros): string => self::GS.'(k'.pack('v', strlen($parametros)).$parametros;
+
+        $this->contenido .= self::ESC."a\x01"
+            .$orden("1A2\x00")
+            .$orden("1C\x05")
+            .$orden('1E2')
+            .$orden('1P0'.$datos)
+            .$orden('1Q0')
+            .self::ESC."a\x00\n";
+
+        return $this;
+    }
+
+    /**
      * Avanza el papel hasta la cuchilla y corta. El ticket no debe llevar nada más.
      */
     public function cortar(): string

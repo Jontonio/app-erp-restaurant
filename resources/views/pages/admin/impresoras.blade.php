@@ -217,7 +217,7 @@ new #[Title('Impresoras')] class extends Component
 
         <fieldset class="flex flex-col gap-1">
             <legend class="mb-1 text-sm font-medium">Qué imprime</legend>
-            <label class="flex min-h-11 items-center gap-3"><input type="checkbox" wire:model="notasVenta" class="size-5"> Notas de venta, al cobrar</label>
+            <label class="flex min-h-11 items-center gap-3"><input type="checkbox" wire:model="notasVenta" class="size-5"> Boletas, facturas y notas de venta, al cobrar</label>
             <label class="flex min-h-11 items-center gap-3"><input type="checkbox" wire:model="precuentas" class="size-5"> Precuentas, al pedir la cuenta</label>
             @foreach ($opcionesEstaciones as $estacion)
                 <label wire:key="opcion-{{ $estacion->id }}" class="flex min-h-11 items-center gap-3"><input type="checkbox" wire:model="estaciones" value="{{ $estacion->id }}" class="size-5"> Comandas de {{ $estacion->nombre }}</label>
@@ -239,7 +239,7 @@ new #[Title('Impresoras')] class extends Component
                     <p class="font-medium">{{ $impresora->nombre }}{{ $impresora->activo ? '' : ' · desactivada' }}</p>
                     <p class="text-sm text-stone-600">
                         {{ $impresora->destino }} ·
-                        {{ collect([$impresora->notas_venta ? 'notas de venta' : null, $impresora->precuentas ? 'precuentas' : null, ...$impresora->estaciones->map(fn ($estacion) => "comandas de {$estacion->nombre}")])->filter()->join(', ') ?: 'no imprime nada todavía' }}
+                        {{ collect([$impresora->notas_venta ? 'boletas, facturas y notas de venta' : null, $impresora->precuentas ? 'precuentas' : null, ...$impresora->estaciones->map(fn ($estacion) => "comandas de {$estacion->nombre}")])->filter()->join(', ') ?: 'no imprime nada todavía' }}
                     </p>
                 </div>
                 @if ($impresora->activo)

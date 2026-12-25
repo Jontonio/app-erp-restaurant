@@ -3,19 +3,25 @@
 namespace App\Services\Impresion;
 
 use App\Enums\EstadoItem;
+use App\Models\Comprobante;
+use App\Models\DatosFiscales;
 use App\Models\Estacion;
 use App\Models\Impresora;
 use App\Models\Local;
 use App\Models\Pedido;
 use App\Models\PedidoItem;
 use App\Models\Venta;
+use App\Services\Facturacion\CodigoQr;
+use App\Services\Facturacion\ImporteEnLetras;
 use Illuminate\Support\Collection;
 
 /**
- * Contenido de cada ticket. La nota de venta dice lo mismo que resources/views/ticket-venta.blade.php.
+ * Contenido de cada ticket. Los de venta dicen lo mismo que resources/views/ticket-venta.blade.php.
  */
 class ArmarTickets
 {
+    public function __construct(private CodigoQr $qr) {}
+
     /**
      * @param  iterable<PedidoItem>  $items  Platos de esta estación
      */
@@ -88,32 +94,57 @@ class ArmarTickets
             $ticket->texto('Cliente: '.collect([$venta->cliente_nombre, $venta->cliente_documento])->filter()->join(' · '));
         }
 
-        $ticket->linea();
-
-        foreach ($venta->items as $item) {
-            $ticket->texto("{$item->cantidad} x {$item->descripcion}")->fila("{$item->precio} c/u", $item->importe);
-        }
-
-        $ticket->linea();
-
-        if (bccomp($venta->descuento, '0', 2) > 0) {
-            $ticket->fila('Subtotal', $venta->subtotal)->fila('Descuento', "-{$venta->descuento}");
-        }
-
+        $this->consumo($ticket, $venta);
         $ticket->fila('TOTAL S/', $venta->total, negrita: true)->linea();
-
-        foreach ($venta->pagos as $pago) {
-            $ticket->fila($pago->medio->etiqueta().($pago->referencia ? " ({$pago->referencia})" : ''), $pago->monto);
-
-            if ($pago->recibido !== null && bccomp($pago->vuelto, '0', 2) > 0) {
-                $ticket->fila('Recibido', $pago->recibido)->fila('Vuelto', $pago->vuelto);
-            }
-        }
+        $this->pagos($ticket, $venta);
 
         return $ticket->linea()
             ->centro('Documento de control interno.')
             ->centro('No es comprobante de pago.')
             ->centro('Solicite su boleta o factura.')
+            ->cortar();
+    }
+
+    /**
+     * Representación impresa de una boleta o factura.
+     */
+    public function comprobante(Impresora $impresora, Comprobante $comprobante): string
+    {
+        $venta = $comprobante->venta->load('items', 'pagos', 'user', 'pedido.mesas', 'pedido.mesa');
+        $ticket = $this->encabezado($impresora, $comprobante->local_id)
+            ->centro(DatosFiscales::actuales()->domicilio())
+            ->linea()
+            ->centro($comprobante->tipo_documento->denominacion())
+            ->centro($comprobante->codigo(), grande: true);
+
+        if ($comprobante->prueba) {
+            $ticket->centro('PRUEBA SIN VALOR', grande: true);
+        }
+
+        $ticket->texto("{$comprobante->emitido_at->format('d/m/Y H:i')} · {$venta->pedido->destino()}")
+            ->texto("Atendió: {$venta->user->name} · Venta {$venta->codigo()}")
+            ->texto("Cliente: {$comprobante->cliente_nombre}");
+
+        if ($comprobante->cliente_numero !== '') {
+            $ticket->texto("{$comprobante->cliente_tipo->etiqueta()}: {$comprobante->cliente_numero}");
+        }
+
+        if ($comprobante->cliente_direccion !== null) {
+            $ticket->texto("Dirección: {$comprobante->cliente_direccion}");
+        }
+
+        $this->consumo($ticket, $venta);
+        $ticket->fila('Op. gravada', $comprobante->gravado)
+            ->fila("IGV ({$comprobante->tasa()} %)", $comprobante->impuesto)
+            ->fila('IMPORTE TOTAL S/', $comprobante->total, negrita: true)
+            ->texto(ImporteEnLetras::de($comprobante->total))
+            ->linea();
+        $this->pagos($ticket, $venta);
+
+        return $ticket->linea()
+            ->centro("Representación impresa de la {$comprobante->tipo_documento->denominacion()}")
+            ->centro("Resumen: {$comprobante->hash}")
+            ->qr($this->qr->contenido($comprobante))
             ->cortar();
     }
 
@@ -127,6 +158,32 @@ class ArmarTickets
             ->linea()
             ->centro(now()->format('d/m/Y H:i:s'))
             ->cortar();
+    }
+
+    private function consumo(TicketTermico $ticket, Venta $venta): void
+    {
+        $ticket->linea();
+
+        foreach ($venta->items as $item) {
+            $ticket->texto("{$item->cantidad} x {$item->descripcion}")->fila("{$item->precio} c/u", $item->importe);
+        }
+
+        $ticket->linea();
+
+        if (bccomp($venta->descuento, '0', 2) > 0) {
+            $ticket->fila('Subtotal', $venta->subtotal)->fila('Descuento', "-{$venta->descuento}");
+        }
+    }
+
+    private function pagos(TicketTermico $ticket, Venta $venta): void
+    {
+        foreach ($venta->pagos as $pago) {
+            $ticket->fila($pago->medio->etiqueta().($pago->referencia ? " ({$pago->referencia})" : ''), $pago->monto);
+
+            if ($pago->recibido !== null && bccomp($pago->vuelto, '0', 2) > 0) {
+                $ticket->fila('Recibido', $pago->recibido)->fila('Vuelto', $pago->vuelto);
+            }
+        }
     }
 
     private function encabezado(Impresora $impresora, int $localId): TicketTermico

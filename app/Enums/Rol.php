@@ -59,7 +59,8 @@ enum Rol: string
     public function permisos(): array
     {
         return match ($this) {
-            self::Dueno, self::Administrador => [
+            self::Dueno => [...self::Administrador->permisos(), Permiso::ConfigurarFacturacion],
+            self::Administrador => [
                 Permiso::GestionarUsuarios,
                 Permiso::GestionarDispositivos,
                 Permiso::GestionarCarta,

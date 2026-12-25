@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Permiso;
+use App\Http\Controllers\ComprobantePublicoController;
 use App\Http\Controllers\EnviarPedidoController;
 use App\Http\Controllers\FotoProductoController;
 use App\Http\Controllers\Impresion\ProgramaController;
@@ -28,6 +29,10 @@ Route::middleware(['auth', 'empresa'])->group(function () {
         Route::livewire('/impresoras', 'pages::admin.impresoras')->name('impresoras');
         Route::get('/impresoras/programa', ProgramaController::class)->name('impresoras.programa');
     });
+
+    Route::livewire('/admin/facturacion', 'pages::admin.facturacion')
+        ->middleware('can:'.Permiso::ConfigurarFacturacion->value)
+        ->name('admin.facturacion');
 
     Route::livewire('/mesas', 'pages::mesas')->middleware('can:'.Permiso::VerMesas->value)->name('mesas');
 
@@ -71,6 +76,13 @@ Route::middleware(['auth', 'empresa'])->group(function () {
         Route::livewire('/importar', 'pages::admin.importar')->middleware('can:editar-carta-comun')->name('importar');
     });
 });
+
+// Para el cliente: la dirección firmada reemplaza a la sesión.
+Route::get('/comprobantes/{comprobante}/{formato}', ComprobantePublicoController::class)
+    ->whereNumber('comprobante')
+    ->whereIn('formato', ['pdf', 'xml'])
+    ->middleware(['signed', 'throttle:60,1'])
+    ->name('comprobante.publico');
 
 Route::middleware('guest')->group(function () {
     Route::livewire('/ingresar', 'pages::acceso.login')->name('login');

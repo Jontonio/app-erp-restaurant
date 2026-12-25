@@ -8,6 +8,8 @@ use App\Http\Middleware\DispositivoVinculado;
 use App\Http\Middleware\EstablecerEmpresa;
 use App\Models\Scopes\EmpresaScope;
 use App\Models\User;
+use App\Services\Facturacion\FacturadorElectronico;
+use App\Services\Facturacion\FacturadorGreenter;
 use App\Support\EmpresaActual;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Foundation\Application;
@@ -24,6 +26,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(EmpresaActual::class);
+        $this->app->bind(FacturadorElectronico::class, FacturadorGreenter::class);
     }
 
     /**

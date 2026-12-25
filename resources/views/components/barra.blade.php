@@ -50,6 +50,9 @@
                         <a href="{{ route('admin.dispositivos') }}" class="py-2 hover:underline">Equipos</a>
                         <a href="{{ route('admin.impresoras') }}" class="py-2 hover:underline">Impresoras</a>
                     @endcan
+                    @can(App\Enums\Permiso::ConfigurarFacturacion->value)
+                        <a href="{{ route('admin.facturacion') }}" class="py-2 hover:underline">Facturación</a>
+                    @endcan
                     @unless ($usuario->rol()?->entraConPin())
                         <a href="{{ route('cuenta') }}" class="py-2 hover:underline">Mi cuenta</a>
                     @endunless
