@@ -34,6 +34,7 @@
                     @can(App\Enums\Permiso::GestionarStock->value)
                         <a href="{{ route('stock') }}" class="py-2 hover:underline">Stock</a>
                         <a href="{{ route('insumos') }}" class="py-2 hover:underline">Insumos</a>
+                        <a href="{{ route('compras') }}" class="py-2 hover:underline">Compras</a>
                         <a href="{{ route('proveedores') }}" class="py-2 hover:underline">Proveedores</a>
                     @endcan
                     @can(App\Enums\Permiso::GestionarSalones->value)

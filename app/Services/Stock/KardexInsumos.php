@@ -4,6 +4,8 @@ namespace App\Services\Stock;
 
 use App\Enums\TipoMovimientoStock;
 use App\Exceptions\StockRechazado;
+use App\Models\Compra;
+use App\Models\CompraItem;
 use App\Models\ConteoInsumo;
 use App\Models\ExistenciaInsumo;
 use App\Models\Insumo;
@@ -11,6 +13,7 @@ use App\Models\Local;
 use App\Models\MovimientoInsumo;
 use App\Support\EmpresaActual;
 use Closure;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -80,6 +83,19 @@ class KardexInsumos
     }
 
     /**
+     * Suma lo comprado, o lo quita si la compra se anula. Llamar dentro de su transacción,
+     * con los insumos bloqueados.
+     *
+     * @param  Collection<int, CompraItem>  $items
+     */
+    public function porCompra(Compra $compra, TipoMovimientoStock $tipo, Collection $items, string $motivo): void
+    {
+        foreach ($items->sortBy(['insumo_id', 'id']) as $item) {
+            $this->mover($this->bloquear($compra->local_id, $item->insumo_id), $tipo, $tipo->suma() ? $item->unidades : -$item->unidades, $motivo, $compra->id);
+        }
+    }
+
+    /**
      * Existencia del insumo en el local, bloqueada. La crea si falta. Llamar dentro de
      * una transacción.
      */
@@ -120,7 +136,7 @@ class KardexInsumos
         }, self::INTENTOS);
     }
 
-    private function mover(ExistenciaInsumo $existencia, TipoMovimientoStock $tipo, int $cantidad, string $motivo): MovimientoInsumo
+    private function mover(ExistenciaInsumo $existencia, TipoMovimientoStock $tipo, int $cantidad, string $motivo, ?int $compraId = null): MovimientoInsumo
     {
         $existencia->saldo += $cantidad;
         $existencia->save();
@@ -133,6 +149,7 @@ class KardexInsumos
             'saldo' => $existencia->saldo,
             'motivo' => $motivo,
             'user_id' => auth('web')->id(),
+            'compra_id' => $compraId,
         ]);
     }
 }

@@ -6,6 +6,8 @@ use App\Enums\EstadoItem;
 use App\Enums\TipoMovimientoStock;
 use App\Exceptions\PedidoRechazado;
 use App\Exceptions\StockRechazado;
+use App\Models\Compra;
+use App\Models\CompraItem;
 use App\Models\Conteo;
 use App\Models\Existencia;
 use App\Models\Local;
@@ -91,6 +93,20 @@ class Kardex
 
             return $conteo;
         }), self::INTENTOS);
+    }
+
+    /**
+     * Suma lo comprado, o lo quita si la compra se anula. Llamar dentro de su transacción.
+     *
+     * @param  Collection<int, CompraItem>  $items
+     */
+    public function porCompra(Compra $compra, TipoMovimientoStock $tipo, Collection $items, string $motivo): void
+    {
+        $this->conAviso($compra->local_id, $items->pluck('producto_id')->all(), function (Collection $existencias) use ($compra, $tipo, $items, $motivo): void {
+            foreach ($items as $item) {
+                $this->mover($existencias[$item->producto_id], $tipo, $tipo->suma() ? $item->unidades : -$item->unidades, $motivo, compraId: $compra->id);
+            }
+        });
     }
 
     /**
@@ -210,7 +226,7 @@ class Kardex
             ->keyBy('producto_id');
     }
 
-    private function mover(Existencia $existencia, TipoMovimientoStock $tipo, int $cantidad, ?string $motivo, ?int $pedidoItemId = null): MovimientoStock
+    private function mover(Existencia $existencia, TipoMovimientoStock $tipo, int $cantidad, ?string $motivo, ?int $pedidoItemId = null, ?int $compraId = null): MovimientoStock
     {
         $existencia->saldo += $cantidad;
         $existencia->save();
@@ -224,6 +240,7 @@ class Kardex
             'motivo' => $motivo,
             'user_id' => auth('web')->id(),
             'pedido_item_id' => $pedidoItemId,
+            'compra_id' => $compraId,
         ]);
     }
 

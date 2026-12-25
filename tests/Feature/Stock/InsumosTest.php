@@ -178,7 +178,7 @@ it('no repite el nombre de un insumo ni muestra los de otra empresa', function (
     $pantalla->call('elegir', $ajeno->id)->assertNotFound();
 });
 
-it('niega insumos y proveedores a quien no gestiona stock', function (Rol $rol, string $pagina) {
+it('niega insumos, compras y proveedores a quien no gestiona stock', function (Rol $rol, string $pagina) {
     $dispositivo = Dispositivo::factory()->enLocal($this->local)->create();
     $entrar = fn (User $usuario) => $this->actingAs($usuario)
         ->withSession([AccesoPorPin::SESION_DISPOSITIVO => $dispositivo->id])
@@ -187,7 +187,7 @@ it('niega insumos y proveedores a quien no gestiona stock', function (Rol $rol, 
 
     $entrar(User::factory()->conRol($rol, $this->local)->create())->assertForbidden();
     $entrar($this->almacenero)->assertOk();
-})->with([Rol::Mozo, Rol::Cajero, Rol::Cocina])->with(['/insumos', '/proveedores']);
+})->with([Rol::Mozo, Rol::Cajero, Rol::Cocina])->with(['/insumos', '/compras', '/proveedores']);
 
 it('guarda proveedores con RUC válido o sin RUC, sin repetirlos', function () {
     Livewire::actingAs($this->almacenero)->test('pages::proveedores')
