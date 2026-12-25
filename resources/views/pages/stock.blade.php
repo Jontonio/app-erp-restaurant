@@ -195,7 +195,7 @@ new #[Title('Stock')] class extends Component
                 ->get(),
             'puedeConfigurar' => Gate::allows(Permiso::GestionarCarta->value),
             'sinControl' => Gate::allows(Permiso::GestionarCarta->value)
-                ? $this->delLocal()->where('tipo', TipoProducto::Simple)->where('control_stock', TipoControlStock::SinControl)->orderBy('nombre')->get()
+                ? $this->delLocal()->where('tipo', TipoProducto::Simple)->whereIn('control_stock', [TipoControlStock::SinControl, TipoControlStock::Receta])->orderBy('nombre')->get()
                 : new Collection,
             'configurando' => $this->configurarId === null ? null : $this->delLocal()->with('variantes')->find($this->configurarId),
         ];
@@ -225,7 +225,7 @@ new #[Title('Stock')] class extends Component
      */
     private function conControl(): Builder
     {
-        return $this->delLocal()->where('control_stock', '!=', TipoControlStock::SinControl);
+        return $this->delLocal()->whereNotIn('control_stock', [TipoControlStock::SinControl, TipoControlStock::Receta]);
     }
 };
 ?>
@@ -355,6 +355,9 @@ new #[Title('Stock')] class extends Component
                         @error('consumos.*')
                             <p class="text-sm text-red-700" role="alert">{{ $message }}</p>
                         @enderror
+                    @endif
+                    @if ($control === App\Enums\TipoControlStock::Receta->value)
+                        <p class="text-sm text-stone-600">No lleva saldo propio: cada venta gasta los insumos que escribas en <a href="{{ route('recetas') }}" class="text-amber-800 underline">Recetas</a>.</p>
                     @endif
                     <x-boton wire:loading.attr="disabled">Guardar</x-boton>
                 </form>

@@ -5,13 +5,16 @@ use App\Enums\TipoMovimientoStock;
 use App\Enums\UnidadInsumo;
 use App\Exceptions\StockRechazado;
 use App\Livewire\Concerns\EligeLocal;
+use App\Models\Auditoria;
 use App\Models\ExistenciaInsumo;
 use App\Models\Insumo;
 use App\Models\MovimientoInsumo;
+use App\Services\Carta\PublicarCarta;
 use App\Services\Stock\GuardarInsumo;
 use App\Services\Stock\KardexInsumos;
 use App\Support\EmpresaActual;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
@@ -41,6 +44,8 @@ new #[Title('Insumos')] class extends Component
 
     public string $contado = '';
 
+    public string $preparado = '';
+
     /** Si está abierto el formulario de datos: con insumo elegido, lo edita; sin él, crea uno. */
     #[Locked]
     public bool $editando = false;
@@ -67,7 +72,7 @@ new #[Title('Insumos')] class extends Component
     public function cerrar(): void
     {
         $this->resetErrorBag();
-        $this->reset('insumoId', 'tipo', 'cantidad', 'motivo', 'contado', 'editando', 'nombre', 'unidad', 'minimo');
+        $this->reset('insumoId', 'tipo', 'cantidad', 'motivo', 'contado', 'preparado', 'editando', 'nombre', 'unidad', 'minimo');
     }
 
     public function nuevo(): void
@@ -147,6 +152,36 @@ new #[Title('Insumos')] class extends Component
         }
     }
 
+    public function preparar(KardexInsumos $kardex): void
+    {
+        Gate::authorize(Permiso::GestionarStock->value);
+        $insumo = Insumo::findOrFail($this->insumoId);
+        $datos = $this->validate(['preparado' => ['required', 'string', 'max:12']]);
+
+        try {
+            $kardex->preparar($this->localElegido(), $insumo, $datos['preparado']);
+            $this->reset('preparado');
+        } catch (StockRechazado $e) {
+            $this->addError('preparado', $e->getMessage());
+        }
+    }
+
+    /**
+     * Elige si el local vende un plato cuando no le alcanza un insumo.
+     */
+    public function alternarBloqueo(PublicarCarta $publicar): void
+    {
+        Gate::authorize(Permiso::GestionarCarta->value);
+        $local = $this->localElegido();
+        $bloquea = ! $local->bloquea_sin_insumos;
+
+        DB::transaction(function () use ($local, $bloquea, $publicar): void {
+            $local->update(['bloquea_sin_insumos' => $bloquea]);
+            Auditoria::registrar('local.bloqueo_insumos', $local, ['bloquea' => ! $bloquea], ['bloquea' => $bloquea], $local->id);
+            $publicar->enLocal($local->id);
+        });
+    }
+
     public function contar(KardexInsumos $kardex): void
     {
         Gate::authorize(Permiso::GestionarStock->value);
@@ -174,6 +209,7 @@ new #[Title('Insumos')] class extends Component
         return [
             'local' => $local,
             'opcionesLocales' => $this->locales(),
+            'puedeBloquear' => Gate::allows(Permiso::GestionarCarta->value),
             'hayInsumos' => $insumos->isNotEmpty(),
             'porComprar' => $porComprar->count(),
             'insumos' => ($this->soloPorComprar ? $porComprar : $insumos)
@@ -231,14 +267,18 @@ new #[Title('Insumos')] class extends Component
                             <td class="px-4 py-1">
                                 <button type="button" wire:click="elegir({{ $insumo->id }})" class="min-h-11 w-full text-left font-medium hover:underline">{{ $insumo->nombre }}</button>
                             </td>
-                            <td @class(['whitespace-nowrap px-4 py-1', 'font-semibold text-red-700' => ($existencia?->saldo ?? 0) < 0])>{{ $insumo->unidad->formatear($existencia?->saldo ?? 0) }}</td>
+                            <td @class(['whitespace-nowrap px-4 py-1', 'font-semibold text-red-700' => ($existencia?->saldo ?? 0) < 0])>{{ $insumo->unidad->formatear($existencia?->saldo ?? 0) }}
+                                @if (($existencia?->reservado ?? 0) > 0)
+                                    <span class="block text-sm font-normal text-stone-600">{{ $insumo->unidad->formatear($existencia->reservado) }} en pedidos</span>
+                                @endif
+                            </td>
                             <td class="px-4 py-1">
                                 @if (! $insumo->activo)
                                     <span class="text-stone-600">Desactivado</span>
                                 @else
                                     {{ ($existencia?->minimo ?? 0) > 0 ? $insumo->unidad->formatear($existencia->minimo) : '—' }}
                                     @if ($existencia?->porComprar())
-                                        <span class="block text-sm font-semibold text-red-700">Por comprar</span>
+                                        <span class="block text-sm font-semibold text-red-700">{{ $existencia->disponible() < 0 ? 'No alcanza' : 'Por comprar' }}</span>
                                     @endif
                                 @endif
                             </td>
@@ -278,6 +318,13 @@ new #[Title('Insumos')] class extends Component
                     </div>
 
                     @if ($elegido->activo)
+                        @if ($elegido->rinde !== null)
+                            <form wire:submit="preparar" class="flex flex-col gap-3 border-b border-stone-200 pb-3">
+                                <x-campo nombre="preparado" etiqueta="Preparé ({{ $elegido->unidad->abreviatura() }})" inputmode="decimal" ayuda="Descuenta los insumos de su receta y suma lo preparado." />
+                                <x-boton wire:loading.attr="disabled" wire:target="preparar">Registrar preparación</x-boton>
+                            </form>
+                        @endif
+
                         <form wire:submit="registrar" class="flex flex-col gap-3">
                             <x-campo nombre="tipo" etiqueta="Movimiento">
                                 <select id="tipo" wire:model="tipo" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
@@ -329,6 +376,13 @@ new #[Title('Insumos')] class extends Component
                 </section>
             @else
                 <p class="rounded-xl border border-stone-200 bg-white p-5 text-stone-600">Toca un insumo para registrar movimientos y ver su kardex.</p>
+                @if ($puedeBloquear)
+                    <section class="flex flex-col gap-2 rounded-xl border border-stone-200 bg-white p-5">
+                        <h2 class="text-lg font-semibold">Si falta un insumo</h2>
+                        <p class="text-stone-600">{{ $local->bloquea_sin_insumos ? 'El plato sale agotado y no se puede pedir.' : 'Se vende igual y el insumo queda en negativo hasta que registres la compra o un conteo.' }}</p>
+                        <x-boton type="button" tipo="secundario" class="self-start" wire:click="alternarBloqueo" wire:loading.attr="disabled">{{ $local->bloquea_sin_insumos ? 'Vender igual' : 'No vender sin insumos' }}</x-boton>
+                    </section>
+                @endif
             @endif
         </aside>
     </div>

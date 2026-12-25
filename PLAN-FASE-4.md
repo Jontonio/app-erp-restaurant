@@ -7,7 +7,7 @@ Plan aprobado el 25/12/2026 con las opciones recomendadas.
 ## Módulos
 - **21. Insumos y proveedores.** Hecho. Unidad, stock mínimo, ingresos, mermas, conteo y kardex por local.
 - **22. Compras.** Hecho. Proveedor, comprobante, conversión (saco a kg, caja a unidad), costo, IGV, pago con la caja y anulación.
-- **23. Recetas.** Opcionales, con preparaciones (subrecetas), por presentación. Reservan al enviar y consumen al preparar.
+- **23. Recetas.** Hecho. Opcionales: por presentación al vender, por pollo o porción al producir, y de preparaciones (subrecetas).
 - **24. Costos y kardex.** Costo promedio por local, guardado en cada venta. Kardex con filtros y Excel. Consumo sin receta: inicial + compras - conteo final.
 - **25. Reportes.** Ventas, anulaciones, descuentos, diferencias de caja, stock, mermas y sobrantes. Con Excel.
 - **26. Aceptación.** Una semana simulada, comparada con un cálculo independiente y a mano.
@@ -54,3 +54,23 @@ Plan aprobado el 25/12/2026 con las opciones recomendadas.
 5. Con un turno abierto, paga una con la caja: en **Caja** aparece como gasto y baja el efectivo esperado.
 6. Anúlala: el stock baja y el efectivo vuelve al turno.
 7. Entra como almacenero: puede comprar, pero no le sale la opción de pagar con la caja.
+
+## Cómo quedó el módulo 23
+- Hay tres recetas: **al vender** una presentación, **al producir** un pollo o una porción, y la de una **preparación** (aderezo, salsa).
+- Un pollo a la brasa usa dos: el pollo crudo y el aderezo se gastan al hornear; las papas, al vender cada 1/4.
+- Las preparaciones llevan su propio stock. Se registran en Insumos con "Preparé": bajan sus insumos y sube lo preparado.
+- Al enviar el pedido se reservan los insumos y al empezar el plato se gastan. Anular antes los libera; después, es merma.
+- Cada plato guarda lo que gasta al enviarse: cambiar la receta no altera pedidos anteriores.
+- Si falta un insumo se vende igual y queda en negativo. Cada local puede elegir "No vender sin insumos".
+- Un producto sin control pasa solo a "Por receta" al escribirla, y vuelve al quitarla.
+- Al preparar se redondea al gramo o mililitro por tanda. Un insumo contado en unidades no admite fracciones: medio pollo crudo se rechaza.
+- Un error de producción se corrige con conteos: contar menos pollos no devuelve los insumos gastados.
+
+## Prueba manual del módulo 23
+1. En **Insumos** crea Pollo crudo (unidades, 10), Ají (2 kg) y Papa (20 kg) con sus ingresos, y Aderezo (litros) sin stock.
+2. En **Recetas**, como nueva preparación, elige Aderezo: 1 kg de Ají, salen 4 L.
+3. En Pollo a la brasa, "Al producir": 1 Pollo crudo y 0.25 L de Aderezo. En "Al vender 1/4": 0.3 kg de Papa.
+4. En **Insumos**, registra 2 L de Aderezo preparado: el Ají baja a 1.5 kg.
+5. En **Stock**, produce 6 pollos: quedan 4 crudos y 0.5 L de Aderezo.
+6. Pide 5 de 1/4: Papa muestra "1.5 kg en pedidos". Al empezarlos en cocina, baja a 18.5 kg.
+7. Pulsa "No vender sin insumos", cuenta Papa en 0.1: el 1/4 debe salir agotado.

@@ -45,6 +45,7 @@
                     @endcan
                     @can(App\Enums\Permiso::GestionarCarta->value)
                         <a href="{{ route('admin.carta') }}" class="py-2 hover:underline">Editar carta</a>
+                        <a href="{{ route('recetas') }}" class="py-2 hover:underline">Recetas</a>
                         <a href="{{ route('admin.promociones') }}" class="py-2 hover:underline">Promociones</a>
                         <a href="{{ route('admin.estaciones') }}" class="py-2 hover:underline">Estaciones</a>
                     @endcan

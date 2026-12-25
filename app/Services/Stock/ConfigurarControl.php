@@ -25,7 +25,7 @@ class ConfigurarControl
      */
     public function handle(Producto $producto, TipoControlStock $control, array $consumos): void
     {
-        if ($producto->esCombo() && $control->controla()) {
+        if ($producto->esCombo() && $control !== TipoControlStock::SinControl) {
             throw new StockRechazado('Un combo descuenta el stock de cada parte; no lleva control propio.');
         }
 

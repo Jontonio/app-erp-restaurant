@@ -14,6 +14,8 @@ enum TipoControlStock: string
     case Fraccion = 'fraccion';
     /** Gaseosas, cervezas, postres: entra por ingreso y sale por venta. */
     case Unidad = 'unidad';
+    /** Sin stock propio: cada venta gasta los insumos de su receta. */
+    case Receta = 'receta';
     case SinControl = 'sin_control';
 
     public function etiqueta(): string
@@ -22,13 +24,33 @@ enum TipoControlStock: string
             self::PorcionDia => 'Porciones del día',
             self::Fraccion => 'Fracción (octavos)',
             self::Unidad => 'Por unidad',
+            self::Receta => 'Por receta',
             self::SinControl => 'Sin control',
         };
     }
 
+    /**
+     * Si el producto tiene saldo propio. Por receta solo se mueven sus insumos.
+     */
     public function controla(): bool
     {
-        return $this !== self::SinControl;
+        return ! in_array($this, [self::Receta, self::SinControl], true);
+    }
+
+    /**
+     * Lo que se prepara por tandas antes de vender: pollos, porciones del día.
+     */
+    public function seProduce(): bool
+    {
+        return in_array($this, [self::PorcionDia, self::Fraccion], true);
+    }
+
+    /**
+     * Unidades de stock que produce una receta: un pollo entero o una porción.
+     */
+    public function unidadesPorReceta(): int
+    {
+        return $this === self::Fraccion ? 8 : 1;
     }
 
     /**
@@ -90,7 +112,7 @@ enum TipoControlStock: string
         return match ($this) {
             self::PorcionDia, self::Fraccion => [TipoMovimientoStock::Produccion, TipoMovimientoStock::Merma, TipoMovimientoStock::ComidaPersonal],
             self::Unidad => [TipoMovimientoStock::Ingreso, TipoMovimientoStock::Merma, TipoMovimientoStock::ComidaPersonal],
-            self::SinControl => [],
+            self::Receta, self::SinControl => [],
         };
     }
 }

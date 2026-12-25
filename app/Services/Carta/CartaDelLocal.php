@@ -2,14 +2,17 @@
 
 namespace App\Services\Carta;
 
+use App\Enums\TipoControlStock;
 use App\Models\ComboComponente;
 use App\Models\Existencia;
+use App\Models\ExistenciaInsumo;
 use App\Models\GrupoOpciones;
 use App\Models\Local;
 use App\Models\Opcion;
 use App\Models\Precio;
 use App\Models\Producto;
 use App\Models\Promocion;
+use App\Models\RecetaItem;
 use App\Models\Variante;
 use App\Support\EmpresaActual;
 use Illuminate\Contracts\Database\Eloquent\Builder;
@@ -47,6 +50,7 @@ class CartaDelLocal
         $disponibles = Existencia::where('local_id', $local->id)->get()
             ->mapWithKeys(fn (Existencia $existencia): array => [$existencia->producto_id => $existencia->disponible()])
             ->all();
+        $sinInsumos = $this->sinInsumos($local);
 
         return Producto::query()
             ->where('activo', true)
@@ -64,7 +68,7 @@ class CartaDelLocal
             ])
             ->orderBy('nombre')
             ->get()
-            ->map(fn (Producto $producto): ?array => $this->producto($producto, $promociones, $disponibles))
+            ->map(fn (Producto $producto): ?array => $this->producto($producto, $promociones, $disponibles, $sinInsumos))
             ->filter()
             ->groupBy('categoria.id')
             ->sortBy([fn (mixed $a, mixed $b): int => [$a[0]['categoria']['orden'], $a[0]['categoria']['id']] <=> [$b[0]['categoria']['orden'], $b[0]['categoria']['id']]])
@@ -124,18 +128,40 @@ class CartaDelLocal
      * comprobarlo con bloqueo al enviar; esto solo avisa en la tableta.
      *
      * @param  array<int, int>  $disponibles  Por producto
+     * @param  array<int, true>  $sinInsumos  Por variante
      */
-    private function sinStock(Producto $producto, Variante $variante, array $disponibles): bool
+    private function sinStock(Producto $producto, Variante $variante, array $disponibles, array $sinInsumos): bool
     {
-        return $producto->control_stock->controla() && ($disponibles[$producto->id] ?? 0) < $variante->consumo_stock;
+        return ($producto->control_stock->controla() && ($disponibles[$producto->id] ?? 0) < $variante->consumo_stock)
+            || ($producto->control_stock !== TipoControlStock::SinControl && isset($sinInsumos[$variante->id]));
+    }
+
+    /**
+     * Presentaciones a las que no les alcanza algún insumo, si el local eligió no venderlas así.
+     *
+     * @return array<int, true>
+     */
+    private function sinInsumos(Local $local): array
+    {
+        if (! $local->bloquea_sin_insumos) {
+            return [];
+        }
+
+        $disponibles = ExistenciaInsumo::where('local_id', $local->id)->get()->keyBy('insumo_id');
+
+        return RecetaItem::whereNotNull('variante_id')->get()
+            ->filter(fn (RecetaItem $linea): bool => ($disponibles->get($linea->insumo_id)?->disponible() ?? 0) < $linea->cantidad)
+            ->mapWithKeys(fn (RecetaItem $linea): array => [$linea->variante_id => true])
+            ->all();
     }
 
     /**
      * @param  array<int, list<Promocion>>  $promociones
      * @param  array<int, int>  $disponibles  Stock disponible por producto
+     * @param  array<int, true>  $sinInsumos  Por variante
      * @return array<string, mixed>|null Nulo si no se puede vender
      */
-    private function producto(Producto $producto, array $promociones, array $disponibles): ?array
+    private function producto(Producto $producto, array $promociones, array $disponibles, array $sinInsumos): ?array
     {
         $variantes = $producto->variantes
             ->filter(fn (Variante $variante): bool => $variante->precios->isNotEmpty())
@@ -145,7 +171,7 @@ class CartaDelLocal
                 'precios' => $variante->precios->mapWithKeys(fn (Precio $precio): array => [$precio->canal->value => $precio->precio])->all(),
                 'promociones' => $this->rebajas($variante, $promociones[$variante->id] ?? []),
                 'consumo_stock' => $variante->consumo_stock,
-                'agotada' => $this->sinStock($producto, $variante, $disponibles),
+                'agotada' => $this->sinStock($producto, $variante, $disponibles, $sinInsumos),
             ])
             ->values()
             ->all();
@@ -172,7 +198,7 @@ class CartaDelLocal
                 || collect($variantes)->every(fn (array $variante): bool => $variante['agotada'])
                 || $producto->componentes->contains(
                     fn (ComboComponente $componente): bool => $componente->variante->producto->configuraciones->first()->agotado
-                        || $this->sinStock($componente->variante->producto, $componente->variante, $disponibles),
+                        || $this->sinStock($componente->variante->producto, $componente->variante, $disponibles, $sinInsumos),
                 ),
             'variantes' => $variantes,
             'grupos' => $this->grupos($producto->grupos),

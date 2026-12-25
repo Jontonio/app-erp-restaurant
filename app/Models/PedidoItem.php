@@ -76,6 +76,14 @@ class PedidoItem extends Model
     }
 
     /**
+     * @return HasMany<PedidoItemInsumo, $this>
+     */
+    public function insumos(): HasMany
+    {
+        return $this->hasMany(PedidoItemInsumo::class);
+    }
+
+    /**
      * @return HasMany<PedidoItemOpcion, $this>
      */
     public function opciones(): HasMany

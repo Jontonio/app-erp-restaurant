@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Línea del kardex de un insumo. La base de datos rechaza editarla o borrarla.
  */
-#[Fillable(['local_id', 'insumo_id', 'tipo', 'cantidad', 'saldo', 'motivo', 'user_id', 'compra_id'])]
+#[Fillable(['local_id', 'insumo_id', 'tipo', 'cantidad', 'saldo', 'motivo', 'user_id', 'pedido_item_id', 'compra_id'])]
 class MovimientoInsumo extends Model
 {
     use PerteneceAEmpresa;

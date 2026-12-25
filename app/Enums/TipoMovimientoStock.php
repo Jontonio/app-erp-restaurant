@@ -12,6 +12,8 @@ enum TipoMovimientoStock: string
     case CompraAnulada = 'compra_anulada';
     /** Un plato pasó a preparación: la reserva se vuelve consumo. */
     case Venta = 'venta';
+    /** Insumos gastados al producir pollos o porciones, o al hacer una preparación. */
+    case Preparacion = 'preparacion';
     /** Revierte una venta anulada; si no vuelve al stock, le sigue una merma. */
     case Anulacion = 'anulacion';
     case Merma = 'merma';
@@ -27,6 +29,7 @@ enum TipoMovimientoStock: string
             self::Compra => 'Compra',
             self::CompraAnulada => 'Compra anulada',
             self::Venta => 'Venta',
+            self::Preparacion => 'Usado en preparación',
             self::Anulacion => 'Anulación de venta',
             self::Merma => 'Merma',
             self::ComidaPersonal => 'Comida del personal',
@@ -41,7 +44,7 @@ enum TipoMovimientoStock: string
     {
         return match ($this) {
             self::Produccion, self::Ingreso, self::Compra, self::Anulacion => true,
-            self::Venta, self::CompraAnulada, self::Merma, self::ComidaPersonal => false,
+            self::Venta, self::Preparacion, self::CompraAnulada, self::Merma, self::ComidaPersonal => false,
             self::AjusteConteo => null,
         };
     }

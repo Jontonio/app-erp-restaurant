@@ -31,6 +31,10 @@ class GuardarInsumo
                 throw new StockRechazado("{$insumo->nombre} ya tiene movimientos en {$insumo->unidad->abreviatura()}: su unidad no se puede cambiar. Desactívalo y crea otro.");
             }
 
+            if ($cambiaUnidad && ($insumo->rinde !== null || $insumo->enRecetas()->exists())) {
+                throw new StockRechazado("{$insumo->nombre} está en una receta: su unidad no se puede cambiar.");
+            }
+
             $insumo->fill(['nombre' => $nombre, 'unidad' => $unidad])->save();
 
             if ($cambiaUnidad) {
@@ -38,7 +42,7 @@ class GuardarInsumo
                 ExistenciaInsumo::where('insumo_id', $insumo->id)->update(['minimo' => 0]);
             }
 
-            $existencia = $this->kardex->bloquear($local->id, $insumo->id);
+            $existencia = $this->kardex->bloquear($local->id, [$insumo->id])[$insumo->id];
             $minimoAntes = $existencia->minimo;
             $existencia->minimo = $unidad->aMenor($minimo === '' ? '0' : $minimo);
             $existencia->save();
@@ -62,7 +66,7 @@ class GuardarInsumo
     /**
      * Activa o desactiva el insumo en toda la empresa.
      *
-     * @throws StockRechazado Si algún local todavía tiene stock
+     * @throws StockRechazado Si algún local todavía tiene stock o una receta lo usa
      */
     public function alternar(Insumo $insumo): void
     {
@@ -72,6 +76,12 @@ class GuardarInsumo
 
             if ($conStock !== null) {
                 throw new StockRechazado("{$conStock->local->nombre} tiene {$insumo->unidad->formatear($conStock->saldo)} de {$insumo->nombre}. Déjalo en cero con un conteo antes de desactivarlo.");
+            }
+
+            $receta = $insumo->activo ? $insumo->enRecetas()->first() : null;
+
+            if ($receta !== null) {
+                throw new StockRechazado("{$insumo->nombre} está en la receta de {$receta->dueno()}. Quítalo de ahí antes de desactivarlo.");
             }
 
             $insumo->update(['activo' => ! $insumo->activo]);

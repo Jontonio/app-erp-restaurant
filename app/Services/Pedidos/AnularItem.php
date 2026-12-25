@@ -157,6 +157,13 @@ class AnularItem
             $copia->opciones()->create($opcion->only(['local_id', 'grupo', 'nombre', 'costo']));
         }
 
+        // Lo que gasta de cada insumo también es múltiplo de la cantidad.
+        foreach ($item->insumos()->lockForUpdate()->get() as $insumo) {
+            $porUnidad = intdiv($insumo->cantidad, $item->cantidad);
+            $copia->insumos()->create([...$insumo->only(['local_id', 'insumo_id']), 'cantidad' => $porUnidad * $cantidad]);
+            $insumo->update(['cantidad' => $porUnidad * ($item->cantidad - $cantidad)]);
+        }
+
         return $copia;
     }
 

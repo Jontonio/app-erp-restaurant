@@ -51,6 +51,7 @@ Route::middleware(['auth', 'empresa'])->group(function () {
         ->middleware('can:'.Permiso::VerCocina->value)
         ->name('cocina.estacion');
     Route::livewire('/agotados', 'pages::agotados')->middleware('can:'.Permiso::MarcarAgotados->value)->name('agotados');
+    Route::livewire('/recetas', 'pages::recetas')->middleware('can:'.Permiso::GestionarCarta->value)->name('recetas');
     Route::livewire('/stock', 'pages::stock')->middleware('can:'.Permiso::GestionarStock->value)->name('stock');
     Route::livewire('/insumos', 'pages::insumos')->middleware('can:'.Permiso::GestionarStock->value)->name('insumos');
     Route::livewire('/compras', 'pages::compras')->middleware('can:'.Permiso::GestionarStock->value)->name('compras');

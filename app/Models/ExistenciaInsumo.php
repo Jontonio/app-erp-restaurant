@@ -19,6 +19,7 @@ class ExistenciaInsumo extends Model
 
     protected $attributes = [
         'saldo' => 0,
+        'reservado' => 0,
         'minimo' => 0,
     ];
 
@@ -29,13 +30,19 @@ class ExistenciaInsumo extends Model
     {
         return [
             'saldo' => 'integer',
+            'reservado' => 'integer',
             'minimo' => 'integer',
         ];
     }
 
+    public function disponible(): int
+    {
+        return $this->saldo - $this->reservado;
+    }
+
     public function porComprar(): bool
     {
-        return $this->minimo > 0 && $this->saldo <= $this->minimo;
+        return $this->disponible() < 0 || ($this->minimo > 0 && $this->disponible() <= $this->minimo);
     }
 
     /**

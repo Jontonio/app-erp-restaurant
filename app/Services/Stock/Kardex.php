@@ -14,6 +14,7 @@ use App\Models\Local;
 use App\Models\MovimientoStock;
 use App\Models\PedidoItem;
 use App\Models\Producto;
+use App\Models\RecetaItem;
 use App\Models\Variante;
 use App\Services\Carta\PublicarCarta;
 use App\Support\EmpresaActual;
@@ -32,10 +33,11 @@ class Kardex
 {
     private const INTENTOS = 3;
 
-    public function __construct(private PublicarCarta $publicar, private EmpresaActual $empresaActual) {}
+    public function __construct(private PublicarCarta $publicar, private EmpresaActual $empresaActual, private KardexInsumos $insumos) {}
 
     /**
-     * Producción, ingreso, merma o comida del personal, registrados a mano.
+     * Producción, ingreso, merma o comida del personal, registrados a mano. Producir gasta
+     * los insumos de la receta del producto, si la tiene.
      *
      * @throws StockRechazado
      */
@@ -56,7 +58,15 @@ class Kardex
                 throw new StockRechazado("Solo hay {$producto->control_stock->formatear(max(0, $existencia->disponible()))} disponibles de {$producto->nombre}.");
             }
 
-            return $this->mover($existencia, $tipo, $tipo->suma() ? $cantidad : -$cantidad, $motivo);
+            $movimiento = $this->mover($existencia, $tipo, $tipo->suma() ? $cantidad : -$cantidad, $motivo);
+
+            if ($tipo === TipoMovimientoStock::Produccion) {
+                $control = $producto->control_stock;
+                $receta = RecetaItem::where('producto_id', $producto->id)->with('insumo')->get();
+                $this->insumos->porProduccion($existencia->local_id, $receta, $cantidad, $control->unidadesPorReceta(), "{$producto->nombre}: {$control->formatear($cantidad)}");
+            }
+
+            return $movimiento;
         }), self::INTENTOS);
     }
 
@@ -110,7 +120,7 @@ class Kardex
     }
 
     /**
-     * Reserva lo que gastan los platos recién enviados. Llamar dentro de la
+     * Reserva lo que gastan los platos recién enviados, y los insumos de sus recetas. Llamar dentro de la
      * transacción del envío, con el pedido bloqueado.
      *
      * @param  iterable<PedidoItem>  $items
@@ -136,6 +146,8 @@ class Kardex
                 $existencia->increment('reservado', $unidades);
             }
         });
+
+        $this->insumos->reservar($localId, $items);
     }
 
     /**
@@ -149,6 +161,8 @@ class Kardex
             $existencia->decrement('reservado', $item->unidades_stock);
             $this->mover($existencia, TipoMovimientoStock::Venta, -$item->unidades_stock, null, $item->id);
         });
+
+        $this->insumos->consumir($localId, $items);
     }
 
     /**
@@ -161,6 +175,8 @@ class Kardex
         $this->paraCadaItem($localId, $items, function (Existencia $existencia, PedidoItem $item): void {
             $existencia->decrement('reservado', $item->unidades_stock);
         });
+
+        $this->insumos->liberar($localId, $items);
     }
 
     /**
@@ -178,6 +194,8 @@ class Kardex
                 $this->mover($existencia, TipoMovimientoStock::Merma, -$item->unidades_stock, $motivo, $item->id);
             }
         });
+
+        $this->insumos->revertir($localId, $items, $vuelveAlStock, $motivo);
     }
 
     /**
