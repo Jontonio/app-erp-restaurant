@@ -265,7 +265,7 @@ class CobrarCuenta
      */
     private function cobrados(array $itemIds): array
     {
-        return VentaItem::query()
+        return VentaItem::vigentes()
             ->whereIn('pedido_item_id', $itemIds)
             ->selectRaw('pedido_item_id, sum(cantidad) as cantidad')
             ->groupBy('pedido_item_id')

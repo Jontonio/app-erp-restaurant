@@ -11,7 +11,8 @@ use App\Models\Venta;
 
 /**
  * Cuentas de un turno. El efectivo esperado es el monto inicial, más lo cobrado en
- * efectivo (ya sin vuelto) y los ingresos, menos gastos y retiros.
+ * efectivo (ya sin vuelto) y los ingresos, menos gastos y retiros. Las ventas anuladas
+ * no suman: su dinero se devolvió.
  */
 class ResumenTurno
 {
@@ -22,7 +23,7 @@ class ResumenTurno
     {
         $porMedio = array_fill_keys(array_column(MedioPago::cases(), 'value'), '0.00');
 
-        foreach (Pago::where('turno_id', $turno->id)->get(['medio', 'monto']) as $pago) {
+        foreach (Pago::where('turno_id', $turno->id)->whereIn('venta_id', Venta::vigentes()->select('id'))->get(['medio', 'monto']) as $pago) {
             $porMedio[$pago->medio->value] = bcadd($porMedio[$pago->medio->value], $pago->monto, 2);
         }
 
@@ -32,7 +33,7 @@ class ResumenTurno
             $movimientos[$movimiento->tipo->value] = bcadd($movimientos[$movimiento->tipo->value], $movimiento->monto, 2);
         }
 
-        $ventas = Venta::where('turno_id', $turno->id)->get(['total', 'descuento']);
+        $ventas = Venta::vigentes()->where('turno_id', $turno->id)->get(['total', 'descuento']);
         $esperado = bcadd((string) $turno->monto_inicial, $porMedio[MedioPago::Efectivo->value], 2);
         $esperado = bcadd($esperado, $movimientos[TipoMovimientoCaja::Ingreso->value], 2);
         $esperado = bcsub($esperado, $movimientos[TipoMovimientoCaja::Gasto->value], 2);

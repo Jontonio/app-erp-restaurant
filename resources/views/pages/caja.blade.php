@@ -13,6 +13,7 @@ use App\Models\PedidoItem;
 use App\Models\TurnoCaja;
 use App\Models\Venta;
 use App\Services\Acceso\AutorizacionPorPin;
+use App\Services\Caja\AnularVenta;
 use App\Services\Caja\CobrarCuenta;
 use App\Services\Caja\GestionCajas;
 use App\Services\Caja\PartesIguales;
@@ -91,6 +92,25 @@ new #[Title('Caja')] class extends Component
     #[Locked]
     public ?int $turnoCerradoId = null;
 
+    /** Turno de otro cajero que un administrador está cerrando. */
+    #[Locked]
+    public ?int $turnoAjenoId = null;
+
+    #[Locked]
+    public ?int $anularId = null;
+
+    public string $motivoAnulacion = '';
+
+    public function mount(): void
+    {
+        // Enlace desde el cierre del día. Si el turno ya se cerró o es propio, abre la caja normal.
+        $turnoId = request()->integer('turno');
+
+        if (Gate::allows(Permiso::GestionarCajas->value) && $this->turnosDeOtros()->whereKey($turnoId)->exists()) {
+            $this->empezarCierreAjeno($turnoId);
+        }
+    }
+
     /**
      * @return array<string, string>
      */
@@ -108,7 +128,7 @@ new #[Title('Caja')] class extends Component
     public function updatedLocalId(): void
     {
         $this->cerrarCobro();
-        $this->reset('cajaId');
+        $this->reset('cajaId', 'turnoCerradoId', 'ultimaVentaId');
     }
 
     public function crearCaja(GestionCajas $cajas): void
@@ -163,12 +183,37 @@ new #[Title('Caja')] class extends Component
     {
         $this->cerrarCobro();
         $this->cerrando = true;
+        $this->vaciarArqueo();
+    }
+
+    /**
+     * Un cajero se fue sin cerrar: un administrador cuenta su caja y cierra por él.
+     */
+    public function empezarCierreAjeno(int $id): void
+    {
+        Gate::authorize(Permiso::GestionarCajas->value);
+        $turno = $this->turnosDeOtros()->findOrFail($id);
+
+        $this->cerrarCobro();
+        $this->turnoAjenoId = $turno->id;
+        $this->vaciarArqueo();
+    }
+
+    public function cancelarCierre(): void
+    {
+        $this->resetErrorBag();
+        $this->reset('cerrando', 'turnoAjenoId', 'arqueo', 'observacion');
+    }
+
+    private function vaciarArqueo(): void
+    {
+        $this->reset('observacion', 'turnoCerradoId');
         $this->arqueo = array_fill_keys(array_map(fn (string $denominacion): string => 'c'.bcmul($denominacion, '100', 0), TurnosCaja::DENOMINACIONES), '');
     }
 
     public function cerrarTurno(TurnosCaja $turnos): void
     {
-        $turno = $this->turno() ?? abort(409);
+        $turno = ($this->turnoAjenoId === null ? $this->turno() : $this->turnosDeOtros()->find($this->turnoAjenoId)) ?? abort(409);
         $datos = $this->validate([
             'arqueo' => ['array'],
             'arqueo.*' => ['nullable', 'integer', 'min:0', 'max:100000'],
@@ -184,7 +229,7 @@ new #[Title('Caja')] class extends Component
 
             $turnos->cerrar($turno, $arqueo, auth()->user(), $datos['observacion'] ?: null);
             $this->turnoCerradoId = $turno->id;
-            $this->reset('cerrando', 'arqueo', 'observacion', 'ultimaVentaId');
+            $this->reset('cerrando', 'turnoAjenoId', 'arqueo', 'observacion', 'ultimaVentaId');
         } catch (CajaRechazada $e) {
             $this->addError('arqueo', $e->getMessage());
         }
@@ -205,7 +250,38 @@ new #[Title('Caja')] class extends Component
     public function cerrarCobro(): void
     {
         $this->resetErrorBag();
-        $this->reset('pedidoId', 'clave', 'modo', 'platos', 'personas', 'monto', 'descuento', 'descuentoMotivo', 'pagos', 'autorizaId', 'pin', 'clienteNombre', 'clienteDocumento', 'cerrando');
+        $this->reset('pedidoId', 'clave', 'modo', 'platos', 'personas', 'monto', 'descuento', 'descuentoMotivo', 'pagos', 'autorizaId', 'pin', 'clienteNombre', 'clienteDocumento', 'cerrando', 'turnoAjenoId', 'anularId', 'motivoAnulacion');
+    }
+
+    public function empezarAnulacion(int $ventaId): void
+    {
+        $turno = $this->turno() ?? abort(409);
+        $venta = Venta::vigentes()->where('turno_id', $turno->id)->findOrFail($ventaId);
+
+        $this->cerrarCobro();
+        $this->ultimaVentaId = null;
+        $this->anularId = $venta->id;
+    }
+
+    public function anularVenta(AnularVenta $anular, AutorizacionPorPin $autorizacion): void
+    {
+        $turno = $this->turno() ?? abort(409);
+        $venta = Venta::where('turno_id', $turno->id)->findOrFail($this->anularId);
+        $conPin = ! Gate::allows(Permiso::GestionarCajas->value);
+        $datos = $this->validate([
+            'motivoAnulacion' => ['required', 'string', 'min:3', 'max:200'],
+            'autorizaId' => [Rule::requiredIf($conPin), 'nullable', 'integer'],
+            'pin' => [Rule::requiredIf($conPin), 'nullable', 'string', 'max:12'],
+        ]);
+        $autoriza = $conPin ? $autorizacion->verificar($this->localElegido(), (int) $datos['autorizaId'], $datos['pin']) : auth()->user();
+
+        try {
+            $anular->handle($venta, $datos['motivoAnulacion'], auth()->user(), $autoriza);
+            $this->cerrarCobro();
+        } catch (CajaRechazada $e) {
+            $this->reset('pin');
+            $this->addError('motivoAnulacion', $e->getMessage());
+        }
     }
 
     public function updatedModo(string $modo): void
@@ -303,6 +379,8 @@ new #[Title('Caja')] class extends Component
             && is_numeric($this->descuento)
             && bccomp(bcmul((string) $this->descuento, '100', 4), bcmul($cobro['subtotal'], $limite, 4), 4) > 0
             && ! Gate::allows(Permiso::GestionarCajas->value);
+        $puedeGestionar = Gate::allows(Permiso::GestionarCajas->value);
+        $porAnular = $this->anularId === null || $turno === null ? null : Venta::where('turno_id', $turno->id)->with('pagos')->find($this->anularId);
 
         return [
             'local' => $local,
@@ -315,11 +393,14 @@ new #[Title('Caja')] class extends Component
             'cobro' => $cobro,
             'limite' => $limite,
             'necesitaPin' => $necesitaPin,
-            'autorizadores' => $necesitaPin ? app(AutorizacionPorPin::class)->autorizadores($local) : [],
-            'ventas' => $turno === null ? new Collection : Venta::where('turno_id', $turno->id)->with('pedido.mesas')->latest('id')->limit(10)->get(),
+            'autorizadores' => $necesitaPin || ($porAnular !== null && ! $puedeGestionar) ? app(AutorizacionPorPin::class)->autorizadores($local) : [],
+            'ventas' => $turno === null ? new Collection : Venta::where('turno_id', $turno->id)->with('pedido.mesas', 'pedido.mesa')->latest('id')->limit(10)->get(),
             'ultimaVenta' => $this->ultimaVentaId === null ? null : Venta::with('pagos')->find($this->ultimaVentaId),
-            'turnoCerrado' => $this->turnoCerradoId === null ? null : TurnoCaja::find($this->turnoCerradoId),
-            'puedeGestionar' => Gate::allows(Permiso::GestionarCajas->value),
+            'turnoCerrado' => $this->turnoCerradoId === null ? null : TurnoCaja::with('user')->find($this->turnoCerradoId),
+            'puedeGestionar' => $puedeGestionar,
+            'porAnular' => $porAnular,
+            'turnosDeOtros' => $puedeGestionar ? $this->turnosDeOtros()->get() : new Collection,
+            'turnoAjeno' => $this->turnoAjenoId === null ? null : $this->turnosDeOtros()->find($this->turnoAjenoId),
         ];
     }
 
@@ -330,6 +411,20 @@ new #[Title('Caja')] class extends Component
             ->whereNull('cerrado_at')
             ->with('caja')
             ->first();
+    }
+
+    /**
+     * Turnos abiertos del local que no son de quien mira.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<TurnoCaja>
+     */
+    private function turnosDeOtros(): \Illuminate\Database\Eloquent\Builder
+    {
+        return TurnoCaja::where('local_id', $this->localElegido()->id)
+            ->where('user_id', '!=', auth()->id())
+            ->whereNull('cerrado_at')
+            ->with('user', 'caja')
+            ->orderBy('id');
     }
 
     /**
@@ -439,11 +534,29 @@ new #[Title('Caja')] class extends Component
 
     @if ($turnoCerrado)
         <section class="flex flex-col gap-1 rounded-xl border border-stone-200 bg-white p-5" role="status">
-            <h2 class="text-lg font-semibold">Turno cerrado</h2>
+            <h2 class="text-lg font-semibold">Turno cerrado{{ $turnoCerrado->user_id === auth()->id() ? '' : " · {$turnoCerrado->user->name}" }}</h2>
             <p>Esperado {{ $soles($turnoCerrado->efectivo_esperado) }} · contado {{ $soles($turnoCerrado->efectivo_contado) }}</p>
             <p @class(['font-semibold', 'text-green-800' => (float) $turnoCerrado->diferencia === 0.0, 'text-red-700' => (float) $turnoCerrado->diferencia !== 0.0])>
                 {{ (float) $turnoCerrado->diferencia === 0.0 ? 'La caja cuadra.' : ((float) $turnoCerrado->diferencia > 0 ? 'Sobran ' : 'Faltan ').$soles(abs((float) $turnoCerrado->diferencia)) }}
             </p>
+        </section>
+    @endif
+
+    @if ($turnoAjeno)
+        <div class="max-w-md">
+            <x-arqueo :turno="$turnoAjeno" />
+        </div>
+    @elseif ($turnosDeOtros->isNotEmpty())
+        <section class="rounded-xl border border-stone-200 bg-white p-5">
+            <h2 class="text-lg font-semibold">Turnos abiertos de otros cajeros</h2>
+            <ul class="flex flex-col divide-y divide-stone-200 text-sm">
+                @foreach ($turnosDeOtros as $otro)
+                    <li wire:key="otro-{{ $otro->id }}" class="flex items-center justify-between gap-3 py-2">
+                        <span>{{ $otro->caja->nombre }} · {{ $otro->user->name }} · desde {{ $otro->abierto_at->format('d/m H:i') }}</span>
+                        <button type="button" wire:click="empezarCierreAjeno({{ $otro->id }})" class="min-h-11 px-2 text-amber-800 underline">Contar y cerrar</button>
+                    </li>
+                @endforeach
+            </ul>
         </section>
     @endif
 
@@ -518,8 +631,15 @@ new #[Title('Caja')] class extends Component
                                         <span class="block text-stone-600">{{ $venta->created_at->format('H:i') }} · {{ $venta->pedido->destino() }}</span>
                                     </span>
                                     <span class="flex shrink-0 flex-col items-end">
-                                        <span class="font-medium">{{ $soles($venta->total) }}</span>
-                                        <a href="{{ route('venta.ticket', $venta) }}" target="_blank" class="text-amber-800 underline">Ticket</a>
+                                        <span @class(['font-medium', 'text-stone-500 line-through' => $venta->estaAnulada()])>{{ $soles($venta->total) }}</span>
+                                        <span class="flex gap-3">
+                                            @if ($venta->estaAnulada())
+                                                <span class="text-red-700">Anulada</span>
+                                            @else
+                                                <button type="button" wire:click="empezarAnulacion({{ $venta->id }})" class="text-red-700 underline">Anular</button>
+                                            @endif
+                                            <a href="{{ route('venta.ticket', $venta) }}" target="_blank" class="text-amber-800 underline">Ticket</a>
+                                        </span>
                                     </span>
                                 </li>
                             @empty
@@ -662,34 +782,30 @@ new #[Title('Caja')] class extends Component
                         <x-boton wire:loading.attr="disabled">Cobrar {{ $soles($totalCobro) }}</x-boton>
                         <p class="text-xs text-stone-500">Se emite una nota de venta: es control interno, no un comprobante de pago.</p>
                     </form>
-                @elseif ($cerrando)
-                    <form wire:submit="cerrarTurno" class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5"
-                        x-data="{
-                            arqueo: $wire.entangle('arqueo'),
-                            get contado() {
-                                return (Object.entries(this.arqueo).reduce((suma, [valor, cantidad]) => suma + parseInt(valor.slice(1)) * (parseInt(cantidad) || 0), 0) / 100).toFixed(2);
-                            },
-                        }">
-                        <h2 class="text-lg font-semibold">Cerrar turno</h2>
-                        <p class="text-sm text-stone-600">Cuenta los billetes y monedas de la caja.</p>
-                        <div class="grid grid-cols-2 gap-2">
-                            @foreach (App\Services\Caja\TurnosCaja::DENOMINACIONES as $denominacion)
-                                <label wire:key="den-{{ $denominacion }}" class="flex items-center justify-between gap-2 text-sm font-medium">
-                                    S/ {{ rtrim(rtrim($denominacion, '0'), '.') }}
-                                    <input type="number" x-model="arqueo['c{{ bcmul($denominacion, '100', 0) }}']" min="0" inputmode="numeric" placeholder="0" class="min-h-11 w-20 rounded-lg border border-stone-300 px-3 font-normal">
-                                </label>
-                            @endforeach
-                        </div>
-                        <p class="text-lg font-semibold">Contado: S/ <span x-text="contado"></span></p>
-                        @error('arqueo')
-                            <p class="text-sm text-red-700" role="alert">{{ $message }}</p>
-                        @enderror
-                        <x-campo nombre="observacion" etiqueta="Observación (opcional)" />
+                @elseif ($porAnular)
+                    <form wire:submit="anularVenta" class="flex flex-col gap-3 rounded-xl border border-red-300 bg-white p-5">
+                        <h2 class="text-lg font-semibold">Anular {{ $porAnular->codigo() }} · {{ $soles($porAnular->total) }}</h2>
+                        <p class="text-sm">Devuelve al cliente: {{ $porAnular->pagos->map(fn ($pago) => $soles($pago->monto).' en '.$pago->medio->etiqueta())->join(' · ') }}.</p>
+                        <p class="text-sm text-stone-600">La cuenta vuelve a quedar por cobrar. El stock no cambia.</p>
+                        <x-campo nombre="motivoAnulacion" etiqueta="Motivo" placeholder="Se cobró a otra mesa" />
+                        @unless ($puedeGestionar)
+                            <x-campo nombre="autorizaId" etiqueta="Autoriza">
+                                <select id="autorizaId" wire:model="autorizaId" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                                    <option value="">Elige…</option>
+                                    @foreach ($autorizadores as $autorizador)
+                                        <option value="{{ $autorizador->id }}">{{ $autorizador->name }}</option>
+                                    @endforeach
+                                </select>
+                            </x-campo>
+                            <x-campo nombre="pin" etiqueta="PIN" type="password" inputmode="numeric" autocomplete="off" />
+                        @endunless
                         <div class="flex gap-2">
-                            <x-boton wire:loading.attr="disabled">Cerrar turno</x-boton>
-                            <x-boton tipo="secundario" type="button" wire:click="$set('cerrando', false)">Volver</x-boton>
+                            <x-boton wire:loading.attr="disabled">Anular venta</x-boton>
+                            <x-boton tipo="secundario" type="button" wire:click="cerrarCobro">Volver</x-boton>
                         </div>
                     </form>
+                @elseif ($cerrando)
+                    <x-arqueo :turno="$turno" />
                 @else
                     <p class="rounded-xl border border-stone-200 bg-white p-5 text-stone-600">Toca una cuenta para cobrarla.</p>
                 @endif

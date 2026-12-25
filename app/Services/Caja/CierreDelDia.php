@@ -64,12 +64,15 @@ class CierreDelDia
     }
 
     /**
-     * @return array{fecha: string, ventas: int, vendido: string, descuentos: string, por_medio: array<string, string>, turnos: list<array{cajero: string, caja: string, esperado: string, contado: string, diferencia: string}>, diferencia: string, mermas: list<array{producto: string, cantidad: string}>}
+     * @return array{fecha: string, ventas: int, vendido: string, anuladas: int, monto_anulado: string, descuentos: string, por_medio: array<string, string>, turnos: list<array{cajero: string, caja: string, esperado: string, contado: string, diferencia: string}>, diferencia: string, mermas: list<array{producto: string, cantidad: string}>}
      */
     public function resumen(Local $local, CarbonImmutable $fecha): array
     {
         [$desde, $hasta] = [$fecha->startOfDay(), $fecha->endOfDay()];
-        $ventas = Venta::where('local_id', $local->id)->whereBetween('created_at', [$desde, $hasta])->get(['id', 'total', 'descuento']);
+        [$anuladas, $ventas] = Venta::where('local_id', $local->id)
+            ->whereBetween('created_at', [$desde, $hasta])
+            ->get(['id', 'total', 'descuento', 'estado'])
+            ->partition(fn (Venta $venta): bool => $venta->estaAnulada());
         $porMedio = array_fill_keys(array_column(MedioPago::cases(), 'value'), '0.00');
 
         foreach (Pago::whereIn('venta_id', $ventas->modelKeys())->get(['medio', 'monto']) as $pago) {
@@ -88,6 +91,8 @@ class CierreDelDia
             'fecha' => $fecha->toDateString(),
             'ventas' => $ventas->count(),
             'vendido' => $ventas->reduce(fn (string $suma, Venta $venta): string => bcadd($suma, $venta->total, 2), '0.00'),
+            'anuladas' => $anuladas->count(),
+            'monto_anulado' => $anuladas->reduce(fn (string $suma, Venta $venta): string => bcadd($suma, $venta->total, 2), '0.00'),
             'descuentos' => $ventas->reduce(fn (string $suma, Venta $venta): string => bcadd($suma, $venta->descuento, 2), '0.00'),
             'por_medio' => $porMedio,
             'turnos' => $turnos->map(fn (TurnoCaja $turno): array => [

@@ -2,6 +2,7 @@
 
 namespace App\Services\Caja;
 
+use App\Enums\Permiso;
 use App\Enums\TipoMovimientoCaja;
 use App\Exceptions\CajaRechazada;
 use App\Models\Auditoria;
@@ -85,12 +86,15 @@ class TurnosCaja
      * Cierra el turno con el conteo de billetes y monedas. El efectivo contado se
      * calcula aquí, no se confía en la suma del navegador.
      *
+     * Un administrador puede cerrar el turno que otro cajero dejó abierto, explicando por qué.
+     *
      * @param  array<string, int|string|null>  $arqueo  Cantidad por denominación
      */
     public function cerrar(TurnoCaja $turno, array $arqueo, User $user, ?string $observacion = null): TurnoCaja
     {
         return DB::transaction(function () use ($turno, $arqueo, $user, $observacion): TurnoCaja {
             $turno = $this->abierto($turno);
+            $this->comprobarQuienCierra($turno, $user, $observacion);
             $conteo = [];
             $contado = '0.00';
 
@@ -132,14 +136,29 @@ class TurnosCaja
     /**
      * Relee el turno con bloqueo: otro equipo pudo cerrarlo.
      */
-    public function abierto(TurnoCaja $turno): TurnoCaja
+    public function abierto(TurnoCaja $turno, string $siCerrado = 'El turno ya se cerró. Abre uno nuevo para seguir cobrando.'): TurnoCaja
     {
         $turno = TurnoCaja::whereKey($turno->id)->lockForUpdate()->firstOrFail();
 
         if (! $turno->estaAbierto()) {
-            throw new CajaRechazada('El turno ya se cerró. Abre uno nuevo para seguir cobrando.');
+            throw new CajaRechazada($siCerrado);
         }
 
         return $turno;
+    }
+
+    private function comprobarQuienCierra(TurnoCaja $turno, User $user, ?string $observacion): void
+    {
+        if ($turno->user_id === $user->id) {
+            return;
+        }
+
+        if (! $user->can(Permiso::GestionarCajas->value)) {
+            throw new CajaRechazada('Ese turno es de otro cajero.');
+        }
+
+        if (mb_strlen(trim((string) $observacion)) < 3) {
+            throw new CajaRechazada('Indica en la observación por qué cierras el turno de otro cajero.');
+        }
     }
 }

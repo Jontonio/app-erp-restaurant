@@ -143,3 +143,72 @@ it('imprime el ticket de 80 mm de la nota de venta solo para quien trabaja en es
     $otroLocal = Local::factory()->create(['empresa_id' => $local->empresa_id]);
     entrarALaCaja(User::factory()->conRol(Rol::Cajero, $otroLocal)->create(), $otroLocal, route('venta.ticket', $venta))->assertForbidden();
 });
+
+it('el cajero anula una venta de su turno con el PIN de un administrador', function () {
+    [$local, $cajero, $pedido] = mesaParaCaja();
+    $turno = app(TurnosCaja::class)->abrir(app(GestionCajas::class)->crear($local, 'Caja 1'), $cajero, '0');
+    $admin = User::factory()->conRol(Rol::Administrador, $local)->create(['pin' => '4321']);
+    $this->actingAs($cajero);
+    $venta = app(CobrarCuenta::class)->handle($pedido, $turno, $cajero, [
+        'clave' => (string) Str::uuid(),
+        'modo' => 'total',
+        'pagos' => [['medio' => 'yape', 'monto' => '30.00']],
+    ]);
+
+    Livewire::test('pages::caja')
+        ->call('empezarAnulacion', $venta->id)
+        ->assertSee('Devuelve al cliente: S/ 30.00 en Yape')
+        ->set('motivoAnulacion', 'Mesa equivocada')
+        ->call('anularVenta')
+        ->assertHasErrors(['autorizaId', 'pin'])
+        ->set('autorizaId', $admin->id)
+        ->set('pin', '0000')
+        ->call('anularVenta')
+        ->assertHasErrors('pin')
+        ->set('pin', '4321')
+        ->call('anularVenta')
+        ->assertHasNoErrors()
+        ->assertSee('Anulada')
+        ->assertDontSee('No hay cuentas por cobrar.');
+
+    expect($venta->refresh()->only(['anulada_por', 'anulacion_autorizada_por']))
+        ->toBe(['anulada_por' => $cajero->id, 'anulacion_autorizada_por' => $admin->id]);
+
+    entrarALaCaja($cajero, $local, route('venta.ticket', $venta))->assertOk()->assertSeeInOrder(['ANULADA', 'Mesa equivocada']);
+});
+
+it('el administrador llega desde el cierre del día y cierra el turno abandonado', function () {
+    $local = Local::factory()->create();
+    app(EmpresaActual::class)->establecer($local->empresa);
+    $cajero = User::factory()->conRol(Rol::Cajero, $local)->create();
+    $turno = app(TurnosCaja::class)->abrir(app(GestionCajas::class)->crear($local, 'Caja 1'), $cajero, '50');
+    $this->actingAs(User::factory()->conRol(Rol::Administrador, $local)->create());
+
+    Livewire::test('pages::cierre')->assertSee('Contar y cerrar');
+
+    Livewire::withQueryParams(['local' => $local->id, 'turno' => $turno->id])->test('pages::caja')
+        ->assertSee("Cerrar el turno de {$cajero->name}")
+        ->set('arqueo.c5000', 1)
+        ->call('cerrarTurno')
+        ->assertHasErrors('arqueo')
+        ->set('observacion', 'Se fue sin cerrar')
+        ->call('cerrarTurno')
+        ->assertHasNoErrors()
+        ->assertSee('La caja cuadra.');
+
+    expect($turno->refresh()->estaAbierto())->toBeFalse();
+
+    // El enlace viejo sigue abriendo la caja.
+    Livewire::withQueryParams(['local' => $local->id, 'turno' => $turno->id])->test('pages::caja')->assertOk()->assertSee('Abrir turno');
+});
+
+it('un cajero no ve ni cierra los turnos de otros', function () {
+    [$local, $cajero] = mesaParaCaja();
+    $turno = app(TurnosCaja::class)->abrir(app(GestionCajas::class)->crear($local, 'Caja 1'), User::factory()->conRol(Rol::Cajero, $local)->create(), '50');
+    $this->actingAs($cajero);
+
+    Livewire::test('pages::caja')
+        ->assertDontSee('Turnos abiertos de otros cajeros')
+        ->call('empezarCierreAjeno', $turno->id)
+        ->assertForbidden();
+});

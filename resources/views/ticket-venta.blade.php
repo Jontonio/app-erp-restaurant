@@ -25,6 +25,10 @@
         <p class="centro">{{ $local->nombre }}{{ $local->direccion ? " · {$local->direccion}" : '' }}</p>
         <div class="linea"></div>
         <p class="centro"><strong>NOTA DE VENTA {{ $venta->codigo() }}</strong></p>
+        @if ($venta->estaAnulada())
+            <p class="centro total">*** ANULADA ***</p>
+            <p class="centro">{{ $venta->anulada_at->format('d/m/Y H:i') }} · {{ $venta->anulacion_motivo }}</p>
+        @endif
         <p>{{ $venta->created_at->format('d/m/Y H:i') }} · {{ $venta->pedido->destino() }}</p>
         <p>Atendió: {{ $venta->user->name }}</p>
         @if ($venta->cliente_nombre || $venta->cliente_documento)

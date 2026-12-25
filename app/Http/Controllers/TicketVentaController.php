@@ -18,7 +18,7 @@ class TicketVentaController extends Controller
     {
         abort_unless($locales->de($request->user())->contains('id', $venta->local_id), 403);
 
-        $venta->load('items', 'pagos', 'user', 'pedido.mesas', 'empresa');
+        $venta->load('items', 'pagos', 'user', 'pedido.mesas', 'pedido.mesa', 'empresa');
 
         return view('ticket-venta', [
             'venta' => $venta,

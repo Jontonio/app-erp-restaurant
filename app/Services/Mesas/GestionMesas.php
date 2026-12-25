@@ -88,6 +88,11 @@ class GestionMesas
             }
 
             $absorbido = $this->pedidoAbierto($otra);
+
+            if (bccomp((string) $absorbido->cobrado, '0', 2) > 0) {
+                throw new OperacionDeMesaRechazada("La mesa {$otra->nombre} ya tiene cobros: termina de cobrarla antes de unirla.");
+            }
+
             Mesa::where('pedido_actual_id', $absorbido->id)->update(['pedido_actual_id' => $pedido->id]);
             $absorbido->update(['estado' => EstadoPedido::Unido, 'unido_a_id' => $pedido->id, 'cerrado_at' => now()]);
             PedidoItem::where('pedido_id', $absorbido->id)->update(['pedido_id' => $pedido->id]);

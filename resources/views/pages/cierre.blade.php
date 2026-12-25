@@ -94,7 +94,7 @@ new #[Title('Cierre del día')] class extends Component
                 <div class="flex flex-col gap-1">
                     <p class="font-medium">Turnos de caja</p>
                     @forelse ($pendientes['turnos'] as $turno)
-                        <p wire:key="turno-{{ $turno->id }}" class="text-red-700">Abierto: {{ $turno->caja->nombre }} · {{ $turno->user->name }}</p>
+                        <p wire:key="turno-{{ $turno->id }}" class="text-red-700">Abierto: {{ $turno->caja->nombre }} · {{ $turno->user->name }} · <a href="{{ route('caja', ['local' => $local->id, 'turno' => $turno->id]) }}" class="text-amber-800 underline">Contar y cerrar</a></p>
                     @empty
                         <p class="text-green-800">Todos cerrados.</p>
                     @endforelse
@@ -142,6 +142,9 @@ new #[Title('Cierre del día')] class extends Component
             @foreach (App\Enums\MedioPago::cases() as $medio)
                 <p class="flex justify-between"><span>{{ $medio->etiqueta() }}</span><span>{{ $soles($resumen['por_medio'][$medio->value]) }}</span></p>
             @endforeach
+            @if ($resumen['anuladas'] ?? 0)
+                <p class="flex justify-between"><span>Notas anuladas ({{ $resumen['anuladas'] }})</span><span>{{ $soles($resumen['monto_anulado']) }}</span></p>
+            @endif
             <p class="flex justify-between"><span>Descuentos</span><span>{{ $soles($resumen['descuentos']) }}</span></p>
 
             <p class="mt-2 font-medium">Turnos cerrados</p>

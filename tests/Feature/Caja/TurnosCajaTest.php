@@ -77,6 +77,23 @@ it('cuadra al céntimo: inicial, más ingresos, menos gastos y retiros, contra e
     expect($turnos->abrir($caja, $cajero, '0')->estaAbierto())->toBeTrue();
 });
 
+it('un administrador cierra el turno que otro dejó abierto, explicando por qué; otro cajero no puede', function () {
+    [$local, $caja, $cajero] = cajaConCajero();
+    $turnos = app(TurnosCaja::class);
+    $turno = $turnos->abrir($caja, $cajero, '50.00');
+    $admin = User::factory()->conRol(Rol::Administrador, $local)->create();
+
+    expect(fn () => $turnos->cerrar($turno, ['50.00' => 1], User::factory()->conRol(Rol::Cajero, $local)->create(), 'Se fue'))
+        ->toThrow(CajaRechazada::class, 'otro cajero');
+    expect(fn () => $turnos->cerrar($turno, ['50.00' => 1], $admin))
+        ->toThrow(CajaRechazada::class, 'por qué cierras');
+
+    $turno = $turnos->cerrar($turno, ['50.00' => 1], $admin, 'Se fue sin cerrar');
+
+    expect($turno->only(['user_id', 'cerrado_por', 'diferencia']))
+        ->toBe(['user_id' => $cajero->id, 'cerrado_por' => $admin->id, 'diferencia' => '0.00']);
+});
+
 it('no deja modificar ni borrar un movimiento de caja', function () {
     [, $caja, $cajero] = cajaConCajero();
     $turno = app(TurnosCaja::class)->abrir($caja, $cajero, '50');

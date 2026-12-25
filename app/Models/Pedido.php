@@ -70,12 +70,13 @@ class Pedido extends Model
     }
 
     /**
-     * Dónde se entrega: las mesas, o el nombre del cliente.
+     * Dónde se entrega: las mesas, o el nombre del cliente. Una cuenta cobrada ya no
+     * ocupa mesas: se nombra la última que tuvo.
      */
     public function destino(): string
     {
         return $this->canal === CanalVenta::Salon
-            ? 'Mesa '.$this->mesas->pluck('nombre')->join(' + ')
+            ? 'Mesa '.($this->mesas->isEmpty() ? $this->mesa?->nombre : $this->mesas->pluck('nombre')->join(' + '))
             : "{$this->canal->etiqueta()} · {$this->cliente_nombre}";
     }
 
@@ -111,6 +112,14 @@ class Pedido extends Model
     public function mozo(): BelongsTo
     {
         return $this->belongsTo(User::class, 'mozo_id');
+    }
+
+    /**
+     * @return BelongsTo<Mesa, $this>
+     */
+    public function mesa(): BelongsTo
+    {
+        return $this->belongsTo(Mesa::class);
     }
 
     /**

@@ -102,7 +102,7 @@ class AnularItem
             $item->pedido_id !== $pedido->id, ! $pedido->estado->estaEnCurso() => 'La cuenta cambió. Vuelve a abrirla.',
             $item->item_padre_id !== null => 'Un plato de un combo no se anula suelto: anula el combo.',
             $item->estado === EstadoItem::Anulado => 'Ese plato ya estaba anulado.',
-            VentaItem::where('pedido_item_id', $item->id)->exists() => 'Ese plato ya se cobró: no se puede anular.',
+            VentaItem::vigentes()->where('pedido_item_id', $item->id)->exists() => 'Ese plato ya se cobró: no se puede anular.',
             $cantidad < 1 || $cantidad > $item->cantidad => "Puedes anular de 1 a {$item->cantidad}.",
             default => null,
         };
