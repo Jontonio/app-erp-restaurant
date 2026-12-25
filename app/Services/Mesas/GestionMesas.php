@@ -7,7 +7,6 @@ use App\Enums\EstadoItem;
 use App\Enums\EstadoPedido;
 use App\Events\MesasActualizadas;
 use App\Exceptions\OperacionDeMesaRechazada;
-use App\Models\Auditoria;
 use App\Models\Local;
 use App\Models\Mesa;
 use App\Models\Pedido;
@@ -156,41 +155,25 @@ class GestionMesas
     {
         return $this->operar($mesa->local_id, function () use ($mesa): Pedido {
             [$mesa] = $this->bloquear($mesa);
-            $pedido = $this->pedidoEnCurso($mesa);
 
-            if (! $pedido->estaVacio()) {
-                throw new OperacionDeMesaRechazada('La cuenta ya tiene consumo: no se puede liberar la mesa.');
-            }
-
-            return $this->cerrar($pedido, EstadoPedido::Descartado);
+            return $this->descartarVacio($this->pedidoEnCurso($mesa));
         });
     }
 
     /**
-     * Cierre de un administrador mientras no existe la caja. No cuenta como venta.
+     * Cierra un pedido sin mesa que se quedó sin platos: para llevar, delivery o una
+     * cuenta de salón cuya mesa ya se ocupó.
      */
-    public function cerrarProvisional(Mesa $mesa, string $motivo): Pedido
+    public function descartarSinMesa(Pedido $pedido): Pedido
     {
-        return $this->operar($mesa->local_id, function () use ($mesa, $motivo): Pedido {
-            [$mesa] = $this->bloquear($mesa);
-
-            return $this->cerrarConMotivo($this->pedidoEnCurso($mesa), $motivo);
-        });
-    }
-
-    /**
-     * Igual que el anterior, para pedidos sin mesa: para llevar y delivery.
-     */
-    public function cerrarPedidoProvisional(Pedido $pedido, string $motivo): Pedido
-    {
-        return $this->operar($pedido->local_id, function () use ($pedido, $motivo): Pedido {
+        return $this->operar($pedido->local_id, function () use ($pedido): Pedido {
             $pedido = Pedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
 
-            if ($pedido->canal === CanalVenta::Salon || ! $pedido->estado->estaEnCurso()) {
+            if (! $pedido->estado->estaEnCurso() || $pedido->mesas()->exists()) {
                 throw new OperacionDeMesaRechazada("El pedido {$pedido->numero} ya no se puede cerrar desde aquí.");
             }
 
-            return $this->cerrarConMotivo($pedido, $motivo);
+            return $this->descartarVacio($pedido);
         });
     }
 
@@ -267,28 +250,16 @@ class GestionMesas
         return $pedido;
     }
 
-    private function cerrar(Pedido $pedido, EstadoPedido $estado): Pedido
+    private function descartarVacio(Pedido $pedido): Pedido
     {
-        Mesa::where('pedido_actual_id', $pedido->id)->update(['pedido_actual_id' => null]);
-        $pedido->update(['estado' => $estado, 'cerrado_at' => now()]);
+        if (! $pedido->estaVacio()) {
+            throw new OperacionDeMesaRechazada('La cuenta ya tiene consumo: cóbrala o anula sus platos.');
+        }
 
-        return $pedido;
-    }
-
-    private function cerrarConMotivo(Pedido $pedido, string $motivo): Pedido
-    {
-        $antes = ['estado' => $pedido->estado->value, 'total' => $pedido->total];
-        // La cocina ya no prepara lo pendiente de un pedido cerrado: su reserva vuelve al stock.
+        // Puede quedar un plato de cortesía sin preparar: su reserva vuelve al stock.
         $this->kardex->liberar($pedido->local_id, PedidoItem::where('pedido_id', $pedido->id)->where('estado', EstadoItem::Pendiente)->lockForUpdate()->get());
-        $this->cerrar($pedido, EstadoPedido::CierreProvisional);
-
-        Auditoria::registrar(
-            'pedido.cierre_provisional',
-            $pedido,
-            $antes,
-            ['estado' => $pedido->estado->value, 'motivo' => $motivo],
-            $pedido->local_id,
-        );
+        Mesa::where('pedido_actual_id', $pedido->id)->update(['pedido_actual_id' => null]);
+        $pedido->update(['estado' => EstadoPedido::Descartado, 'cerrado_at' => now()]);
 
         return $pedido;
     }

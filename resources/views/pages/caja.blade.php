@@ -497,6 +497,11 @@ new #[Title('Caja')] class extends Component
         $total = bcsub($subtotal, is_numeric($this->descuento) ? bcadd((string) $this->descuento, '0', 2) : '0', 2);
         $conMonto = array_filter($pagos, fn (array $pago): bool => filled($pago['monto'] ?? null));
         $suma = array_reduce($conMonto, fn (string $suma, array $pago): string => is_numeric($pago['monto']) ? bcadd($suma, (string) $pago['monto'], 2) : $suma, '0.00');
+        // Un descuento total no lleva pagos.
+        if ($conMonto === [] && bccomp($total, '0', 2) === 0) {
+            return [];
+        }
+
         $faltan = count($pagos) - count($conMonto);
 
         return array_values(array_map(fn (array $pago): array => [

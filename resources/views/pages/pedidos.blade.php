@@ -1,7 +1,7 @@
 <?php
 
+use App\Enums\CanalVenta;
 use App\Enums\EstadoPedido;
-use App\Enums\Permiso;
 use App\Livewire\Concerns\EligeLocal;
 use App\Models\Pedido;
 use App\Support\EmpresaActual;
@@ -10,7 +10,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * Cuentas abiertas del local en vivo. En la fase 2 el cajero cobrará desde aquí.
+ * Cuentas abiertas del local en vivo, y el inicio de los pedidos para llevar y delivery.
  */
 new #[Title('Pedidos')] class extends Component
 {
@@ -45,7 +45,7 @@ new #[Title('Pedidos')] class extends Component
                 ->with(['mozo', 'mesas', 'repartidor'])
                 ->orderBy('id')
                 ->get(),
-            'puedeAtender' => Gate::allows(Permiso::AtenderMesas->value),
+            'puedeTomar' => Gate::allows('tomar-pedido', CanalVenta::Llevar),
         ];
     }
 };
@@ -57,7 +57,7 @@ new #[Title('Pedidos')] class extends Component
         <x-selector-local :locales="$opcionesLocales" />
     </div>
 
-    @if ($puedeAtender)
+    @if ($puedeTomar)
         <div class="flex flex-wrap gap-3">
             @foreach ([App\Enums\CanalVenta::Llevar, App\Enums\CanalVenta::Delivery] as $canal)
                 <a href="{{ route('pedido.nuevo', ['canal' => $canal->value, 'local' => $local->id]) }}" class="inline-flex min-h-11 items-center rounded-lg bg-amber-700 px-4 font-medium text-white hover:bg-amber-800">Nuevo: {{ $canal->etiqueta() }}</a>

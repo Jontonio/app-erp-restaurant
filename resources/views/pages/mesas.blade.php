@@ -27,8 +27,6 @@ new #[Title('Mesas')] class extends Component
     #[Locked]
     public ?int $porUnirId = null;
 
-    public string $motivo = '';
-
     /**
      * @return array<string, string>
      */
@@ -89,7 +87,7 @@ new #[Title('Mesas')] class extends Component
     public function soltar(): void
     {
         $this->resetErrorBag();
-        $this->reset('mesaId', 'modo', 'porUnirId', 'motivo');
+        $this->reset('mesaId', 'modo', 'porUnirId');
     }
 
     public function abrir(GestionMesas $gestion): void
@@ -117,15 +115,6 @@ new #[Title('Mesas')] class extends Component
     public function descartar(GestionMesas $gestion): void
     {
         $this->operar(fn (Mesa $mesa) => $gestion->descartar($mesa));
-    }
-
-    public function cerrarProvisional(GestionMesas $gestion): void
-    {
-        Gate::authorize(Permiso::CerrarProvisional->value);
-        $datos = $this->validate(['motivo' => ['required', 'string', 'min:5', 'max:200']]);
-
-        $this->operar(fn (Mesa $mesa) => $gestion->cerrarProvisional($mesa, $datos['motivo']));
-        $this->reset('motivo');
     }
 
     /**
@@ -296,12 +285,6 @@ new #[Title('Mesas')] class extends Component
                         @if ($pedido->estaVacio())
                             <x-boton type="button" tipo="secundario" wire:click="descartar">Liberar sin consumo</x-boton>
                         @endif
-                        @can(App\Enums\Permiso::CerrarProvisional->value)
-                            <form wire:submit="cerrarProvisional" class="flex flex-col gap-2 border-t border-stone-200 pt-3">
-                                <x-campo nombre="motivo" etiqueta="Cierre provisional" placeholder="Motivo" ayuda="Libera la mesa hasta que exista la caja. No cuenta como venta." />
-                                <x-boton tipo="secundario" wire:loading.attr="disabled">Cerrar cuenta</x-boton>
-                            </form>
-                        @endcan
                     @endif
                 @endif
             </aside>

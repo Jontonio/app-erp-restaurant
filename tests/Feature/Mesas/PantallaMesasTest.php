@@ -103,25 +103,18 @@ it('deja al cajero ver las mesas pero no atenderlas', function () {
     $this->assertDatabaseEmpty('pedidos');
 });
 
-it('responde 403 al mozo que intenta un cierre provisional', function () {
-    $local = Local::factory()->create();
-    $mesa = Mesa::factory()->enLocal($local)->create();
-    $mozo = User::factory()->conRol(Rol::Mozo, $local)->create();
-
-    pantalla('pages::mesas', $mozo)->call('tocar', $mesa->id)->call('abrir')->set('motivo', 'Porque sí')->call('cerrarProvisional')->assertForbidden();
-
-    expect($mesa->refresh()->pedido_actual_id)->not->toBeNull();
-});
-
-it('exige un motivo para el cierre provisional', function () {
+it('ni un administrador libera una mesa con consumo: hay que cobrarla o anular sus platos', function () {
     $local = Local::factory()->create();
     $mesa = Mesa::factory()->enLocal($local)->create();
     $admin = User::factory()->conRol(Rol::Administrador, $local)->create();
+    $pantalla = pantalla('pages::mesas', $admin)->call('tocar', $mesa->id)->call('abrir');
+    Pedido::sole()->forceFill(['total' => '10.00'])->save();
 
-    pantalla('pages::mesas', $admin)->call('tocar', $mesa->id)->call('abrir')
-        ->call('cerrarProvisional')->assertHasErrors(['motivo' => 'required'])
-        ->set('motivo', 'Todavía no hay caja')->call('cerrarProvisional')->assertHasNoErrors();
+    $pantalla->call('$refresh')->assertDontSee('Liberar sin consumo')->call('descartar')->assertHasErrors('mesa');
+    expect($mesa->refresh()->pedido_actual_id)->not->toBeNull();
 
+    Pedido::sole()->forceFill(['total' => '0.00'])->save();
+    $pantalla->call('$refresh')->assertSee('Liberar sin consumo')->call('descartar')->assertHasNoErrors();
     expect($mesa->refresh()->pedido_actual_id)->toBeNull();
 });
 

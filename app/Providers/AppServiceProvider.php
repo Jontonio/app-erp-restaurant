@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Enums\CanalVenta;
 use App\Enums\Permiso;
 use App\Http\Middleware\DispositivoVinculado;
 use App\Http\Middleware\EstablecerEmpresa;
@@ -40,6 +41,10 @@ class AppServiceProvider extends ServiceProvider
         // los cambia si los tiene todos a cargo. Precios y disponibilidad son por local.
         Gate::define('editar-carta-comun', fn (User $user): bool => $user->can(Permiso::GestionarCarta->value)
             && $user->accedeATodosLosLocales());
+
+        // Quien atiende mesas toma cualquier pedido; el cajero, solo los que no llevan mesa.
+        Gate::define('tomar-pedido', fn (User $user, CanalVenta $canal): bool => $user->can(Permiso::AtenderMesas->value)
+            || ($canal !== CanalVenta::Salon && $user->can(Permiso::TomarSinMesa->value)));
 
         Livewire::addPersistentMiddleware([EstablecerEmpresa::class, DispositivoVinculado::class]);
     }

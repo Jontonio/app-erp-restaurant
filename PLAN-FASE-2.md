@@ -32,19 +32,19 @@
 8. ¿Qué ticketera tienes (modelo; USB o red) y la PC de caja usa Windows? *Lo necesito antes del módulo 12; no frena los anteriores.*
 
 ## Estado al 24/12/2026
-Hechos y con pruebas (330 en verde): módulos 8, 9, 10, 11 y 13. El día simulado completo cuadra en caja y stock. Las dudas 2 a 7 se resolvieron con lo recomendado.
+Hechos y con pruebas (332 en verde): módulos 8, 9, 10, 11 y 13. El día simulado completo cuadra en caja y stock, también en el navegador. Las dudas 1 a 7 se resolvieron con lo recomendado.
 
 ## Pendientes
-1. **Prueba en el navegador de cada módulo.** No se hizo: el servidor local se saturó. Seguir la guía manual de abajo.
-2. **Módulo 12, cola de impresión.** Solo existe el ticket de 80 mm de la nota de venta, que se imprime desde el navegador (`/caja/ventas/{venta}/ticket`). Faltan las tablas `impresoras` y `trabajos_impresion`, el programa de la PC del local, la comanda de respaldo y la precuenta. Necesita la respuesta a la duda 8.
-3. **Cierre provisional.** Sigue activo. El plan dice que el cobro lo reemplaza, pero quitarlo obliga a cambiar pruebas de la fase 1. Falta tu decisión.
-4. **Duda 1: cajero con pedidos para llevar y delivery.** No está habilitado. Falta tu decisión.
-5. **Otras bases.** `erp_central` quedó actualizada el 24/12/2026 (sin los datos de `CajaDemoSeeder`). Al actualizar otra base, correr también `RolSeeder` para los permisos nuevos de caja y stock.
+1. **Módulo 12, cola de impresión.** Solo existe el ticket de 80 mm de la nota de venta, que se imprime desde el navegador (`/caja/ventas/{venta}/ticket`). Faltan las tablas `impresoras` y `trabajos_impresion`, el programa de la PC del local, la comanda de respaldo y la precuenta. Necesita la respuesta a la duda 8.
+2. **Otras bases.** `erp_central` quedó al día el 24/12/2026, con los permisos nuevos del cajero. Al actualizar otra base, correr también `RolSeeder`.
 
 ## Resuelto después
 - **Anular una nota de venta.** Desde "Ventas del turno", con motivo y PIN de un administrador, solo mientras el turno siga abierto. El dinero sale del turno, el número no se reutiliza y la cuenta vuelve a quedar por cobrar. No mueve stock.
 - **Turno abandonado.** Un administrador lo cuenta y lo cierra desde Caja o desde Cierre del día; la observación es obligatoria.
 - **Unir mesas con cobros parciales.** Se rechaza si la mesa que se absorbe ya tiene cobros: antes se perdía lo cobrado.
+- **Cierre provisional.** Se quitó. Una cuenta termina cobrada, o vacía después de anular sus platos con motivo. Si el cliente se va sin pagar, se anulan los platos o se cobra con un descuento total autorizado. Las cuentas antiguas conservan su estado.
+- **Cajero con pedidos sin mesa.** Toma pedidos para llevar y delivery, asigna repartidor y anula platos con el PIN de un administrador. No atiende mesas.
+- **Prueba en el navegador.** Se siguió la guía manual en Chrome con una base desechable, sin errores.
 
 ## Guía manual
 1. `php artisan serve` y entrar con `dueno@demo.test` / `password`. En **Stock**, el pollo debe mostrar 10 pollos (lo crea `CajaDemoSeeder`).
@@ -55,3 +55,4 @@ Hechos y con pruebas (330 en verde): módulos 8, 9, 10, 11 y 13. El día simulad
 6. Cobrar una mesa y anular esa venta con el PIN 9999: la mesa vuelve a estar por cobrar y el ticket dice ANULADA.
 7. Con el turno de un cajero abierto, entrar como dueño a **Cierre del día** y usar "Contar y cerrar".
 8. En **Cierre del día**, decidir el sobrante del pollo y cerrar.
+9. Como cajero, crear un pedido **Para llevar**, anular sus platos con el PIN 9999 y usar "Cerrar pedido sin consumo".

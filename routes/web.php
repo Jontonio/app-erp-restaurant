@@ -29,7 +29,6 @@ Route::middleware(['auth', 'empresa'])->group(function () {
         Route::livewire('/', 'pages::pedidos')->name('pedidos');
         Route::livewire('/nuevo/{canal}', 'pages::pedido')
             ->whereIn('canal', ['llevar', 'delivery'])
-            ->middleware('can:'.Permiso::AtenderMesas->value)
             ->name('pedido.nuevo');
         Route::livewire('/{pedido}', 'pages::pedido')->whereNumber('pedido')->name('pedido');
         Route::post('/envios', EnviarPedidoController::class)->name('envios');

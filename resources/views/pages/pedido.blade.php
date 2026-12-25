@@ -69,7 +69,7 @@ new #[Title('Pedido')] class extends Component
             $this->localId = $pedido->local_id;
             $this->canal = $pedido->canal->value;
         } else {
-            Gate::authorize(Permiso::AtenderMesas->value);
+            Gate::authorize('tomar-pedido', CanalVenta::from((string) $canal));
             $this->localId = request()->integer('local') ?: app(LocalesDeTrabajo::class)->de(auth()->user())->first()?->id;
             $this->canal = (string) $canal;
         }
@@ -110,7 +110,7 @@ new #[Title('Pedido')] class extends Component
     #[Renderless]
     public function buscarCliente(string $telefono): ?array
     {
-        Gate::authorize(Permiso::AtenderMesas->value);
+        Gate::authorize('tomar-pedido', CanalVenta::from($this->canal));
 
         return Cliente::firstWhere('telefono', $telefono)?->only(['nombre', 'direccion', 'referencia']);
     }
@@ -155,7 +155,7 @@ new #[Title('Pedido')] class extends Component
 
     public function reabrir(GestionMesas $gestion): void
     {
-        Gate::authorize(Permiso::AtenderMesas->value);
+        Gate::authorize('tomar-pedido', CanalVenta::from($this->canal));
         $mesa = $this->pedido()->mesas->first();
 
         try {
@@ -169,23 +169,25 @@ new #[Title('Pedido')] class extends Component
 
     public function asignarRepartidor(string $usuarioId): void
     {
-        Gate::authorize(Permiso::AtenderMesas->value);
+        Gate::authorize('tomar-pedido', CanalVenta::from($this->canal));
         $pedido = $this->pedido();
         abort_unless($pedido->canal === CanalVenta::Delivery && $pedido->estado->estaEnCurso(), 422);
 
         $pedido->update(['repartidor_id' => $usuarioId === '' ? null : $this->repartidores()->findOrFail((int) $usuarioId)->id]);
     }
 
-    public function cerrarProvisional(GestionMesas $gestion): void
+    /**
+     * Cierra un pedido sin mesa al que se le anularon todos los platos.
+     */
+    public function descartar(GestionMesas $gestion): void
     {
-        Gate::authorize(Permiso::CerrarProvisional->value);
-        $datos = $this->validate(['motivo' => ['required', 'string', 'min:5', 'max:200']]);
+        Gate::authorize('tomar-pedido', CanalVenta::from($this->canal));
 
         try {
-            $gestion->cerrarPedidoProvisional($this->pedido(), $datos['motivo']);
+            $gestion->descartarSinMesa($this->pedido());
             $this->redirectRoute('pedidos', ['local' => $this->localId]);
         } catch (OperacionDeMesaRechazada $e) {
-            $this->addError('motivo', $e->getMessage());
+            $this->addError('pedido', $e->getMessage());
         }
     }
 
@@ -198,8 +200,8 @@ new #[Title('Pedido')] class extends Component
         $pedido = $this->pedidoId === null
             ? null
             : $this->pedido()->load(['mozo', 'mesas', 'items.opciones', 'items.hijos.opciones']);
-        $puedeAtender = Gate::allows(Permiso::AtenderMesas->value);
         $canal = CanalVenta::from($this->canal);
+        $puedeAtender = Gate::allows('tomar-pedido', $canal);
 
         return [
             'local' => $local,
@@ -237,7 +239,7 @@ new #[Title('Pedido')] class extends Component
 
     private function item(int $id): PedidoItem
     {
-        Gate::authorize(Permiso::AtenderMesas->value);
+        Gate::authorize('tomar-pedido', CanalVenta::from($this->canal));
 
         return $this->pedido()->items()->findOrFail($id);
     }
@@ -391,7 +393,7 @@ new #[Title('Pedido')] class extends Component
 
             @if ($pedido->estado === App\Enums\EstadoPedido::PorCobrar)
                 <p class="rounded-lg bg-blue-100 px-3 py-2 text-blue-900">Se pidió la cuenta.</p>
-                @if ($puedeAtender)
+                @if ($puedeAtender && $pedido->mesas->isNotEmpty())
                     <x-boton type="button" tipo="secundario" wire:click="reabrir" wire:loading.attr="disabled">Seguir pidiendo</x-boton>
                 @endif
             @elseif (! $pedido->estado->estaEnCurso())
@@ -487,13 +489,8 @@ new #[Title('Pedido')] class extends Component
 
             <p class="flex justify-between border-t border-stone-200 pt-3 text-xl font-semibold"><span>Total de la cuenta</span> <span>S/ {{ $pedido->total }}</span></p>
 
-            @if ($pedido->canal !== App\Enums\CanalVenta::Salon && $pedido->estado->estaEnCurso() && $anularId === null)
-                @can(App\Enums\Permiso::CerrarProvisional->value)
-                    <form wire:submit="cerrarProvisional" class="flex flex-col gap-2 border-t border-stone-200 pt-3">
-                        <x-campo nombre="motivo" etiqueta="Cierre provisional" placeholder="Motivo" ayuda="Cierra el pedido hasta que exista la caja. No cuenta como venta." />
-                        <x-boton tipo="secundario" wire:loading.attr="disabled">Cerrar cuenta</x-boton>
-                    </form>
-                @endcan
+            @if ($puedeAtender && $pedido->mesas->isEmpty() && $pedido->estado->estaEnCurso() && $pedido->estaVacio())
+                <x-boton type="button" tipo="secundario" wire:click="descartar" wire:loading.attr="disabled">Cerrar pedido sin consumo</x-boton>
             @endif
         </section>
     @endif

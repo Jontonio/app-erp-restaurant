@@ -214,11 +214,14 @@ it('los productos sin control venden sin tocar el stock', function () {
     expect(Existencia::where('producto_id', $cremas->id)->exists())->toBeFalse();
 });
 
-it('el cierre provisional libera lo que la cocina ya no preparará', function () {
+it('liberar una mesa con solo una cortesía sin preparar devuelve su reserva', function () {
     [, $mozo, $pedido, $pollo] = localConStock();
     pedirConStock($mozo, $pedido, $pollo, '1/2', 1);
 
-    app(GestionMesas::class)->cerrarProvisional($pedido->mesas()->first(), 'Prueba de cierre');
+    PedidoItem::where('pedido_id', $pedido->id)->update(['precio' => '0.00', 'importe' => '0.00']);
+    $pedido->refresh()->recalcularTotal();
+
+    app(GestionMesas::class)->descartar($pedido->mesas()->first());
 
     expect(stockDe($pollo))->toBe(['saldo' => 16, 'reservado' => 0]);
 });

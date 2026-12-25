@@ -126,6 +126,26 @@ it('pide el PIN de un administrador cuando el descuento supera el límite', func
     expect(Venta::sole()->descuento_autorizado_por)->toBe($admin->id);
 });
 
+it('cierra una cuenta que no se pagará completa con un descuento total autorizado', function () {
+    [$local, $cajero, $pedido] = mesaParaCaja();
+    $admin = User::factory()->conRol(Rol::Administrador, $local)->create(['pin' => '4321']);
+    $turno = app(TurnosCaja::class)->abrir(app(GestionCajas::class)->crear($local, 'Caja 1'), $cajero, '0');
+    app(CobrarCuenta::class)->handle($pedido, $turno, $cajero, ['clave' => (string) Str::uuid(), 'modo' => 'monto', 'monto' => '12.00', 'pagos' => [['medio' => 'efectivo', 'monto' => '12.00']]]);
+    $this->actingAs($cajero);
+
+    Livewire::test('pages::caja')
+        ->call('elegir', $pedido->id)
+        ->set('descuento', '18')
+        ->set('descuentoMotivo', 'Se fue sin pagar')
+        ->set('autorizaId', $admin->id)
+        ->set('pin', '4321')
+        ->call('cobrar')
+        ->assertHasNoErrors();
+
+    expect($pedido->refresh()->estado)->toBe(EstadoPedido::Cobrado)
+        ->and(Venta::orderBy('id')->pluck('total')->all())->toBe(['12.00', '0.00']);
+});
+
 it('imprime el ticket de 80 mm de la nota de venta solo para quien trabaja en ese local', function () {
     [$local, $cajero, $pedido] = mesaParaCaja();
     $caja = app(GestionCajas::class)->crear($local, 'Caja 1');

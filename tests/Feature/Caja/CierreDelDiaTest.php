@@ -85,7 +85,7 @@ it('un día completo cuadra en caja al céntimo y el stock coincide con el conte
     prepararTodo($mesa1);
     prepararTodo($mesa2);
     app(AnularItem::class)->handle(PedidoItem::where('pedido_id', $mesa3->id)->sole(), 1, 'Se fueron', $mozo, $admin);
-    app(GestionMesas::class)->cerrarProvisional($mesa3->mesas()->first(), 'Mesa vacía');
+    app(GestionMesas::class)->descartar($mesa3->mesas()->first());
 
     $cobrar = app(CobrarCuenta::class);
     $cobrar->handle($mesa1, $turno, $cajero, ['clave' => (string) Str::uuid(), 'modo' => 'total', 'pagos' => [['medio' => 'efectivo', 'monto' => '42.00', 'recibido' => '50.00']]]);

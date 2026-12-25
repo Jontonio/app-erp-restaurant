@@ -67,7 +67,7 @@ enum Rol: string
                 Permiso::GestionarSalones,
                 Permiso::VerMesas,
                 Permiso::AtenderMesas,
-                Permiso::CerrarProvisional,
+                Permiso::TomarSinMesa,
                 Permiso::AnularPlatos,
                 Permiso::VerCocina,
                 Permiso::MarcarAgotados,
@@ -77,7 +77,7 @@ enum Rol: string
             ],
             // La carta y las mesas muestran importes: cocina y almacén no las ven.
             self::Mozo => [Permiso::VerCarta, Permiso::VerMesas, Permiso::AtenderMesas],
-            self::Cajero => [Permiso::VerCarta, Permiso::VerMesas, Permiso::OperarCaja],
+            self::Cajero => [Permiso::VerCarta, Permiso::VerMesas, Permiso::TomarSinMesa, Permiso::OperarCaja],
             self::Cocina => [Permiso::VerCocina, Permiso::MarcarAgotados],
             self::Almacenero => [Permiso::GestionarStock],
         };

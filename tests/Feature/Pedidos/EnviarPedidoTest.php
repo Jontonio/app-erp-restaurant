@@ -125,7 +125,7 @@ it('no encuentra la cuenta de otra empresa ni la de otro local', function () {
     $this->assertDatabaseEmpty('pedido_items');
 });
 
-it('responde 403 a quien no toma pedidos', function () {
+it('el cajero envía pedidos sin mesa, pero no a la cuenta de una mesa', function () {
     [, $local, $pedido] = cuentaDeMesa();
     $producto = Producto::factory()->enVenta($local)->create();
     $cajero = User::factory()->conRol(Rol::Cajero, $local)->create();
@@ -133,6 +133,14 @@ it('responde 403 a quien no toma pedidos', function () {
     // Sin el middleware de equipo, para comprobar solo el permiso.
     $this->withoutMiddleware(EstablecerEmpresa::class);
     enviarComanda($cajero, ['pedido_id' => $pedido->id, 'items' => [linea($producto)]])->assertForbidden();
+    $nuevo = paraLlevar($local, $producto);
+    $id = enviarComanda($cajero, $nuevo)->assertOk()->json('pedido_id');
+    enviarComanda($cajero, ['pedido_id' => $id, 'items' => [linea($producto)]])->assertOk();
+
+    expect(Pedido::findOrFail($id)->items()->count())->toBe(2)
+        ->and($pedido->refresh()->items()->count())->toBe(0);
+
+    enviarComanda(User::factory()->conRol(Rol::Cocina, $local)->create(), $nuevo)->assertForbidden();
 });
 
 it('responde 401 si la sesión terminó, para que la tableta conserve el pedido', function () {

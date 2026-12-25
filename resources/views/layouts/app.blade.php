@@ -38,7 +38,7 @@
         <x-aviso-cola />
 
         {{-- Solo en páginas de una empresa: el panel de plataforma no tiene empresa activa. --}}
-        @if (app(App\Support\EmpresaActual::class)->id() !== null && auth('web')->user()?->can(App\Enums\Permiso::AtenderMesas->value))
+        @if (app(App\Support\EmpresaActual::class)->id() !== null && auth('web')->user()?->can('tomar-pedido', App\Enums\CanalVenta::Llevar))
             <livewire:platos-listos />
         @endif
 

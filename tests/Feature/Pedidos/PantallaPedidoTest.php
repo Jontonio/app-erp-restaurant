@@ -134,7 +134,7 @@ it('anula un combo con todas sus partes y conserva la proporción', function () 
         ->and($anulado->hijos()->sole()->only(['cantidad', 'estado']))->toBe(['cantidad' => 2, 'estado' => EstadoItem::Anulado]);
 });
 
-it('muestra la cuenta al cajero sin dejarlo tomar ni anular', function () {
+it('muestra la cuenta de una mesa al cajero sin dejarlo tomar ni anular', function () {
     [, $local, $pedido, $item] = cuentaConPlatos();
     $cajero = User::factory()->conRol(Rol::Cajero, $local)->create();
 
@@ -143,6 +143,15 @@ it('muestra la cuenta al cajero sin dejarlo tomar ni anular', function () {
         ->assertDontSee('Por enviar')
         ->call('pedirAnulacion', $item->id)
         ->assertForbidden();
+});
+
+it('abre pedidos nuevos sin mesa al cajero, no a la cocina', function () {
+    [, $local] = cuentaConPlatos();
+
+    Livewire::actingAs(User::factory()->conRol(Rol::Cajero, $local)->create())->test('pages::pedidos')->assertSee('Nuevo: Para llevar');
+    Livewire::test('pages::pedido', ['canal' => 'llevar'])->assertOk()->assertSee('Por enviar');
+    Livewire::test('pages::pedido', ['canal' => 'delivery'])->assertOk();
+    Livewire::actingAs(User::factory()->conRol(Rol::Cocina, $local)->create())->test('pages::pedido', ['canal' => 'llevar'])->assertForbidden();
 });
 
 it('responde 404 al abrir la cuenta de otro local', function () {
@@ -199,15 +208,35 @@ describe('delivery', function () {
         expect($pedido->refresh()->repartidor_id)->toBe($repartidor->id);
     });
 
-    it('se cierra provisionalmente con motivo y auditoría', function () {
+    it('se cierra solo después de anular todos sus platos', function () {
         [$admin, , $pedido] = pedidoDelivery();
 
-        Livewire::actingAs($admin)->test('pages::pedido', ['pedido' => $pedido])
-            ->call('cerrarProvisional')->assertHasErrors(['motivo' => 'required'])
-            ->set('motivo', 'Todavía no hay caja')->call('cerrarProvisional')->assertRedirect();
+        $pantalla = Livewire::actingAs($admin)->test('pages::pedido', ['pedido' => $pedido])
+            ->assertDontSee('Cerrar pedido sin consumo')
+            ->call('descartar')->assertHasErrors('pedido')
+            ->call('pedirAnulacion', $pedido->items()->sole()->id)->set('motivo', 'No contesta')->call('anular')
+            ->assertHasNoErrors()
+            ->assertSee('Cerrar pedido sin consumo');
+        expect($pedido->refresh()->estado)->toBe(EstadoPedido::Abierto);
 
-        expect($pedido->refresh()->estado)->toBe(EstadoPedido::CierreProvisional)
-            ->and(Auditoria::sole()->accion)->toBe('pedido.cierre_provisional');
+        $pantalla->call('descartar')->assertRedirect();
+        expect($pedido->refresh()->estado)->toBe(EstadoPedido::Descartado);
+    });
+
+    it('el cajero lo atiende y anula sus platos con el PIN de un administrador', function () {
+        [, $local, $pedido] = pedidoDelivery();
+        $admin = User::factory()->conRol(Rol::Administrador, $local)->create(['pin' => '4321']);
+        $cajero = User::factory()->conRol(Rol::Cajero, $local)->create();
+
+        Livewire::actingAs($cajero)->test('pages::pedido', ['pedido' => $pedido])
+            ->assertSee('Por enviar')
+            ->call('asignarRepartidor', (string) $cajero->id)->assertHasNoErrors()
+            ->call('pedirAnulacion', $pedido->items()->sole()->id)->set('motivo', 'No contesta')
+            ->call('anular')->assertHasErrors(['autorizaId', 'pin'])
+            ->set('autorizaId', $admin->id)->set('pin', '4321')
+            ->call('anular')->assertHasNoErrors();
+
+        expect($pedido->refresh()->only(['total', 'repartidor_id']))->toBe(['total' => '0.00', 'repartidor_id' => $cajero->id]);
     });
 });
 

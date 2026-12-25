@@ -3,7 +3,6 @@
 use App\Enums\EstadoPedido;
 use App\Events\MesasActualizadas;
 use App\Exceptions\OperacionDeMesaRechazada;
-use App\Models\Auditoria;
 use App\Models\Local;
 use App\Models\Mesa;
 use App\Models\Pedido;
@@ -141,19 +140,21 @@ it('no libera una cuenta con consumo', function () {
     expect($mesa->refresh()->pedido_actual_id)->toBe($pedido->id);
 });
 
-it('audita el cierre provisional con su motivo', function () {
+it('cierra una cuenta sin mesa y sin consumo, pero no una con mesa o con consumo', function () {
     [$gestion, $mozo, [$mesa]] = mesasLibres(1);
     $pedido = $gestion->abrir($mesa, $mozo);
 
-    $gestion->cerrarProvisional($mesa, 'Todavía no hay caja');
+    expect(fn () => $gestion->descartarSinMesa($pedido))->toThrow(OperacionDeMesaRechazada::class, 'ya no se puede cerrar desde aquí');
 
-    expect($mesa->refresh()->pedido_actual_id)->toBeNull()
-        ->and($pedido->refresh()->estado)->toBe(EstadoPedido::CierreProvisional);
-    expect(Auditoria::sole()->only(['accion', 'sujeto_id', 'despues']))->toBe([
-        'accion' => 'pedido.cierre_provisional',
-        'sujeto_id' => $pedido->id,
-        'despues' => ['estado' => 'cierre_provisional', 'motivo' => 'Todavía no hay caja'],
-    ]);
+    Mesa::whereKey($mesa->id)->update(['pedido_actual_id' => null]);
+    $pedido->forceFill(['total' => '0.01'])->save();
+    expect(fn () => $gestion->descartarSinMesa($pedido))->toThrow(OperacionDeMesaRechazada::class, 'ya tiene consumo');
+
+    $pedido->forceFill(['total' => '0.00'])->save();
+    $gestion->descartarSinMesa($pedido);
+
+    expect($pedido->refresh()->estado)->toBe(EstadoPedido::Descartado)
+        ->and($pedido->cerrado_at)->not->toBeNull();
 });
 
 it('rechaza operar una mesa que otro equipo ya liberó', function (string $operacion) {

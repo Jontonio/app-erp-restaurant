@@ -3,15 +3,21 @@
 namespace App\Http\Requests;
 
 use App\Enums\CanalVenta;
-use App\Enums\Permiso;
+use App\Models\Pedido;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class EnviarPedidoRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can(Permiso::AtenderMesas->value);
+        // Un pedido que no existe o un canal inválido se rechazan después, con su propio error.
+        $canal = $this->filled('pedido_id')
+            ? Pedido::find($this->integer('pedido_id'))?->canal
+            : $this->enum('canal', CanalVenta::class);
+
+        return Gate::allows('tomar-pedido', $canal ?? CanalVenta::Llevar);
     }
 
     /**

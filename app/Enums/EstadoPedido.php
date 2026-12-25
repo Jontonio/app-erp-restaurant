@@ -10,7 +10,7 @@ enum EstadoPedido: string
     case Descartado = 'descartado';
     /** Su cuenta pasó a otro pedido al juntar mesas. */
     case Unido = 'unido';
-    /** Lo cerró un administrador mientras no existe la caja (fase 2). No es una venta. */
+    /** Solo en cuentas antiguas, cerradas antes de que existiera la caja. No es una venta. */
     case CierreProvisional = 'cierre_provisional';
     /** Pagado por completo con una o más notas de venta. */
     case Cobrado = 'cobrado';

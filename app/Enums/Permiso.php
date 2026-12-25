@@ -11,7 +11,8 @@ enum Permiso: string
     case GestionarSalones = 'salones.gestionar';
     case VerMesas = 'mesas.ver';
     case AtenderMesas = 'mesas.atender';
-    case CerrarProvisional = 'pedidos.cerrar-provisional';
+    /** Tomar pedidos para llevar y delivery, sin atender mesas. */
+    case TomarSinMesa = 'pedidos.tomar-sin-mesa';
     case AnularPlatos = 'pedidos.anular-platos';
     case VerCocina = 'cocina.ver';
     case MarcarAgotados = 'carta.agotados';
