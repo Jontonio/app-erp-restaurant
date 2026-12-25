@@ -8,11 +8,14 @@ use App\Http\Middleware\DispositivoVinculado;
 use App\Http\Middleware\EstablecerEmpresa;
 use App\Models\Scopes\EmpresaScope;
 use App\Models\User;
+use App\Services\Facturacion\CanalSunat;
 use App\Services\Facturacion\FacturadorElectronico;
 use App\Services\Facturacion\FacturadorGreenter;
+use App\Services\Facturacion\SunatSoap;
 use App\Support\EmpresaActual;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\DevCommands;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -27,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(EmpresaActual::class);
         $this->app->bind(FacturadorElectronico::class, FacturadorGreenter::class);
+        $this->app->bind(CanalSunat::class, SunatSoap::class);
     }
 
     /**
@@ -48,6 +52,9 @@ class AppServiceProvider extends ServiceProvider
         // Quien atiende mesas toma cualquier pedido; el cajero, solo los que no llevan mesa.
         Gate::define('tomar-pedido', fn (User $user, CanalVenta $canal): bool => $user->can(Permiso::AtenderMesas->value)
             || ($canal !== CanalVenta::Salon && $user->can(Permiso::TomarSinMesa->value)));
+
+        // composer run dev también levanta el programador, que reintenta los envíos a SUNAT.
+        DevCommands::artisan('schedule:work', 'programador');
 
         Livewire::addPersistentMiddleware([EstablecerEmpresa::class, DispositivoVinculado::class]);
     }

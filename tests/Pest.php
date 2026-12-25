@@ -6,15 +6,18 @@ use App\Enums\TipoControlStock;
 use App\Models\Local;
 use App\Models\Producto;
 use App\Models\RegimenEmpresa;
+use App\Services\Facturacion\CanalSunat;
 use App\Services\Facturacion\ConfigurarFacturacion;
 use App\Services\Facturacion\LeerCertificado;
 use App\Services\Stock\ConfigurarControl;
 use App\Support\EmpresaActual;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\CanalSunatFalso;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
+    ->beforeEach(fn () => app()->instance(CanalSunat::class, new CanalSunatFalso))
     ->in('Feature');
 
 /**

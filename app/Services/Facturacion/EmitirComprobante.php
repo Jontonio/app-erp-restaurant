@@ -5,10 +5,12 @@ namespace App\Services\Facturacion;
 use App\Enums\DocumentoIdentidad;
 use App\Enums\TipoDocumento;
 use App\Exceptions\FacturacionRechazada;
+use App\Jobs\EnviarComprobante;
 use App\Models\Auditoria;
 use App\Models\Comprobante;
 use App\Models\ComprobanteItem;
 use App\Models\DatosFiscales;
+use App\Models\EnvioSunat;
 use App\Models\Serie;
 use App\Models\User;
 use App\Models\Venta;
@@ -16,7 +18,7 @@ use App\Models\VentaItem;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Emite la boleta o factura de una venta: la numera, la firma y la guarda. No la envía.
+ * Emite la boleta o factura de una venta: la numera, la firma, la guarda y encola su envío.
  * Repetirlo devuelve el mismo comprobante, sin gastar otro número.
  *
  * Bloquea la venta y después la serie.
@@ -113,6 +115,7 @@ class EmitirComprobante
         $comprobante->fill($this->facturador->firmar($comprobante, $items, $datos))->save();
         $comprobante->items()->saveMany($items);
         $serie->increment('ultimo_numero');
+        EnviarComprobante::dispatch(EnvioSunat::para($comprobante)->id)->afterCommit();
 
         Auditoria::registrar('comprobante.emitido', $comprobante, null, [
             'codigo' => $comprobante->codigo(),

@@ -7,6 +7,7 @@ use App\Exceptions\FacturacionRechazada;
 use App\Models\Comprobante;
 use App\Models\ComprobanteItem;
 use App\Models\DatosFiscales;
+use App\Models\ResumenSunat;
 use DOMDocument;
 use Greenter\Model\Client\Client;
 use Greenter\Model\Company\Address;
@@ -16,7 +17,11 @@ use Greenter\Model\Sale\FormaPagos\FormaPagoContado;
 use Greenter\Model\Sale\Invoice;
 use Greenter\Model\Sale\Legend;
 use Greenter\Model\Sale\SaleDetail;
+use Greenter\Model\Summary\Summary;
+use Greenter\Model\Summary\SummaryDetail;
 use Greenter\See;
+use Greenter\Xml\Builder\SummaryBuilder;
+use Greenter\XMLSecLibs\Sunat\SignedXml;
 
 /**
  * XML UBL 2.1 firmado con el certificado de la empresa, para enviarlo directo a SUNAT.
@@ -35,11 +40,17 @@ class FacturadorGreenter implements FacturadorElectronico
     /** Catálogo 52: importe en letras. */
     private const IMPORTE_EN_LETRAS = '1000';
 
+    /** Catálogo 19: la boleta se informa por primera vez. */
+    private const ADICIONAR = '1';
+
+    private const CAC = 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2';
+
+    private const CBC = 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2';
+
     public function firmar(Comprobante $comprobante, array $items, DatosFiscales $datos): array
     {
         $see = new See;
-        // Sin auto_reload, tras actualizar Greenter seguiría usando sus plantillas viejas.
-        $see->setBuilderOptions(['cache' => storage_path('framework/cache/data/greenter'), 'auto_reload' => true]);
+        $see->setBuilderOptions($this->plantillas());
         $see->setCertificate($datos->certificado);
         $xml = $see->getXmlSigned($this->venta($comprobante, $items, $datos));
 
@@ -52,6 +63,50 @@ class FacturadorGreenter implements FacturadorElectronico
         $hash = $documento->getElementsByTagNameNS('http://www.w3.org/2000/09/xmldsig#', 'DigestValue')->item(0)?->textContent;
 
         return ['xml' => $xml, 'hash' => $hash ?? throw new FacturacionRechazada('No se pudo firmar el comprobante electrónico.')];
+    }
+
+    public function firmarResumen(ResumenSunat $resumen, array $boletas, DatosFiscales $datos): string
+    {
+        $documento = new DOMDocument;
+        $documento->loadXML((string) (new SummaryBuilder($this->plantillas()))->build((new Summary)
+            ->setFecGeneracion($resumen->emision)
+            ->setFecResumen($resumen->generado)
+            ->setCorrelativo((string) $resumen->correlativo)
+            ->setCompany((new Company)->setRuc($resumen->empresa->ruc)->setRazonSocial($this->texto($resumen->empresa->razon_social)))
+            ->setDetails(array_map($this->boletaDelResumen(...), $boletas))));
+
+        // SUNAT exige la tasa de cada línea (RS 000048-2026, error 2992) y Greenter no la pone.
+        foreach (iterator_to_array($documento->getElementsByTagNameNS(self::CAC, 'TaxCategory')) as $i => $categoria) {
+            $categoria->insertBefore($documento->createElementNS(self::CBC, 'cbc:Percent', $boletas[$i]->tasa()), $categoria->firstElementChild);
+        }
+
+        $firma = new SignedXml;
+        $firma->setCertificate($datos->certificado);
+
+        return $firma->signXml($documento->saveXML());
+    }
+
+    private function boletaDelResumen(Comprobante $boleta): SummaryDetail
+    {
+        return (new SummaryDetail)
+            ->setTipoDoc($boleta->tipo_documento->codigoSunat())
+            ->setSerieNro($boleta->codigo())
+            ->setEstado(self::ADICIONAR)
+            ->setClienteTipo($boleta->cliente_tipo->value)
+            ->setClienteNro($boleta->cliente_tipo === DocumentoIdentidad::Ninguno ? '00000000' : $boleta->cliente_numero)
+            ->setTotal((float) $boleta->total)
+            ->setMtoOperGravadas((float) $boleta->gravado)
+            ->setMtoIGV((float) $boleta->impuesto);
+    }
+
+    /**
+     * Sin auto_reload, tras actualizar Greenter seguiría usando sus plantillas viejas.
+     *
+     * @return array<string, mixed>
+     */
+    private function plantillas(): array
+    {
+        return ['autoescape' => false, 'cache' => storage_path('framework/cache/data/greenter'), 'auto_reload' => true];
     }
 
     /**

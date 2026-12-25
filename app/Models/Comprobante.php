@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\URL;
 
 /**
@@ -87,6 +88,14 @@ class Comprobante extends Model
     public function local(): BelongsTo
     {
         return $this->belongsTo(Local::class);
+    }
+
+    /**
+     * @return HasOne<EnvioSunat, $this>
+     */
+    public function envioSunat(): HasOne
+    {
+        return $this->hasOne(EnvioSunat::class);
     }
 
     /**

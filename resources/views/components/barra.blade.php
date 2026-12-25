@@ -28,6 +28,7 @@
                     @endcan
                     @can(App\Enums\Permiso::GestionarCajas->value)
                         <a href="{{ route('cierre') }}" class="py-2 hover:underline">Cierre del día</a>
+                        <a href="{{ route('sunat') }}" class="py-2 hover:underline">SUNAT</a>
                     @endcan
                     @can(App\Enums\Permiso::GestionarStock->value)
                         <a href="{{ route('stock') }}" class="py-2 hover:underline">Stock</a>

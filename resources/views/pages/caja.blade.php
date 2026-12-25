@@ -23,6 +23,7 @@ use App\Services\Caja\GestionCajas;
 use App\Services\Caja\PartesIguales;
 use App\Services\Caja\ResumenTurno;
 use App\Services\Caja\TurnosCaja;
+use App\Services\Facturacion\AvisosSunat;
 use App\Services\Facturacion\ConfigurarFacturacion;
 use App\Services\Facturacion\ConvertirVenta;
 use App\Services\Impresion\ColaImpresion;
@@ -496,6 +497,7 @@ new #[Title('Caja')] class extends Component
             'turnoCerrado' => $this->turnoCerradoId === null ? null : TurnoCaja::with('user')->find($this->turnoCerradoId),
             'puedeGestionar' => $puedeGestionar,
             'impresion' => app(EstadoImpresion::class)->de($local),
+            'avisosSunat' => app(AvisosSunat::class)->del($local),
             'porAnular' => $porAnular,
             'turnosDeOtros' => $puedeGestionar ? $this->turnosDeOtros()->get() : new Collection,
             'turnoAjeno' => $this->turnoAjenoId === null ? null : $this->turnosDeOtros()->find($this->turnoAjenoId),
@@ -722,6 +724,8 @@ new #[Title('Caja')] class extends Component
             {{ $impresion['problema'] }} <a href="{{ route('impresion', ['local' => $local->id]) }}" class="underline">Ver la cola</a>
         </p>
     @endif
+
+    <x-avisos-sunat :avisos="$avisosSunat" :local="$local" />
 
     @if ($turnoCerrado)
         <section class="flex flex-col gap-1 rounded-xl border border-stone-200 bg-white p-5" role="status">
