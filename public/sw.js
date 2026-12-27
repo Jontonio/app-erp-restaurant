@@ -8,7 +8,7 @@ const ESPERA_RED = 8000;
 const MINUTOS_PRECARGA = 10;
 
 const esEstatico = ({ pathname }) => /^\/(build|icons)\//.test(pathname) || /^\/livewire-[^/]+\/livewire(\.csp)?(\.min)?\.js$/.test(pathname);
-const esPagina = ({ pathname }) => /^\/(mesas|pedidos|pedidos\/\d+|pedidos\/nuevo\/(llevar|delivery))$/.test(pathname);
+const esPagina = ({ pathname }) => /^\/(guia|mesas|pedidos|pedidos\/\d+|pedidos\/nuevo\/(llevar|delivery))$/.test(pathname);
 /** Pasar por aquí significa que otra persona puede usar la tableta. */
 const cambiaUsuario = ({ pathname }) => ['/pin', '/ingresar', '/salir'].includes(pathname);
 
@@ -98,9 +98,25 @@ async function precargar(rutas) {
 
         try {
             await guardar(url.href, await fetch(url.href, { headers: { Accept: 'text/html' } }));
+            await guardarEstaticosDe(await cache.match(url.href));
         } catch {
             return;
         }
+    }
+}
+
+/**
+ * La primera página de una tableta nueva carga sus archivos antes de que exista este
+ * programa: sin esto, la copia se abriría sin estilos y sin poder tomar pedidos.
+ */
+async function guardarEstaticosDe(pagina) {
+    if (!pagina) return;
+
+    const cache = await caches.open(ESTATICOS);
+    const rutas = [...(await pagina.text()).matchAll(/(?:src|href)="([^"]+)"/g)].map(([, ruta]) => new URL(ruta.replaceAll('&amp;', '&'), self.location.origin));
+
+    for (const url of rutas) {
+        if (url.origin === self.location.origin && esEstatico(url) && !(await cache.match(url.href))) await estatico(new Request(url.href));
     }
 }
 

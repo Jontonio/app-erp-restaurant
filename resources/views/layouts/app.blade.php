@@ -14,6 +14,7 @@
                 <meta name="precargar" content="{{ json_encode([
                     route('mesas', absolute: false),
                     route('pedidos', absolute: false),
+                    route('guia', absolute: false),
                     route('pedido.nuevo', ['canal' => 'llevar', 'local' => $localDeTrabajo->id], false),
                     route('pedido.nuevo', ['canal' => 'delivery', 'local' => $localDeTrabajo->id], false),
                 ]) }}">

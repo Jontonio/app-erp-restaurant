@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'empresa'])->group(function () {
     Route::livewire('/', 'pages::inicio')->name('inicio');
     Route::livewire('/cuenta', 'pages::cuenta')->name('cuenta');
+    Route::livewire('/guia', 'pages::guia')->name('guia');
 
     Route::livewire('/admin/usuarios', 'pages::admin.usuarios')
         ->middleware('can:'.Permiso::GestionarUsuarios->value)

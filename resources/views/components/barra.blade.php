@@ -4,7 +4,7 @@
 @endphp
 
 @if ($usuario)
-    <header class="border-b border-stone-200 bg-white">
+    <header class="border-b border-stone-200 bg-white print:hidden">
         <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
             @if ($enPlataforma)
                 <a href="{{ route('plataforma.empresas') }}" class="font-semibold text-amber-800">Plataforma</a>
@@ -71,6 +71,9 @@
                     @can(App\Enums\Permiso::ConfigurarFacturacion->value)
                         <a href="{{ route('admin.facturacion') }}" class="py-2 hover:underline">Facturación</a>
                     @endcan
+                    @if ($usuario->rol())
+                        <a href="{{ route('guia') }}" class="py-2 hover:underline">Guía</a>
+                    @endif
                     @unless ($usuario->rol()?->entraConPin())
                         <a href="{{ route('cuenta') }}" class="py-2 hover:underline">Mi cuenta</a>
                     @endunless
