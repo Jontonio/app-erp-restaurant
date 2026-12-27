@@ -3,6 +3,8 @@
 use App\Enums\Rubro;
 use App\Models\Empresa;
 use App\Services\Plataforma\AltaEmpresa;
+use App\Services\Respaldos\AlmacenRespaldos;
+use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -62,7 +64,24 @@ new #[Title('Empresas')] class extends Component
      */
     public function with(): array
     {
-        return ['empresas' => Empresa::query()->orderBy('razon_social')->orderBy('id')->get()];
+        return [
+            'empresas' => Empresa::query()->orderBy('razon_social')->orderBy('id')->get(),
+            'respaldos' => $this->respaldos(app(AlmacenRespaldos::class)),
+        ];
+    }
+
+    /**
+     * @return array{problema: ?string, ultima: ?CarbonImmutable}
+     */
+    private function respaldos(AlmacenRespaldos $almacen): array
+    {
+        try {
+            return ['problema' => $almacen->problema(), 'ultima' => array_values($almacen->copias())[0] ?? null];
+        } catch (Throwable $e) {
+            report($e);
+
+            return ['problema' => 'No se puede leer el almacén de copias de seguridad.', 'ultima' => null];
+        }
     }
 };
 ?>
@@ -70,6 +89,7 @@ new #[Title('Empresas')] class extends Component
 <main class="mx-auto flex max-w-5xl flex-col gap-6 p-4 py-8">
     <h1 class="text-2xl font-semibold">Empresas</h1>
     <x-aviso />
+    <x-estado-respaldos :problema="$respaldos['problema']" :ultima="$respaldos['ultima']" />
 
     <form wire:submit="crear" class="flex flex-col gap-4 rounded-xl border border-stone-200 bg-white p-5">
         <h2 class="text-lg font-semibold">Nueva empresa</h2>

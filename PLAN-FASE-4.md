@@ -108,7 +108,7 @@ Plan aprobado el 25/12/2026 con las opciones recomendadas.
 ## Pendiente de la fase 4
 - Que el contador confirme el uso del costo sin IGV.
 - Recetas para extras y opciones (decisión: fuera de esta fase).
-- Cargar recetas de ejemplo en el seeder de demostración.
+- Hecho el 27/12/2026: `RecetasDemoSeeder` carga insumos, una compra y recetas de ejemplo en la pollería demo. En una base existente: `php artisan db:seed`.
 - El margen del reporte no descuenta el IGV del precio de venta: es precio con IGV contra costo sin IGV. Revisarlo con el contador.
 - Probar en el navegador con datos reales el flujo completo enviar → cocina → descuento de insumos (las pruebas automáticas lo cubren; en el navegador solo se probó lo de abajo).
 

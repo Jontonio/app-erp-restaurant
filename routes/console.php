@@ -9,3 +9,10 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('sunat:enviar')->everyMinute()->withoutOverlapping(10)->onOneServer();
+
+// Copias de seguridad: solo en el servidor real. Aparte, para no demorar el envío a SUNAT.
+Schedule::environments(['production'])->withoutOverlapping(180)->onOneServer()->runInBackground()->group(function () {
+    Schedule::command('respaldo:crear')->dailyAt('04:00');
+    Schedule::command('respaldo:probar')->monthlyOn(1, '05:00');
+    Schedule::command('respaldo:vigilar')->dailyAt('09:00');
+});

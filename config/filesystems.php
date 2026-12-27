@@ -47,6 +47,13 @@ return [
             'report' => false,
         ],
 
+        // Copias de seguridad. En producción, una ruta de otro equipo o RESPALDO_DISCO=s3.
+        'respaldos' => [
+            'driver' => 'local',
+            'root' => env('RESPALDO_RUTA', storage_path('app/respaldos')),
+            'throw' => true,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),
@@ -56,7 +63,7 @@ return [
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
-            'throw' => false,
+            'throw' => true,
             'report' => false,
         ],
 
