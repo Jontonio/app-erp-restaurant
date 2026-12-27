@@ -14,6 +14,9 @@ Schedule::command('sunat:enviar')->everyMinute()->withoutOverlapping(10)->onOneS
 Schedule::command('sistema:latido')->everyMinute()->onOneServer();
 Schedule::command('sistema:vigilar')->everyFiveMinutes()->environments(['production'])->withoutOverlapping(10)->onOneServer()->runInBackground();
 
+// Cuentas del día anterior de cada local, antes de abrir.
+Schedule::command('piloto:revisar')->dailyAt('06:00')->environments(['production'])->withoutOverlapping(60)->onOneServer()->runInBackground();
+
 // Copias de seguridad: solo en el servidor real. Aparte, para no demorar el envío a SUNAT.
 Schedule::environments(['production'])->withoutOverlapping(180)->onOneServer()->runInBackground()->group(function () {
     Schedule::command('respaldo:crear')->dailyAt('04:00');

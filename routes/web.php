@@ -68,6 +68,7 @@ Route::middleware(['auth', 'empresa'])->group(function () {
     Route::livewire('/sunat', 'pages::sunat')->middleware('can:'.Permiso::GestionarCajas->value)->name('sunat');
     Route::livewire('/comprobantes', 'pages::control')->middleware('can:'.Permiso::GestionarCajas->value)->name('control');
     Route::livewire('/cierre', 'pages::cierre')->middleware('can:'.Permiso::GestionarCajas->value)->name('cierre');
+    Route::livewire('/piloto', 'pages::piloto')->middleware('can:'.Permiso::GestionarCajas->value)->name('piloto');
 
     Route::livewire('/admin/salones', 'pages::admin.salones')
         ->middleware('can:'.Permiso::GestionarSalones->value)

@@ -33,6 +33,7 @@
                     @endcan
                     @can(App\Enums\Permiso::GestionarCajas->value)
                         <a href="{{ route('cierre') }}" class="py-2 hover:underline">Cierre del día</a>
+                        <a href="{{ route('piloto') }}" class="py-2 hover:underline">Piloto</a>
                         <a href="{{ route('sunat') }}" class="py-2 hover:underline">SUNAT</a>
                         <a href="{{ route('control') }}" class="py-2 hover:underline">Comprobantes</a>
                     @endcan
