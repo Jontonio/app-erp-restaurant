@@ -31,7 +31,8 @@ class ServidorMysql
     public function volcar(string $archivo): void
     {
         $this->correr('mysqldump', [
-            '--single-transaction', '--quick', '--routines', '--triggers', '--hex-blob',
+            // Sin tablespaces: pedirlos exige un permiso que el usuario del sistema no debe tener.
+            '--no-tablespaces', '--single-transaction', '--quick', '--routines', '--triggers', '--hex-blob',
             '--default-character-set=utf8mb4', "--result-file={$archivo}", $this->base(),
         ]);
     }

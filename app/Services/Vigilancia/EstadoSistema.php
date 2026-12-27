@@ -68,9 +68,11 @@ class EstadoSistema
             return new Revision('tiempo-real', 'Tiempo real', null, 'No se usa Reverb en este servidor.');
         }
 
-        $opciones = config('broadcasting.connections.reverb.options');
-        $ruta = trim((string) config('reverb.servers.reverb.path'), '/');
-        $direccion = "{$opciones['scheme']}://{$opciones['host']}:{$opciones['port']}".($ruta === '' ? '' : "/{$ruta}").'/up';
+        // Directo al proceso: en la dirección pública, /up lo responde la aplicación.
+        $servidor = config('reverb.servers.reverb');
+        $host = $servidor['host'] === '0.0.0.0' ? '127.0.0.1' : $servidor['host'];
+        $ruta = trim((string) $servidor['path'], '/');
+        $direccion = "http://{$host}:{$servidor['port']}".($ruta === '' ? '' : "/{$ruta}").'/up';
         $responde = rescue(fn (): bool => Http::connectTimeout(self::SEGUNDOS_TIEMPO_REAL)->timeout(self::SEGUNDOS_TIEMPO_REAL)->get($direccion)->successful(), false, false);
 
         return new Revision('tiempo-real', 'Tiempo real', $responde ? null : 'Reverb no responde: los pedidos tardan más en aparecer en cocina y caja.', 'Reverb responde.');

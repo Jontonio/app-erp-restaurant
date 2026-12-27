@@ -75,9 +75,9 @@ it('avisa los trabajos que fallaron hoy, no los antiguos', function () {
 });
 
 it('pregunta a Reverb si responde', function (Closure $respuesta, bool $falla) {
-    config(['broadcasting.default' => 'reverb', 'broadcasting.connections.reverb.options' => ['host' => 'reverb.test', 'port' => 8080, 'scheme' => 'http']]);
+    config(['broadcasting.default' => 'reverb', 'broadcasting.connections.reverb.options.host' => 'pedidos.test', 'reverb.servers.reverb.host' => '0.0.0.0', 'reverb.servers.reverb.port' => 8090]);
     Http::preventStrayRequests();
-    Http::fake(['http://reverb.test:8080/up' => $respuesta]);
+    Http::fake(['http://127.0.0.1:8090/up' => $respuesta]);
 
     expect(array_key_exists('tiempo-real', problemas()))->toBe($falla);
 })->with([
