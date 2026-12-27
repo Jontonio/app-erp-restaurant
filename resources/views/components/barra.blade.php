@@ -8,6 +8,11 @@
         <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
             @if ($enPlataforma)
                 <a href="{{ route('plataforma.empresas') }}" class="font-semibold text-amber-800">Plataforma</a>
+
+                <nav class="flex flex-wrap gap-x-4 text-sm">
+                    <a href="{{ route('plataforma.empresas') }}" class="py-2 hover:underline">Empresas</a>
+                    <a href="{{ route('plataforma.vigilancia') }}" class="py-2 hover:underline">Vigilancia</a>
+                </nav>
             @else
                 <a href="{{ route('inicio') }}" class="font-semibold text-amber-800">{{ $usuario->empresa->razon_social }}</a>
 

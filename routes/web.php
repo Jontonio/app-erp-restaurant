@@ -108,6 +108,7 @@ Route::prefix('plataforma')->name('plataforma.')->group(function () {
 
     Route::middleware('auth:plataforma')->group(function () {
         Route::livewire('/', 'pages::plataforma.empresas')->name('empresas');
+        Route::livewire('/vigilancia', 'pages::plataforma.vigilancia')->name('vigilancia');
         Route::post('/salir', [SalirController::class, 'plataforma'])->name('salir');
     });
 });

@@ -19,9 +19,6 @@ return [
 
     'dias' => (int) env('RESPALDO_DIAS', 30),
 
-    // A quién se le escribe si una copia falla o falta.
-    'correo' => env('RESPALDO_CORREO'),
-
     // Carpeta de mysql y mysqldump. Vacía: se buscan en el PATH.
     'carpeta_mysql' => env('RESPALDO_CARPETA_MYSQL', PHP_OS_FAMILY === 'Windows' ? 'C:/xampp/mysql/bin' : ''),
 

@@ -10,6 +10,10 @@ Artisan::command('inspire', function () {
 
 Schedule::command('sunat:enviar')->everyMinute()->withoutOverlapping(10)->onOneServer();
 
+// Señal de vida de las tareas y de la cola; en producción, además, avisa lo que falle.
+Schedule::command('sistema:latido')->everyMinute()->onOneServer();
+Schedule::command('sistema:vigilar')->everyFiveMinutes()->environments(['production'])->withoutOverlapping(10)->onOneServer()->runInBackground();
+
 // Copias de seguridad: solo en el servidor real. Aparte, para no demorar el envío a SUNAT.
 Schedule::environments(['production'])->withoutOverlapping(180)->onOneServer()->runInBackground()->group(function () {
     Schedule::command('respaldo:crear')->dailyAt('04:00');

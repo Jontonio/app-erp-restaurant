@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 beforeEach(function () {
-    config(['respaldos.disco' => 'respaldos', 'respaldos.clave' => CifradoRespaldo::claveNueva(), 'respaldos.correo' => 'soporte@plataforma.test']);
+    config(['respaldos.disco' => 'respaldos', 'respaldos.clave' => CifradoRespaldo::claveNueva(), 'vigilancia.correo' => 'soporte@plataforma.test']);
     $this->disco = Storage::fake('respaldos');
     $this->archivos = Storage::fake('local');
     $this->travelTo('2027-01-15 04:00:00');
