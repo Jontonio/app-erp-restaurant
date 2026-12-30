@@ -159,55 +159,56 @@ new #[Title('Cocina')] class extends Component
 ?>
 
 {{-- La revisión periódica cubre los avisos que se pierdan y actualiza los minutos de espera. --}}
-<main wire:poll.20s="revisar" x-data="sonido" x-on:sonar.window="sonar()" class="mx-auto flex max-w-7xl flex-col gap-4 p-4">
+<main wire:poll.20s="revisar" x-data="sonido" x-on:sonar.window="sonar()" class="pantalla">
     <div class="flex flex-wrap items-center gap-4">
-        <h1 class="text-2xl font-semibold">{{ $estacion->nombre }}</h1>
-        <p class="text-stone-600">{{ $comandas->count() }} {{ $comandas->count() === 1 ? 'comanda' : 'comandas' }}</p>
+        <h1 class="titulo">{{ $estacion->nombre }}</h1>
+        <p class="text-tinta-suave">{{ $comandas->count() }} {{ $comandas->count() === 1 ? 'comanda' : 'comandas' }}</p>
         <x-boton type="button" tipo="secundario" x-show="bloqueado" x-cloak x-on:click="activar()">Activar sonido</x-boton>
-        <a href="{{ route('cocina') }}" class="ml-auto py-2 text-amber-800 underline">Cambiar de estación</a>
+        <a href="{{ route('cocina') }}" class="ml-auto py-2 enlace">Cambiar de estación</a>
     </div>
 
     <div class="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
         @forelse ($comandas as $envioId => $comanda)
-            <article wire:key="comanda-{{ $envioId }}" @class(['flex flex-col gap-3 rounded-xl border-2 bg-white p-4', 'border-red-600' => $comanda['demorada'], 'border-stone-300' => ! $comanda['demorada']])>
-                <header class="flex items-start justify-between gap-3">
+            <article wire:key="comanda-{{ $envioId }}" @class(['flex flex-col overflow-hidden rounded-xl border-2 bg-superficie', 'border-peligro' => $comanda['demorada'], 'border-marca-900' => ! $comanda['demorada']])>
+                <header @class(['sobre-marca flex items-start justify-between gap-3 px-4 py-3 text-white', 'bg-peligro' => $comanda['demorada'], 'bg-marca-900' => ! $comanda['demorada']])>
                     <div>
-                        <h2 class="text-xl font-semibold">{{ $comanda['pedido']->destino() }}</h2>
-                        <p class="text-sm text-stone-600">Pedido {{ $comanda['pedido']->numero }} · {{ $comanda['mozo'] }}</p>
+                        <h2 class="font-titulo text-2xl leading-tight font-semibold">{{ $comanda['pedido']->destino() }}</h2>
+                        <p class="text-sm text-white/90">Pedido {{ $comanda['pedido']->numero }} · {{ $comanda['mozo'] }}</p>
                     </div>
-                    <p @class(['shrink-0 rounded-full px-3 py-1 font-semibold', 'bg-red-600 text-white' => $comanda['demorada'], 'bg-stone-100' => ! $comanda['demorada']])>
+                    <p class="flex shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 py-1 text-lg font-semibold text-tinta tabular-nums">
+                        <x-icono nombre="reloj" class="size-4" />
                         {{ $comanda['minutos'] }} min{{ $comanda['demorada'] ? ' · demorado' : '' }}
                     </p>
                 </header>
 
-                <ul class="flex flex-col divide-y divide-stone-200">
+                <ul class="flex flex-col divide-y divide-borde px-4 py-1">
                     @foreach ($comanda['items'] as $item)
                         @php($anulado = $item->estado === App\Enums\EstadoItem::Anulado)
                         <li wire:key="plato-{{ $item->id }}" class="flex items-center justify-between gap-3 py-2">
                             <div>
-                                <p @class(['text-lg font-medium', 'text-stone-500 line-through' => $anulado])>{{ $item->cantidad }} × {{ $item->titulo() }}</p>
+                                <p @class(['text-xl leading-snug font-semibold', 'text-tinta-tenue line-through' => $anulado])>{{ $item->cantidad }} × {{ $item->titulo() }}</p>
                                 @if ($anulado)
-                                    <p class="font-semibold text-red-700">ANULADO</p>
+                                    <p class="font-semibold text-peligro">ANULADO</p>
                                 @else
                                     @if ($item->opciones->isNotEmpty())
                                         <p>{{ $item->opciones->pluck('nombre')->join(', ') }}</p>
                                     @endif
                                     @if ($item->nota)
-                                        <p class="rounded bg-amber-100 px-2 py-1 font-medium">{{ $item->nota }}</p>
+                                        <p class="aviso-alerta mt-1 rounded border px-2 py-1 font-semibold">{{ $item->nota }}</p>
                                     @endif
                                 @endif
                             </div>
                             @if ($item->estado === App\Enums\EstadoItem::Pendiente)
-                                <x-boton type="button" tipo="secundario" class="shrink-0" wire:click="preparar([{{ $item->id }}])">Preparar</x-boton>
+                                <x-boton type="button" tipo="secundario" class="min-h-12 shrink-0" wire:click="preparar([{{ $item->id }}])">Preparar</x-boton>
                             @elseif ($item->estado === App\Enums\EstadoItem::EnPreparacion)
-                                <x-boton type="button" class="shrink-0" wire:click="terminar([{{ $item->id }}])">Listo</x-boton>
+                                <x-boton type="button" class="min-h-12 shrink-0" wire:click="terminar([{{ $item->id }}])">Listo</x-boton>
                             @endif
                         </li>
                     @endforeach
                 </ul>
 
                 @if (count($comanda['activos']) > 1)
-                    <div class="flex gap-3">
+                    <div class="flex gap-3 border-t border-borde bg-lienzo p-4">
                         @if (count($comanda['pendientes']) > 1)
                             <x-boton type="button" tipo="secundario" class="grow" wire:click="preparar({{ json_encode($comanda['pendientes']) }})">Preparar todo</x-boton>
                         @endif
@@ -216,18 +217,18 @@ new #[Title('Cocina')] class extends Component
                 @endif
             </article>
         @empty
-            <p class="text-lg text-stone-600">No hay comandas por preparar.</p>
+            <x-vacio icono="cocina" class="col-span-full text-lg">No hay comandas por preparar.</x-vacio>
         @endforelse
     </div>
 
     @if ($listos->isNotEmpty())
         <section class="flex flex-col gap-2">
-            <h2 class="text-lg font-semibold">Listos hace poco</h2>
+            <h2 class="subtitulo">Listos hace poco</h2>
             <ul class="flex flex-wrap gap-2">
                 @foreach ($listos as $item)
-                    <li wire:key="listo-{{ $item->id }}" class="flex items-center gap-3 rounded-lg border border-stone-200 bg-white px-3">
+                    <li wire:key="listo-{{ $item->id }}" class="flex items-center gap-3 rounded-lg border border-borde bg-superficie px-3">
                         <span>{{ $item->pedido->destino() }}: {{ $item->cantidad }} × {{ $item->titulo() }}</span>
-                        <button type="button" wire:click="deshacer({{ $item->id }})" class="min-h-11 text-sm text-amber-800 underline">Deshacer</button>
+                        <button type="button" wire:click="deshacer({{ $item->id }})" class="min-h-11 text-sm enlace">Deshacer</button>
                     </li>
                 @endforeach
             </ul>

@@ -150,16 +150,16 @@ new #[Title('Comprobantes')] class extends Component
 
 @php($soles = fn ($monto) => ((float) $monto < 0 ? '-' : '').'S/ '.number_format(abs((float) $monto), 2))
 
-<main class="mx-auto flex max-w-5xl flex-col gap-6 p-4 py-6">
+<main class="pantalla">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-semibold">Comprobantes · {{ $todos ? 'todos los locales' : $local->nombre }}</h1>
-            <p class="text-stone-600">Lo emitido en {{ $desde->translatedFormat('F \d\e Y') }}, para revisar y mandar al contador.</p>
+            <h1 class="titulo">Comprobantes · {{ $todos ? 'todos los locales' : $local->nombre }}</h1>
+            <p class="text-tinta-suave">Lo emitido en {{ $desde->translatedFormat('F \d\e Y') }}, para revisar y mandar al contador.</p>
         </div>
         <div class="flex flex-wrap items-center gap-3">
             <label class="flex items-center gap-2 text-sm font-medium">
                 Mes
-                <input type="month" wire:model.live="mes" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                <input type="month" wire:model.live="mes" class="control">
             </label>
             @if ($opcionesLocales->count() > 1)
                 @unless ($todos)
@@ -175,24 +175,24 @@ new #[Title('Comprobantes')] class extends Component
     <x-aviso />
 
     @unless (config('facturacion.produccion'))
-        <p class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900">Son documentos de prueba, sin valor tributario.</p>
+        <p class="aviso-alerta rounded-lg border px-4 py-3 text-alerta-fuerte">Son documentos de prueba, sin valor tributario.</p>
     @endunless
 
     <div class="grid gap-4 md:grid-cols-[3fr_2fr] md:items-start">
-        <section class="min-w-0 rounded-xl border border-stone-200 bg-white p-5">
-            <h2 class="mb-2 text-lg font-semibold">Ventas con comprobante</h2>
+        <section class="min-w-0 tarjeta p-5">
+            <h2 class="mb-2 subtitulo">Ventas con comprobante</h2>
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
-                    <thead class="border-b border-stone-200 text-stone-600">
+                    <thead class="border-b border-borde bg-lienzo text-tinta-suave">
                         <tr>
-                            <th class="py-2 pr-3 text-left font-medium">Documento</th>
-                            <th class="px-3 py-2 text-right font-medium">Cantidad</th>
-                            <th class="px-3 py-2 text-right font-medium">Base</th>
-                            <th class="px-3 py-2 text-right font-medium">Impuesto</th>
-                            <th class="py-2 pl-3 text-right font-medium">Total</th>
+                            <th scope="col" class="py-2 pr-3 text-left font-medium">Documento</th>
+                            <th scope="col" class="px-3 py-2 text-right font-medium">Cantidad</th>
+                            <th scope="col" class="px-3 py-2 text-right font-medium">Base</th>
+                            <th scope="col" class="px-3 py-2 text-right font-medium">Impuesto</th>
+                            <th scope="col" class="py-2 pl-3 text-right font-medium">Total</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-stone-200">
+                    <tbody class="divide-y divide-borde">
                         @foreach ($resumen['tipos'] as $tipo => $fila)
                             <tr wire:key="tipo-{{ $tipo }}">
                                 <td class="py-2 pr-3">{{ App\Enums\TipoDocumento::from($tipo)->etiqueta() }}</td>
@@ -203,7 +203,7 @@ new #[Title('Comprobantes')] class extends Component
                             </tr>
                         @endforeach
                     </tbody>
-                    <tfoot class="border-t border-stone-300 font-semibold">
+                    <tfoot class="border-t border-borde-fuerte font-semibold">
                         <tr>
                             <td class="py-2 pr-3">Total</td>
                             <td class="px-3 py-2 text-right">{{ array_sum(array_column($resumen['tipos'], 'cuantos')) }}</td>
@@ -214,27 +214,27 @@ new #[Title('Comprobantes')] class extends Component
                     </tfoot>
                 </table>
             </div>
-            <p class="mt-2 text-sm text-stone-600">Las notas de crédito restan.@if ($resumen['no_suman']) No se suman {{ $resumen['no_suman'] === 1 ? '1 comprobante rechazado, fuera de plazo o dado de baja' : "{$resumen['no_suman']} comprobantes rechazados, fuera de plazo o dados de baja" }}: van en otra hoja del Excel.@endif</p>
+            <p class="mt-2 text-sm text-tinta-suave">Las notas de crédito restan.@if ($resumen['no_suman']) No se suman {{ $resumen['no_suman'] === 1 ? '1 comprobante rechazado, fuera de plazo o dado de baja' : "{$resumen['no_suman']} comprobantes rechazados, fuera de plazo o dados de baja" }}: van en otra hoja del Excel.@endif</p>
             <x-boton type="button" wire:click="descargar" wire:loading.attr="disabled" class="mt-3">Descargar Excel</x-boton>
             @error('excel')
-                <p class="mt-2 text-sm text-red-700" role="alert">{{ $message }}</p>
+                <p class="mt-2 text-sm text-peligro" role="alert">{{ $message }}</p>
             @enderror
         </section>
 
-        <section class="flex flex-col gap-2 rounded-xl border border-stone-200 bg-white p-5 text-sm">
-            <h2 class="text-lg font-semibold">Respuesta de SUNAT</h2>
+        <section class="flex flex-col gap-2 tarjeta p-5 text-sm">
+            <h2 class="subtitulo">Respuesta de SUNAT</h2>
             @foreach (App\Enums\EstadoSunat::cases() as $estado)
                 @php($problema = $resumen['estados'][$estado->value] > 0 && in_array($estado, App\Enums\EstadoSunat::conProblema(), true))
-                <p wire:key="estado-{{ $estado->value }}" @class(['flex justify-between', 'font-medium text-red-700' => $problema])><span>{{ $estado->etiqueta() }}</span><span>{{ $resumen['estados'][$estado->value] }}</span></p>
+                <p wire:key="estado-{{ $estado->value }}" @class(['flex justify-between', 'font-medium text-peligro' => $problema])><span>{{ $estado->etiqueta() }}</span><span>{{ $resumen['estados'][$estado->value] }}</span></p>
             @endforeach
-            <a href="{{ route('sunat', ['local' => $local->id]) }}" class="inline-flex min-h-11 items-center text-amber-800 underline">Ver los envíos de {{ $local->nombre }}</a>
+            <a href="{{ route('sunat', ['local' => $local->id]) }}" class="inline-flex min-h-11 items-center enlace">Ver los envíos de {{ $local->nombre }}</a>
         </section>
     </div>
 
     @if ($porConvertir)
-        <form wire:submit="convertir" class="flex max-w-lg flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5">
-            <h2 class="text-lg font-semibold">Boleta o factura de {{ $porConvertir->codigo() }} · {{ $soles($porConvertir->total) }}</h2>
-            <p class="text-sm text-stone-600">Se cobró el {{ $porConvertir->created_at->format('d/m/Y') }}. El comprobante sale con la fecha de hoy y no cambia la caja.</p>
+        <form wire:key="convertir-{{ $porConvertir->id }}" x-enfocar wire:submit="convertir" class="scroll-mt-20 flex max-w-lg flex-col gap-3 tarjeta p-5">
+            <h2 class="subtitulo">Boleta o factura de {{ $porConvertir->codigo() }} · {{ $soles($porConvertir->total) }}</h2>
+            <p class="text-sm text-tinta-suave">Se cobró el {{ $porConvertir->created_at->format('d/m/Y') }}. El comprobante sale con la fecha de hoy y no cambia la caja.</p>
             <x-datos-comprobante :$documento :$clienteTipo :total="$porConvertir->total" :opciones="[App\Enums\TipoDocumento::Boleta, App\Enums\TipoDocumento::Factura]" />
             <div class="flex gap-2">
                 <x-boton wire:loading.attr="disabled">Emitir</x-boton>
@@ -243,17 +243,17 @@ new #[Title('Comprobantes')] class extends Component
         </form>
     @endif
 
-    <section class="rounded-xl border border-stone-200 bg-white p-5">
-        <h2 class="text-lg font-semibold">Notas de venta sin boleta ni factura</h2>
-        <p class="text-sm text-stone-600">{{ $resumen['sin_convertir'] === 0 ? 'Todas las ventas del mes tienen comprobante.' : "{$resumen['sin_convertir']} por {$soles($resumen['total_sin_convertir'])}. No son comprobantes de pago." }}</p>
-        <ul class="flex flex-col divide-y divide-stone-200 text-sm">
+    <section class="tarjeta p-5">
+        <h2 class="subtitulo">Notas de venta sin boleta ni factura</h2>
+        <p class="text-sm text-tinta-suave">{{ $resumen['sin_convertir'] === 0 ? 'Todas las ventas del mes tienen comprobante.' : "{$resumen['sin_convertir']} por {$soles($resumen['total_sin_convertir'])}. No son comprobantes de pago." }}</p>
+        <ul class="flex flex-col divide-y divide-borde text-sm">
             @foreach ($notas as $nota)
                 <li wire:key="nota-{{ $nota->id }}" class="flex flex-wrap items-center justify-between gap-3 py-2">
                     <span>
                         <span class="block font-medium">{{ $nota->codigo() }} · {{ $soles($nota->total) }}</span>
-                        <span class="block text-stone-600">{{ $nota->created_at->format('d/m/Y H:i') }} · {{ $nota->pedido->destino() }}</span>
+                        <span class="block text-tinta-suave">{{ $nota->created_at->format('d/m/Y H:i') }} · {{ $nota->pedido->destino() }}</span>
                     </span>
-                    <button type="button" wire:click="empezarConversion({{ $nota->id }})" class="min-h-11 px-2 text-amber-800 underline">Dar boleta o factura</button>
+                    <button type="button" wire:click="empezarConversion({{ $nota->id }})" class="min-h-11 px-2 enlace">Dar boleta o factura</button>
                 </li>
             @endforeach
         </ul>

@@ -116,49 +116,49 @@ new #[Title('Reportes')] class extends Component
 };
 ?>
 
-<main class="mx-auto flex max-w-7xl flex-col gap-4 p-4 py-6">
+<main class="pantalla">
     @php($soles = fn (?string $monto): string => $monto === null ? 'Sin costo' : 'S/ '.number_format((float) $monto, 2))
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-semibold">Reportes</h1>
-            <p class="text-stone-600">Ventas, anulaciones, descuentos, caja y stock del período.</p>
+            <h1 class="titulo">Reportes</h1>
+            <p class="text-tinta-suave">Ventas, anulaciones, descuentos, caja y stock del período.</p>
         </div>
         <x-selector-local :locales="$opcionesLocales" />
     </div>
 
-    <section class="flex flex-wrap items-end gap-3 rounded-xl border border-stone-200 bg-white p-4">
+    <section class="flex flex-wrap items-end gap-3 tarjeta p-4">
         <label class="flex flex-col gap-1 text-sm font-medium">
             Desde
-            <input type="date" wire:model.live="desde" class="min-h-11 rounded-lg border border-stone-300 px-3 font-normal">
+            <input type="date" wire:model.live="desde" class="control">
         </label>
         <label class="flex flex-col gap-1 text-sm font-medium">
             Hasta
-            <input type="date" wire:model.live="hasta" class="min-h-11 rounded-lg border border-stone-300 px-3 font-normal">
+            <input type="date" wire:model.live="hasta" class="control">
         </label>
         <x-boton type="button" wire:click="descargar" wire:loading.attr="disabled" :disabled="$error !== null">Descargar Excel</x-boton>
     </section>
 
     @if ($error)
-        <p class="rounded-lg bg-red-50 p-3 text-red-800" role="alert">{{ $error }}</p>
+        <p class="rounded-lg bg-peligro-suave p-3 text-peligro-fuerte" role="alert">{{ $error }}</p>
     @else
         <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div class="rounded-xl border border-stone-200 bg-white p-4">
-                <p class="text-sm text-stone-600">Vendido ({{ $resumen['ventas'] }} ventas)</p>
-                <p class="text-2xl font-semibold">{{ $soles($resumen['total']) }}</p>
+            <div class="tarjeta p-4">
+                <p class="text-sm text-tinta-suave">Vendido ({{ $resumen['ventas'] }} ventas)</p>
+                <p class="cifra">{{ $soles($resumen['total']) }}</p>
             </div>
-            <div class="rounded-xl border border-stone-200 bg-white p-4">
-                <p class="text-sm text-stone-600">Descuentos</p>
-                <p class="text-2xl font-semibold">{{ $soles($resumen['descuento']) }}</p>
+            <div class="tarjeta p-4">
+                <p class="text-sm text-tinta-suave">Descuentos</p>
+                <p class="cifra">{{ $soles($resumen['descuento']) }}</p>
             </div>
-            <div class="rounded-xl border border-stone-200 bg-white p-4">
-                <p class="text-sm text-stone-600">Anulado ({{ $resumen['anuladas'] }} ventas)</p>
-                <p class="text-2xl font-semibold">{{ $soles($resumen['anulado']) }}</p>
+            <div class="tarjeta p-4">
+                <p class="text-sm text-tinta-suave">Anulado ({{ $resumen['anuladas'] }} ventas)</p>
+                <p class="cifra">{{ $soles($resumen['anulado']) }}</p>
             </div>
-            <div class="rounded-xl border border-stone-200 bg-white p-4">
-                <p class="text-sm text-stone-600">Costo y margen</p>
-                <p class="text-2xl font-semibold">{{ $soles($resumen['costo']) }}{{ $resumen['margen'] !== null ? ' · '.$resumen['margen'].' %' : '' }}</p>
+            <div class="tarjeta p-4">
+                <p class="text-sm text-tinta-suave">Costo y margen</p>
+                <p class="cifra">{{ $soles($resumen['costo']) }}{{ $resumen['margen'] !== null ? ' · '.$resumen['margen'].' %' : '' }}</p>
                 @if ($resumen['sin_costo'] > 0)
-                    <p class="text-sm text-stone-600">{{ $resumen['sin_costo'] }} {{ $resumen['sin_costo'] === 1 ? 'línea sin costo' : 'líneas sin costo' }}: no tienen receta o un insumo no tiene precio.</p>
+                    <p class="text-sm text-tinta-suave">{{ $resumen['sin_costo'] }} {{ $resumen['sin_costo'] === 1 ? 'línea sin costo' : 'líneas sin costo' }}: no tienen receta o un insumo no tiene precio.</p>
                 @endif
             </div>
         </section>

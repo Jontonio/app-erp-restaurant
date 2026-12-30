@@ -1,6 +1,6 @@
 // Service worker: instala la app y permite seguir tomando pedidos si se corta la red.
 // Los pedidos por enviar no están aquí: los guarda la tableta (resources/js/cola-envios.js).
-const ESTATICOS = 'erp-estaticos-v2';
+const ESTATICOS = 'erp-estaticos-v3';
 /** Copias de pantallas con datos de quien inició sesión: se borran al salir. */
 const PAGINAS = 'erp-paginas-v1';
 const MAXIMO_PAGINAS = 40;
@@ -123,11 +123,11 @@ async function guardarEstaticosDe(pagina) {
 function sinConexion() {
     return new Response(
         `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sin conexión</title>
-<body style="margin:0;padding:2rem 1rem;font:1.1rem/1.5 system-ui,sans-serif;background:#fafaf9;color:#1c1917">
+<body style="margin:0;padding:2rem 1rem;font:1.1rem/1.5 system-ui,sans-serif;background:#f6f5f7;color:#231a25">
 <main style="max-width:32rem;margin:auto"><h1 style="font-size:1.5rem">Sin conexión</h1>
 <p>Esta pantalla necesita red. Se abrirá sola cuando vuelva.</p>
 <p>Los pedidos sin enviar siguen guardados en esta tableta.</p>
-<p><a href="/mesas" style="color:#92400e">Ir a mesas</a> · <a href="/pedidos" style="color:#92400e">Ir a pedidos</a></p></main>
+<p><a href="/mesas" style="color:#6b2148">Ir a mesas</a> · <a href="/pedidos" style="color:#6b2148">Ir a pedidos</a></p></main>
 <script>setInterval(() => fetch('/up', { cache: 'no-store' }).then((r) => r.ok && location.reload()).catch(() => {}), 5000)</script></body></html>`,
         { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
     );

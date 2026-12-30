@@ -2,8 +2,305 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../../app/Support/Menu.php';
 
+/* Menú lateral contraído a iconos (solo en pantallas anchas). */
+@custom-variant angosto {
+    @media (width >= 64rem) {
+        html[data-menu='angosto'] & {
+            @slot;
+        }
+    }
+}
+
+/*
+ * Colores por función, no por tono. "marca" es para acciones y selección; exito, alerta,
+ * peligro e info son solo para estados. Todos los pares de texto y fondo que se usan
+ * cumplen WCAG 2.2 AA (4.5:1) y los bordes de los controles, 3:1.
+ */
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-titulo: 'Bricolage Grotesque', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+
+    /* Maíz morado */
+    --color-marca-50: #faf3f7;
+    --color-marca-100: #f2e1ea;
+    --color-marca-200: #e2c2d2;
+    --color-marca-600: #85305a;
+    --color-marca-700: #6b2148;
+    --color-marca-800: #521838;
+    --color-marca-900: #381028;
+    --color-marca-950: #280a1c;
+
+    /* Ají amarillo */
+    --color-aji-300: #ffd777;
+    --color-aji-400: #f7bd3b;
+
+    --color-lienzo: #f6f5f7;
+    --color-superficie: #ffffff;
+    --color-borde: #e0dce3;
+    --color-borde-fuerte: #8d8593;
+    --color-tinta: #231a25;
+    --color-tinta-suave: #5b5260;
+    --color-tinta-tenue: #6f6675;
+
+    --color-exito: #1b7443;
+    --color-exito-suave: #e9f6ee;
+    --color-exito-borde: #9dd1b3;
+    --color-exito-fuerte: #13502e;
+    --color-alerta: #a65f00;
+    --color-alerta-suave: #fff5db;
+    --color-alerta-borde: #edc566;
+    --color-alerta-fuerte: #673d00;
+    --color-peligro: #b3261e;
+    --color-peligro-suave: #fdeeec;
+    --color-peligro-borde: #efaea9;
+    --color-peligro-fuerte: #861a14;
+    --color-info: #1f5fa8;
+    --color-info-suave: #e8f1fb;
+    --color-info-borde: #9ec1ea;
+    --color-info-fuerte: #123f73;
+
+    --shadow-tarjeta: 0 1px 2px rgb(56 16 40 / 0.05);
+    --shadow-flotante: 0 -2px 6px rgb(56 16 40 / 0.06), 0 12px 32px rgb(56 16 40 / 0.18);
+}
+
+@layer base {
+    html {
+        scroll-padding-block: 5rem 7rem;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    h1,
+    h2,
+    h3 {
+        text-wrap: balance;
+    }
+
+    table,
+    input,
+    select {
+        font-variant-numeric: tabular-nums;
+    }
+
+    button:not(:disabled),
+    summary,
+    label:has(input[type='radio'], input[type='checkbox']) {
+        cursor: pointer;
+    }
+
+    input[type='checkbox'],
+    input[type='radio'] {
+        accent-color: var(--color-marca-700);
+        flex-shrink: 0;
+    }
+
+    /* Un solo anillo de foco en todo el sistema (WCAG 2.4.7 y 2.4.13). */
+    :focus-visible {
+        outline: 3px solid var(--color-marca-600);
+        outline-offset: 2px;
+    }
+
+    .sobre-marca nav {
+        scrollbar-width: thin;
+        scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+    }
+
+    .sobre-marca :focus-visible {
+        outline-color: var(--color-aji-400);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+@layer components {
+    /* Marco de cada página: mismo ancho y mismo borde izquierdo en todo el sistema. */
+    .pantalla {
+        @apply mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8;
+    }
+
+    .pantalla-angosta > * {
+        @apply w-full max-w-3xl;
+    }
+
+    .titulo {
+        @apply font-titulo text-2xl leading-tight font-semibold tracking-tight sm:text-3xl;
+    }
+
+    .subtitulo {
+        @apply text-lg leading-snug font-semibold;
+    }
+
+    .cifra {
+        @apply text-2xl leading-tight font-semibold;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .tarjeta {
+        @apply rounded-xl border border-borde bg-superficie shadow-tarjeta;
+    }
+
+    .control {
+        @apply min-h-11 rounded-lg border border-borde-fuerte bg-superficie px-3 font-normal placeholder:text-tinta-tenue hover:border-tinta-suave disabled:bg-lienzo disabled:text-tinta-tenue;
+
+        &:focus-visible {
+            outline-offset: 0;
+            border-color: var(--color-marca-600);
+        }
+
+        &[aria-invalid='true'] {
+            border-color: var(--color-peligro);
+            background-color: var(--color-peligro-suave);
+        }
+    }
+
+    .boton {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-center font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .boton-principal {
+        @apply bg-marca-700 text-white hover:bg-marca-800 active:bg-marca-900;
+    }
+
+    .boton-secundario {
+        @apply border border-borde-fuerte bg-superficie text-tinta hover:bg-marca-50 active:bg-marca-100;
+    }
+
+    .boton-peligro {
+        @apply border border-peligro bg-superficie text-peligro hover:bg-peligro-suave;
+    }
+
+    /* Livewire marca con data-loading lo que está esperando al servidor. */
+    .boton[data-loading]::before,
+    form[data-loading] .boton[type='submit']::before {
+        content: '';
+        @apply size-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent;
+    }
+
+    .enlace {
+        @apply font-medium text-marca-700 underline decoration-marca-200 decoration-2 underline-offset-4 hover:decoration-marca-700;
+    }
+
+    .enlace-peligro {
+        @apply font-medium text-peligro underline decoration-peligro-borde decoration-2 underline-offset-4 hover:decoration-peligro;
+    }
+
+    /* Grupo de opciones: la elegida se marca con aria-pressed, no solo con color. */
+    .pestana {
+        @apply inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-borde-fuerte bg-superficie px-4 font-medium transition-colors hover:bg-marca-50 disabled:opacity-50;
+
+        &[aria-pressed='true'] {
+            @apply border-marca-700 bg-marca-700 text-white;
+        }
+    }
+
+    /* Opción con radio dentro. */
+    .opcion {
+        @apply flex min-h-11 items-center gap-2 rounded-lg border border-borde-fuerte bg-superficie px-3 text-sm hover:bg-marca-50;
+
+        &:has(input:checked) {
+            @apply border-marca-700 bg-marca-50 font-medium ring-1 ring-marca-700;
+        }
+
+        &:has(input:disabled) {
+            @apply cursor-not-allowed opacity-50;
+        }
+    }
+
+    .aviso {
+        @apply flex items-start gap-3 rounded-lg border px-4 py-3;
+    }
+
+    .aviso-exito {
+        @apply border-exito-borde bg-exito-suave text-exito-fuerte;
+    }
+
+    .aviso-alerta {
+        @apply border-alerta-borde bg-alerta-suave text-alerta-fuerte;
+    }
+
+    .aviso-peligro {
+        @apply border-peligro-borde bg-peligro-suave text-peligro-fuerte;
+    }
+
+    .aviso-info {
+        @apply border-info-borde bg-info-suave text-info-fuerte;
+    }
+
+    .insignia {
+        @apply inline-flex shrink-0 items-center gap-1 rounded-full border border-transparent px-2.5 py-0.5 text-sm font-medium whitespace-nowrap;
+    }
+
+    .insignia-exito {
+        @apply border-exito-borde bg-exito-suave text-exito-fuerte;
+    }
+
+    .insignia-alerta {
+        @apply border-alerta-borde bg-alerta-suave text-alerta-fuerte;
+    }
+
+    .insignia-peligro {
+        @apply border-peligro-borde bg-peligro-suave text-peligro-fuerte;
+    }
+
+    .insignia-info {
+        @apply border-info-borde bg-info-suave text-info-fuerte;
+    }
+
+    .insignia-neutra {
+        @apply border-borde bg-lienzo text-tinta-suave;
+    }
+
+    .vacio {
+        @apply flex flex-col items-center gap-2 rounded-xl border border-dashed border-borde-fuerte px-6 py-10 text-center text-tinta-suave;
+    }
+
+    /* Greca andina: la firma visual del sistema. Decorativa, nunca lleva información. */
+    .greca {
+        height: 12px;
+        background-color: var(--color-aji-400);
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 12'%3E%3Cpath d='M0 12V9h6V6h6V3h6V0h12v3h6v3h6v3h6v3H36V9h-6V6H18v3h-6v3z'/%3E%3C/svg%3E")
+            repeat-x left center / 48px 12px;
+    }
+
+    /* Enlaces del menú, sobre el fondo de marca. */
+    .menu-enlace {
+        @apply relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-[0.9375rem] text-marca-100 transition-colors hover:bg-white/10 hover:text-white;
+
+        &[aria-current='page'] {
+            @apply bg-white/15 font-semibold text-white;
+        }
+
+        &[aria-current='page']::before {
+            content: '';
+            @apply absolute inset-y-2.5 left-0 w-1 rounded-r-full bg-aji-400;
+        }
+    }
+
+    .menu-inferior {
+        @apply flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border-t-2 border-transparent px-1 text-xs text-tinta-suave;
+
+        &[aria-current='page'] {
+            @apply border-marca-700 font-semibold text-marca-700;
+        }
+    }
+}
+
+@media print {
+    body {
+        background: white;
+    }
 }

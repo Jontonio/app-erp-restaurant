@@ -1,0 +1,52 @@
+@props(['nombre'])
+
+{{-- Iconos de trazo, decorativos: el texto que los acompaña es el que informa. --}}
+@php
+    $trazos = [
+        'inicio' => '<path d="M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+        'mesa' => '<path d="M3 9h18M5 9l1-4h12l1 4M7 9v11M17 9v11"/>',
+        'pedido' => '<path d="M8 4h8v3H8zM8 5H5v16h14V5h-3M8.5 12h7M8.5 16h5"/>',
+        'cocina' => '<path d="M12 3c1 3.5 5 5 5 10a5 5 0 0 1-10 0c0-1.7.7-3 1.7-4 .3 1.5 1 2.2 1.8 2.5C10 8.5 10.5 5.5 12 3zM8 21h8"/>',
+        'agotado' => '<circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/>',
+        'caja' => '<rect x="3" y="6" width="18" height="12" rx="1.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v0M17.5 14.5v0"/>',
+        'impresora' => '<path d="M7 8V3h10v5M7 17H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-3M7 14h10v7H7z"/>',
+        'candado' => '<rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11M12 15v2"/>',
+        'comprobante' => '<path d="M5 3v18l2.3-1.5L9.7 21l2.3-1.5 2.3 1.5 2.4-1.5L19 21V3zM9 8h6M9 12h6"/>',
+        'envio' => '<path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/>',
+        'stock' => '<path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9zM3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
+        'insumo' => '<path d="M7 7c-2 2-3 5-3 8 0 4 2 6 8 6s8-2 8-6c0-3-1-6-3-8zM7 7 6 3h12l-1 4M9 13h6"/>',
+        'compra' => '<path d="M3 4h2.5l2.5 11h10l2.5-8H6.5"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
+        'proveedor' => '<path d="M3 6h11v11H3zM14 10h4l3 3.5V17h-7"/><circle cx="7.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/>',
+        'kardex' => '<path d="M4 4h16v16H4zM4 9h16M10 9v11M4 14.5h16"/>',
+        'carta' => '<path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/>',
+        'editar' => '<path d="m4 20 1-4.5L16.5 4 20 7.5 8.5 19zM14 6.5 17.5 10"/>',
+        'receta' => '<path d="M6 14a4 4 0 1 1 1.5-7.7 5 5 0 0 1 9 0A4 4 0 1 1 18 14v6H6zM6 17h12"/>',
+        'promocion' => '<path d="M3 12V4h8l10 10-7.5 7.5z"/><circle cx="7.5" cy="8.5" r="1.2"/>',
+        'estacion' => '<path d="M3 5h18v11H3zM8 20h8M12 16v4"/>',
+        'reporte' => '<path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/>',
+        'piloto' => '<path d="M3 12h4l2.5-7 5 14 2.5-7h4"/>',
+        'salon' => '<path d="M4 21V4h16v17M2.5 21h19M9 21v-5h6v5M8 8h2M14 8h2M8 12h2M14 12h2"/>',
+        'usuarios' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 2.5-6 6.5-6s6.5 2 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5c2.3.7 3.5 2.5 3.5 5.5"/>',
+        'usuario' => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3-7 8-7s8 2.5 8 7"/>',
+        'equipo' => '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M10.5 18h3"/>',
+        'ajustes' => '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+        'guia' => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 16.5v.2"/>',
+        'salir' => '<path d="M14 4H5v16h9M10 12h11M17.5 8.5 21 12l-3.5 3.5"/>',
+        'menu' => '<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
+        'cerrar' => '<path d="m6 6 12 12M18 6 6 18"/>',
+        'panel' => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M16 9.5 13.5 12l2.5 2.5"/>',
+        'abajo' => '<path d="m6 9.5 6 6 6-6"/>',
+        'derecha' => '<path d="m9.5 6 6 6-6 6"/>',
+        'volver' => '<path d="M20 12H4M10 6l-6 6 6 6"/>',
+        'buscar' => '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+        'mas' => '<path d="M12 5v14M5 12h14"/>',
+        'reloj' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+        'exito' => '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9"/>',
+        'alerta' => '<path d="M12 4 2.5 20h19zM12 10v4.5M12 17.3v.2"/>',
+        'bolsa' => '<path d="M5 8h14l1 13H4zM8.5 11V7a3.5 3.5 0 0 1 7 0v4"/>',
+        'moto' => '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l1.5-6H9l-3 3M16.5 11 15 6h-2.5M7 8h4"/>',
+        'borrar' => '<path d="M8 5h13v14H8l-5-7zM12 9.5l5 5M17 9.5l-5 5"/>',
+    ];
+@endphp
+
+<svg {{ $attributes->class('size-5 shrink-0') }} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{!! $trazos[$nombre] !!}</svg>

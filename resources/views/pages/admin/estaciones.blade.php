@@ -99,21 +99,21 @@ new #[Title('Estaciones')] class extends Component
 };
 ?>
 
-<main class="mx-auto flex max-w-5xl flex-col gap-6 p-4 py-8">
+<main class="pantalla">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-semibold">Estaciones</h1>
-            <p class="text-stone-600">Cada producto llega a la pantalla de su estación.</p>
+            <h1 class="titulo">Estaciones</h1>
+            <p class="text-tinta-suave">Cada producto llega a la pantalla de su estación.</p>
         </div>
         <x-selector-local :locales="$opcionesLocales" />
     </div>
 
     <x-aviso />
 
-    <form wire:submit="guardar" class="flex flex-wrap items-start gap-4 rounded-xl border border-stone-200 bg-white p-5">
+    <form wire:submit="guardar" class="flex flex-wrap items-start gap-4 tarjeta p-5">
         <x-campo nombre="nombre" :etiqueta="$estacionId ? 'Cambiar nombre' : 'Nueva estación'" placeholder="Horno" />
         <x-campo nombre="tipo" etiqueta="Tipo">
-            <select id="tipo" wire:model="tipo" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+            <select id="tipo" wire:model="tipo" class="control">
                 @foreach (App\Enums\TipoEstacion::cases() as $opcion)
                     <option value="{{ $opcion->value }}">{{ $opcion->etiqueta() }}</option>
                 @endforeach
@@ -129,21 +129,21 @@ new #[Title('Estaciones')] class extends Component
     </form>
 
     @error('estaciones')
-        <p class="text-red-700" role="alert">{{ $message }}</p>
+        <p class="text-peligro" role="alert">{{ $message }}</p>
     @enderror
 
-    <ul class="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+    <ul class="divide-y divide-borde tarjeta">
         @forelse ($estaciones as $estacion)
             <li wire:key="estacion-{{ $estacion->id }}" class="flex items-center gap-3 px-4 py-3">
                 <div class="grow">
                     <p class="font-medium">{{ $estacion->nombre }}</p>
-                    <p class="text-sm text-stone-600">{{ $estacion->tipo->etiqueta() }} · demora desde {{ $estacion->minutos_demora }} min{{ $estacion->activo ? '' : ' · desactivada' }}</p>
+                    <p class="text-sm text-tinta-suave">{{ $estacion->tipo->etiqueta() }} · demora desde {{ $estacion->minutos_demora }} min{{ $estacion->activo ? '' : ' · desactivada' }}</p>
                 </div>
                 <x-boton type="button" tipo="secundario" wire:click="editar({{ $estacion->id }})">Editar</x-boton>
                 <x-boton type="button" tipo="secundario" wire:click="alternar({{ $estacion->id }})">{{ $estacion->activo ? 'Desactivar' : 'Activar' }}</x-boton>
             </li>
         @empty
-            <li class="px-4 py-3 text-stone-600">Este local todavía no tiene estaciones.</li>
+            <li class="px-4 py-3 text-tinta-suave">Este local todavía no tiene estaciones.</li>
         @endforelse
     </ul>
 </main>

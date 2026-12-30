@@ -230,42 +230,48 @@ new #[Title('Stock')] class extends Component
 };
 ?>
 
-<main wire:poll.30s class="mx-auto flex max-w-6xl flex-col gap-4 p-4 py-6">
+<main wire:poll.30s class="pantalla">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-semibold">Stock · {{ $local->nombre }}</h1>
-            <p class="text-stone-600">El saldo no se edita: registra la producción, los ingresos, las mermas o un conteo.</p>
+            <h1 class="titulo">Stock · {{ $local->nombre }}</h1>
+            <p class="text-tinta-suave">El saldo no se edita: registra la producción, los ingresos, las mermas o un conteo.</p>
         </div>
         <x-selector-local :locales="$opcionesLocales" />
     </div>
 
-    <div class="grid gap-4 lg:grid-cols-[1fr_24rem] lg:items-start">
-        <section class="overflow-x-auto rounded-xl border border-stone-200 bg-white">
+    <div class="grid gap-4 xl:grid-cols-[1fr_24rem] xl:items-start">
+        <section class="overflow-x-auto tarjeta">
             <table class="w-full text-left">
-                <thead class="border-b border-stone-200 text-sm text-stone-600">
+                <thead class="border-b border-borde bg-lienzo text-sm text-tinta-suave">
                     <tr>
-                        <th class="px-4 py-3 font-medium">Producto</th>
-                        <th class="px-4 py-3 font-medium">Saldo</th>
-                        <th class="px-4 py-3 font-medium">En cocina</th>
-                        <th class="px-4 py-3 font-medium">Disponible</th>
+                        <th scope="col" class="px-4 py-3 font-medium">Producto</th>
+                        <th scope="col" class="px-4 py-3 font-medium">Saldo</th>
+                        <th scope="col" class="px-4 py-3 font-medium">En cocina</th>
+                        <th scope="col" class="px-4 py-3 font-medium">Disponible</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-stone-200">
+                <tbody class="divide-y divide-borde">
                     @forelse ($productos as $producto)
                         @php($existencia = $existencias[$producto->id] ?? null)
                         @php($disponible = $existencia?->disponible() ?? 0)
-                        <tr wire:key="stock-{{ $producto->id }}" wire:click="elegir({{ $producto->id }})" @class(['cursor-pointer hover:bg-stone-50', 'bg-amber-50' => $producto->id === $productoId])>
+                        <tr wire:key="stock-{{ $producto->id }}" wire:click="elegir({{ $producto->id }})" @class(['cursor-pointer hover:bg-marca-50', 'bg-marca-50' => $producto->id === $productoId])>
                             <td class="px-4 py-3">
-                                <span class="block font-medium">{{ $producto->nombre }}</span>
-                                <span class="block text-sm text-stone-600">{{ $producto->control_stock->etiqueta() }}</span>
+                                <button type="button" wire:click.stop="elegir({{ $producto->id }})" class="block min-h-11 text-left font-medium" @if ($producto->id === $productoId) aria-current="true" @endif>{{ $producto->nombre }}</button>
+                                <span class="block text-sm text-tinta-suave">{{ $producto->control_stock->etiqueta() }}</span>
                             </td>
                             <td class="px-4 py-3">{{ $producto->control_stock->formatear($existencia?->saldo ?? 0) }}</td>
                             <td class="px-4 py-3">{{ $producto->control_stock->formatear($existencia?->reservado ?? 0) }}</td>
-                            <td @class(['px-4 py-3 font-semibold', 'text-red-700' => $disponible <= 0])>{{ $disponible <= 0 ? 'Agotado' : $producto->control_stock->formatear($disponible) }}</td>
+                            <td class="px-4 py-3 font-semibold">
+                                @if ($disponible <= 0)
+                                    <span class="insignia insignia-peligro">Agotado</span>
+                                @else
+                                    {{ $producto->control_stock->formatear($disponible) }}
+                                @endif
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="px-4 py-3 text-stone-600">Ningún producto de este local controla stock todavía.{{ $puedeConfigurar ? ' Elige uno abajo.' : '' }}</td>
+                            <td colspan="4" class="px-4 py-3 text-tinta-suave">Ningún producto de este local controla stock todavía.{{ $puedeConfigurar ? ' Elige uno abajo.' : '' }}</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -275,15 +281,15 @@ new #[Title('Stock')] class extends Component
         <aside class="flex flex-col gap-4">
             @if ($elegido)
                 @php($fraccion = $elegido->control_stock === App\Enums\TipoControlStock::Fraccion)
-                <section class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5">
+                <section wire:key="detalle-{{ $elegido->id }}" x-enfocar class="tarjeta flex scroll-mt-20 flex-col gap-3 p-5">
                     <div class="flex items-start justify-between gap-3">
-                        <h2 class="text-lg font-semibold">{{ $elegido->nombre }}</h2>
-                        <button type="button" wire:click="cerrar" class="min-h-11 px-2 text-sm text-amber-800 underline">Cerrar</button>
+                        <h2 class="subtitulo">{{ $elegido->nombre }}</h2>
+                        <button type="button" wire:click="cerrar" class="min-h-11 px-2 text-sm enlace">Cerrar</button>
                     </div>
 
                     <form wire:submit="registrar" class="flex flex-col gap-3">
                         <x-campo nombre="tipo" etiqueta="Movimiento">
-                            <select id="tipo" wire:model="tipo" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                            <select id="tipo" wire:model="tipo" class="control">
                                 @foreach ($elegido->control_stock->movimientosManuales() as $opcion)
                                     <option value="{{ $opcion->value }}">{{ $opcion->etiqueta() }}</option>
                                 @endforeach
@@ -299,7 +305,7 @@ new #[Title('Stock')] class extends Component
                         <x-boton wire:loading.attr="disabled">Registrar</x-boton>
                     </form>
 
-                    <form wire:submit="contar" class="flex flex-col gap-3 border-t border-stone-200 pt-3">
+                    <form wire:submit="contar" class="flex flex-col gap-3 border-t border-borde pt-3">
                         <p class="font-medium">Conteo físico</p>
                         <div class="flex gap-3">
                             <x-campo nombre="contado" :etiqueta="$fraccion ? 'Pollos contados' : 'Contado'" type="number" min="0" inputmode="numeric" />
@@ -311,65 +317,65 @@ new #[Title('Stock')] class extends Component
                     </form>
                 </section>
 
-                <section class="rounded-xl border border-stone-200 bg-white p-5">
-                    <h2 class="mb-2 text-lg font-semibold">Kardex</h2>
-                    <ul class="flex flex-col divide-y divide-stone-200 text-sm">
+                <section class="tarjeta p-5">
+                    <h2 class="mb-2 subtitulo">Kardex</h2>
+                    <ul class="flex flex-col divide-y divide-borde text-sm">
                         @forelse ($movimientos as $movimiento)
                             <li wire:key="movimiento-{{ $movimiento->id }}" class="flex justify-between gap-3 py-2">
                                 <span>
                                     <span class="block font-medium">{{ $movimiento->tipo->etiqueta() }}</span>
-                                    <span class="block text-stone-600">{{ $movimiento->created_at->format('d/m H:i') }} · {{ $movimiento->user?->name ?? 'Sistema' }}{{ $movimiento->motivo ? " · {$movimiento->motivo}" : '' }}</span>
+                                    <span class="block text-tinta-suave">{{ $movimiento->created_at->format('d/m H:i') }} · {{ $movimiento->user?->name ?? 'Sistema' }}{{ $movimiento->motivo ? " · {$movimiento->motivo}" : '' }}</span>
                                 </span>
                                 <span class="shrink-0 text-right">
-                                    <span @class(['block font-medium', 'text-red-700' => $movimiento->cantidad < 0, 'text-green-800' => $movimiento->cantidad > 0])>{{ $movimiento->cantidad > 0 ? '+' : '' }}{{ $elegido->control_stock->formatear($movimiento->cantidad) }}</span>
-                                    <span class="block text-stone-600">Saldo {{ $elegido->control_stock->formatear($movimiento->saldo) }}</span>
+                                    <span @class(['block font-medium', 'text-peligro' => $movimiento->cantidad < 0, 'text-exito' => $movimiento->cantidad > 0])>{{ $movimiento->cantidad > 0 ? '+' : '' }}{{ $elegido->control_stock->formatear($movimiento->cantidad) }}</span>
+                                    <span class="block text-tinta-suave">Saldo {{ $elegido->control_stock->formatear($movimiento->saldo) }}</span>
                                 </span>
                             </li>
                         @empty
-                            <li class="py-2 text-stone-600">Sin movimientos.</li>
+                            <li class="py-2 text-tinta-suave">Sin movimientos.</li>
                         @endforelse
                     </ul>
                 </section>
             @elseif ($configurando)
-                <form wire:submit="guardarControl" class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5">
+                <form wire:key="control-{{ $configurando->id }}" x-enfocar wire:submit="guardarControl" class="scroll-mt-20 flex flex-col gap-3 tarjeta p-5">
                     <div class="flex items-start justify-between gap-3">
-                        <h2 class="text-lg font-semibold">Control de {{ $configurando->nombre }}</h2>
-                        <button type="button" wire:click="cerrar" class="min-h-11 px-2 text-sm text-amber-800 underline">Cerrar</button>
+                        <h2 class="subtitulo">Control de {{ $configurando->nombre }}</h2>
+                        <button type="button" wire:click="cerrar" class="min-h-11 px-2 text-sm enlace">Cerrar</button>
                     </div>
-                    <p class="text-sm text-stone-600">Vale para todos los locales de la empresa.</p>
+                    <p class="text-sm text-tinta-suave">Vale para todos los locales de la empresa.</p>
                     <x-campo nombre="control" etiqueta="Cómo se descuenta">
-                        <select id="control" wire:model.live="control" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                        <select id="control" wire:model.live="control" class="control">
                             @foreach (App\Enums\TipoControlStock::cases() as $opcion)
                                 <option value="{{ $opcion->value }}">{{ $opcion->etiqueta() }}</option>
                             @endforeach
                         </select>
                     </x-campo>
                     @if ($control === App\Enums\TipoControlStock::Fraccion->value)
-                        <p class="text-sm text-stone-600">Cuántos octavos gasta cada presentación: 1/4 = 2, 1/2 = 4, entero = 8.</p>
+                        <p class="text-sm text-tinta-suave">Cuántos octavos gasta cada presentación: 1/4 = 2, 1/2 = 4, entero = 8.</p>
                         @foreach ($configurando->variantes as $variante)
                             <label wire:key="consumo-{{ $variante->id }}" class="flex items-center justify-between gap-3 text-sm font-medium">
                                 {{ $variante->nombre }}
-                                <input type="number" wire:model="consumos.{{ $variante->id }}" min="1" max="64" inputmode="numeric" class="min-h-11 w-24 rounded-lg border border-stone-300 px-3 font-normal">
+                                <input type="number" wire:model="consumos.{{ $variante->id }}" min="1" max="64" inputmode="numeric" class="control w-24">
                             </label>
                         @endforeach
                         @error('consumos.*')
-                            <p class="text-sm text-red-700" role="alert">{{ $message }}</p>
+                            <p class="text-sm text-peligro" role="alert">{{ $message }}</p>
                         @enderror
                     @endif
                     <x-boton wire:loading.attr="disabled">Guardar</x-boton>
                 </form>
             @else
-                <p class="rounded-xl border border-stone-200 bg-white p-5 text-stone-600">Toca un producto para registrar movimientos y ver su kardex.</p>
+                <x-vacio icono="stock" class="max-xl:hidden">Toca un producto para registrar movimientos y ver su kardex.</x-vacio>
             @endif
 
             @if ($puedeConfigurar)
-                <section class="flex flex-col gap-2 rounded-xl border border-stone-200 bg-white p-5">
-                    <h2 class="text-lg font-semibold">Controlar otro producto</h2>
+                <section class="flex flex-col gap-2 tarjeta p-5">
+                    <h2 class="subtitulo">Controlar otro producto</h2>
                     @foreach ($productos as $producto)
-                        <button type="button" wire:key="configurar-{{ $producto->id }}" wire:click="configurar({{ $producto->id }})" class="min-h-11 text-left text-sm text-amber-800 underline">Cambiar el control de {{ $producto->nombre }}</button>
+                        <button type="button" wire:key="configurar-{{ $producto->id }}" wire:click="configurar({{ $producto->id }})" class="min-h-11 text-left text-sm enlace">Cambiar el control de {{ $producto->nombre }}</button>
                     @endforeach
                     @if ($sinControl->isNotEmpty())
-                        <select aria-label="Producto sin control" x-on:change="$wire.configurar(Number($event.target.value)); $event.target.value = ''" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                        <select aria-label="Producto sin control" x-on:change="$wire.configurar(Number($event.target.value)); $event.target.value = ''" class="control">
                             <option value="">Elige un producto sin control…</option>
                             @foreach ($sinControl as $producto)
                                 <option value="{{ $producto->id }}">{{ $producto->nombre }}</option>

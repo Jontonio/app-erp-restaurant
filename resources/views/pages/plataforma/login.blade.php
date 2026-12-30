@@ -24,15 +24,10 @@ new #[Title('Plataforma')] class extends Component
 };
 ?>
 
-<main class="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
-    <div>
-        <h1 class="text-2xl font-semibold">Plataforma</h1>
-        <p class="text-stone-600">Solo para superadministradores.</p>
-    </div>
-
-    <p class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3">
+<x-acceso titulo="Plataforma" bajada="Solo para superadministradores.">
+    <p class="aviso-info rounded-lg border px-4 py-3">
         ¿Eres dueño o administrador de un restaurante?
-        <a href="{{ route('login') }}" class="font-medium text-amber-800 underline">Ingresa aquí</a>
+        <a href="{{ route('login') }}" class="font-medium underline">Ingresa aquí</a>
     </p>
 
     <form wire:submit="entrar" class="flex flex-col gap-4">
@@ -40,4 +35,4 @@ new #[Title('Plataforma')] class extends Component
         <x-campo nombre="password" etiqueta="Contraseña" type="password" autocomplete="current-password" />
         <x-boton wire:loading.attr="disabled">Ingresar</x-boton>
     </form>
-</main>
+</x-acceso>

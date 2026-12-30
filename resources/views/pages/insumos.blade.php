@@ -196,17 +196,17 @@ new #[Title('Insumos')] class extends Component
 };
 ?>
 
-<main class="mx-auto flex max-w-6xl flex-col gap-4 p-4 py-6">
+<main class="pantalla">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-semibold">Insumos · {{ $local->nombre }}</h1>
-            <p class="text-stone-600">Lo que compras para preparar: arroz, papa, aceite. El saldo no se edita: registra un ingreso, una merma o un conteo.</p>
+            <h1 class="titulo">Insumos · {{ $local->nombre }}</h1>
+            <p class="text-tinta-suave">Lo que compras para preparar: arroz, papa, aceite. El saldo no se edita: registra un ingreso, una merma o un conteo.</p>
         </div>
         <x-selector-local :locales="$opcionesLocales" />
     </div>
 
     <div class="flex flex-wrap items-center gap-4">
-        <input type="search" wire:model.live.debounce.300ms="busca" aria-label="Buscar insumo" placeholder="Buscar insumo" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+        <input type="search" wire:model.live.debounce.300ms="busca" aria-label="Buscar insumo" placeholder="Buscar insumo" class="control">
         <label class="flex min-h-11 items-center gap-2">
             <input type="checkbox" wire:model.live="soloPorComprar" class="size-5">
             Solo por comprar ({{ $porComprar }})
@@ -214,58 +214,58 @@ new #[Title('Insumos')] class extends Component
         <x-boton type="button" wire:click="nuevo" class="ml-auto">Nuevo insumo</x-boton>
     </div>
 
-    <div class="grid gap-4 lg:grid-cols-[1fr_24rem] lg:items-start">
-        <section class="order-2 min-w-0 overflow-x-auto rounded-xl border border-stone-200 bg-white lg:order-1">
+    <div class="grid gap-4 xl:grid-cols-[1fr_24rem] xl:items-start">
+        <section class="order-2 min-w-0 overflow-x-auto tarjeta xl:order-1">
             <table class="w-full text-left">
-                <thead class="border-b border-stone-200 text-sm text-stone-600">
+                <thead class="border-b border-borde bg-lienzo text-sm text-tinta-suave">
                     <tr>
-                        <th class="px-4 py-3 font-medium">Insumo</th>
-                        <th class="px-4 py-3 font-medium">Saldo</th>
-                        <th class="px-4 py-3 font-medium">Mínimo</th>
+                        <th scope="col" class="px-4 py-3 font-medium">Insumo</th>
+                        <th scope="col" class="px-4 py-3 font-medium">Saldo</th>
+                        <th scope="col" class="px-4 py-3 font-medium">Mínimo</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-stone-200">
+                <tbody class="divide-y divide-borde">
                     @forelse ($insumos as $insumo)
                         @php($existencia = $existencias[$insumo->id] ?? null)
-                        <tr wire:key="insumo-{{ $insumo->id }}" @class(['bg-amber-50' => $insumo->id === $insumoId])>
+                        <tr wire:key="insumo-{{ $insumo->id }}" @class(['bg-marca-50' => $insumo->id === $insumoId])>
                             <td class="px-4 py-1">
                                 <button type="button" wire:click="elegir({{ $insumo->id }})" class="min-h-11 w-full text-left font-medium hover:underline">{{ $insumo->nombre }}</button>
                             </td>
-                            <td @class(['whitespace-nowrap px-4 py-1', 'font-semibold text-red-700' => ($existencia?->saldo ?? 0) < 0])>
+                            <td @class(['whitespace-nowrap px-4 py-1', 'font-semibold text-peligro' => ($existencia?->saldo ?? 0) < 0])>
                                 {{ $insumo->unidad->formatear($existencia?->saldo ?? 0) }}
                                 @if (($existencia?->reservado ?? 0) > 0)
-                                    <span @class(['block text-sm', 'font-semibold text-red-700' => $existencia->disponible() < 0, 'text-stone-600' => $existencia->disponible() >= 0])>
+                                    <span @class(['block text-sm', 'font-semibold text-peligro' => $existencia->disponible() < 0, 'text-tinta-suave' => $existencia->disponible() >= 0])>
                                         {{ $existencia->disponible() < 0 ? 'Falta '.$insumo->unidad->formatear(-$existencia->disponible()).' para lo que está en cocina' : $insumo->unidad->formatear($existencia->reservado).' en cocina' }}
                                     </span>
                                 @endif
                             </td>
                             <td class="px-4 py-1">
                                 @if (! $insumo->activo)
-                                    <span class="text-stone-600">Desactivado</span>
+                                    <span class="insignia insignia-neutra">Desactivado</span>
                                 @else
                                     {{ ($existencia?->minimo ?? 0) > 0 ? $insumo->unidad->formatear($existencia->minimo) : '—' }}
                                     @if ($existencia?->porComprar())
-                                        <span class="block text-sm font-semibold text-red-700">Por comprar</span>
+                                        <span class="insignia insignia-alerta">Por comprar</span>
                                     @endif
                                 @endif
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="3" class="px-4 py-3 text-stone-600">{{ $hayInsumos ? 'Ningún insumo coincide.' : 'Todavía no hay insumos. Crea el primero con "Nuevo insumo".' }}</td>
+                            <td colspan="3" class="px-4 py-3 text-tinta-suave">{{ $hayInsumos ? 'Ningún insumo coincide.' : 'Todavía no hay insumos. Crea el primero con "Nuevo insumo".' }}</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </section>
 
-        <aside class="order-1 flex min-w-0 flex-col gap-4 lg:order-2">
+        <aside class="order-1 flex min-w-0 flex-col gap-4 xl:order-2">
             @if ($editando)
-                <form wire:submit="guardar" class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5">
-                    <h2 class="text-lg font-semibold">{{ $elegido ? "Cambiar {$elegido->nombre}" : 'Nuevo insumo' }}</h2>
+                <form x-enfocar wire:submit="guardar" class="scroll-mt-20 flex flex-col gap-3 tarjeta p-5">
+                    <h2 class="subtitulo">{{ $elegido ? "Cambiar {$elegido->nombre}" : 'Nuevo insumo' }}</h2>
                     <x-campo nombre="nombre" etiqueta="Nombre" placeholder="Arroz" ayuda="Vale para todos los locales de la empresa." />
                     <x-campo nombre="unidad" etiqueta="Se cuenta en">
-                        <select id="unidad" wire:model="unidad" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                        <select id="unidad" wire:model="unidad" class="control">
                             @foreach (App\Enums\UnidadInsumo::cases() as $opcion)
                                 <option value="{{ $opcion->value }}">{{ $opcion->etiqueta() }}</option>
                             @endforeach
@@ -278,16 +278,16 @@ new #[Title('Insumos')] class extends Component
                     </div>
                 </form>
             @elseif ($elegido)
-                <section class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5">
+                <section wire:key="detalle-{{ $elegido->id }}" x-enfocar class="scroll-mt-20 flex flex-col gap-3 tarjeta p-5">
                     <div class="flex items-start justify-between gap-3">
-                        <h2 class="min-w-0 break-words text-lg font-semibold">{{ $elegido->nombre }}</h2>
-                        <button type="button" wire:click="cerrar" class="min-h-11 px-2 text-sm text-amber-800 underline">Cerrar</button>
+                        <h2 class="min-w-0 break-words subtitulo">{{ $elegido->nombre }}</h2>
+                        <button type="button" wire:click="cerrar" class="min-h-11 px-2 text-sm enlace">Cerrar</button>
                     </div>
 
                     @if ($elegido->activo)
                         <form wire:submit="registrar" class="flex flex-col gap-3">
                             <x-campo nombre="tipo" etiqueta="Movimiento">
-                                <select id="tipo" wire:model="tipo" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                                <select id="tipo" wire:model="tipo" class="control">
                                     @foreach (App\Services\Stock\KardexInsumos::MANUALES as $opcion)
                                         <option value="{{ $opcion->value }}">{{ $opcion->etiqueta() }}</option>
                                     @endforeach
@@ -298,44 +298,44 @@ new #[Title('Insumos')] class extends Component
                             <x-boton wire:loading.attr="disabled">Registrar</x-boton>
                         </form>
 
-                        <form wire:submit="contar" class="flex flex-col gap-3 border-t border-stone-200 pt-3">
+                        <form wire:submit="contar" class="flex flex-col gap-3 border-t border-borde pt-3">
                             <x-campo nombre="contado" etiqueta="Conteo físico ({{ $elegido->unidad->abreviatura() }})" inputmode="decimal" />
                             <x-boton tipo="secundario" wire:loading.attr="disabled">Ajustar al conteo</x-boton>
                         </form>
                     @else
-                        <p class="text-stone-600">Está desactivado. Actívalo para registrar movimientos.</p>
+                        <p class="text-tinta-suave">Está desactivado. Actívalo para registrar movimientos.</p>
                     @endif
 
-                    <div class="flex flex-wrap gap-3 border-t border-stone-200 pt-3">
+                    <div class="flex flex-wrap gap-3 border-t border-borde pt-3">
                         <x-boton type="button" tipo="secundario" wire:click="editar">Cambiar datos</x-boton>
                         <x-boton type="button" tipo="secundario" wire:click="alternar" wire:loading.attr="disabled">{{ $elegido->activo ? 'Desactivar' : 'Activar' }}</x-boton>
                     </div>
                     @error('insumo')
-                        <p class="text-sm text-red-700" role="alert">{{ $message }}</p>
+                        <p class="text-sm text-peligro" role="alert">{{ $message }}</p>
                     @enderror
                 </section>
 
-                <section class="rounded-xl border border-stone-200 bg-white p-5">
-                    <h2 class="mb-2 text-lg font-semibold">Kardex</h2>
-                    <ul class="flex flex-col divide-y divide-stone-200 text-sm">
+                <section class="tarjeta p-5">
+                    <h2 class="mb-2 subtitulo">Kardex</h2>
+                    <ul class="flex flex-col divide-y divide-borde text-sm">
                         @forelse ($movimientos as $movimiento)
                             <li wire:key="movimiento-{{ $movimiento->id }}" class="flex justify-between gap-3 py-2">
                                 <span class="min-w-0 break-words">
                                     <span class="block font-medium">{{ $movimiento->tipo->etiqueta() }}</span>
-                                    <span class="block text-stone-600">{{ $movimiento->created_at->format('d/m H:i') }} · {{ $movimiento->user?->name ?? 'Sistema' }}{{ $movimiento->motivo ? " · {$movimiento->motivo}" : '' }}</span>
+                                    <span class="block text-tinta-suave">{{ $movimiento->created_at->format('d/m H:i') }} · {{ $movimiento->user?->name ?? 'Sistema' }}{{ $movimiento->motivo ? " · {$movimiento->motivo}" : '' }}</span>
                                 </span>
                                 <span class="shrink-0 text-right">
-                                    <span @class(['block font-medium', 'text-red-700' => $movimiento->cantidad < 0, 'text-green-800' => $movimiento->cantidad > 0])>{{ $movimiento->cantidad > 0 ? '+' : '' }}{{ $elegido->unidad->formatear($movimiento->cantidad) }}</span>
-                                    <span class="block text-stone-600">Saldo {{ $elegido->unidad->formatear($movimiento->saldo) }}</span>
+                                    <span @class(['block font-medium', 'text-peligro' => $movimiento->cantidad < 0, 'text-exito' => $movimiento->cantidad > 0])>{{ $movimiento->cantidad > 0 ? '+' : '' }}{{ $elegido->unidad->formatear($movimiento->cantidad) }}</span>
+                                    <span class="block text-tinta-suave">Saldo {{ $elegido->unidad->formatear($movimiento->saldo) }}</span>
                                 </span>
                             </li>
                         @empty
-                            <li class="py-2 text-stone-600">Sin movimientos.</li>
+                            <li class="py-2 text-tinta-suave">Sin movimientos.</li>
                         @endforelse
                     </ul>
                 </section>
             @else
-                <p class="rounded-xl border border-stone-200 bg-white p-5 text-stone-600">Toca un insumo para registrar movimientos y ver su kardex.</p>
+                <x-vacio icono="insumo" class="max-xl:hidden">Toca un insumo para registrar movimientos y ver su kardex.</x-vacio>
             @endif
         </aside>
     </div>

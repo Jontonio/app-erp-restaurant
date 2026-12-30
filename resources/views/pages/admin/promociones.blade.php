@@ -172,24 +172,24 @@ new #[Title('Promociones')] class extends Component
 };
 ?>
 
-<main class="mx-auto flex max-w-5xl flex-col gap-6 p-4 py-8">
+<main class="pantalla">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-semibold">Promociones</h1>
-            <p class="text-stone-600">El precio baja solo en los días y horas que indiques. Si coinciden varias, vale la de menor precio.</p>
+            <h1 class="titulo">Promociones</h1>
+            <p class="text-tinta-suave">El precio baja solo en los días y horas que indiques. Si coinciden varias, vale la de menor precio.</p>
         </div>
         <x-selector-local :locales="$opcionesLocales" />
     </div>
 
     <x-aviso />
 
-    <form wire:submit="guardar" class="flex flex-col gap-5 rounded-xl border border-stone-200 bg-white p-5">
-        <h2 class="text-lg font-semibold">{{ $promocionId ? 'Cambiar promoción' : 'Nueva promoción' }}</h2>
+    <form wire:submit="guardar" class="flex flex-col gap-5 tarjeta p-5">
+        <h2 class="subtitulo">{{ $promocionId ? 'Cambiar promoción' : 'Nueva promoción' }}</h2>
 
         <div class="grid gap-4 sm:grid-cols-3">
             <x-campo nombre="nombre" etiqueta="Nombre" placeholder="Martes de brasa" />
             <x-campo nombre="tipo" etiqueta="Tipo">
-                <select id="tipo" wire:model.live="tipo" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                <select id="tipo" wire:model.live="tipo" class="control">
                     @foreach (App\Enums\TipoPromocion::cases() as $opcion)
                         <option value="{{ $opcion->value }}">{{ $opcion->etiqueta() }}</option>
                     @endforeach
@@ -202,13 +202,13 @@ new #[Title('Promociones')] class extends Component
             <legend class="mb-1 text-sm font-medium">Días</legend>
             <div class="flex flex-wrap gap-2">
                 @foreach ($nombresDias as $numero => $dia)
-                    <label class="flex min-h-11 items-center gap-2 rounded-lg border border-stone-300 px-3">
-                        <input type="checkbox" wire:model="dias" value="{{ $numero }}" class="size-4 accent-amber-700"> {{ $dia }}
+                    <label class="flex min-h-11 items-center gap-2 rounded-lg border border-borde-fuerte px-3">
+                        <input type="checkbox" wire:model="dias" value="{{ $numero }}" class="size-4"> {{ $dia }}
                     </label>
                 @endforeach
             </div>
             @error('dias')
-                <p class="text-sm text-red-700" role="alert">{{ $message }}</p>
+                <p class="text-sm text-peligro" role="alert">{{ $message }}</p>
             @enderror
         </fieldset>
 
@@ -223,30 +223,30 @@ new #[Title('Promociones')] class extends Component
             <legend class="mb-1 text-sm font-medium">Dónde vale</legend>
             <div class="flex flex-wrap gap-2">
                 @foreach (App\Enums\CanalVenta::cases() as $canal)
-                    <label class="flex min-h-11 items-center gap-2 rounded-lg border border-stone-300 px-3">
-                        <input type="checkbox" wire:model="canales" value="{{ $canal->value }}" class="size-4 accent-amber-700"> {{ $canal->etiqueta() }}
+                    <label class="flex min-h-11 items-center gap-2 rounded-lg border border-borde-fuerte px-3">
+                        <input type="checkbox" wire:model="canales" value="{{ $canal->value }}" class="size-4"> {{ $canal->etiqueta() }}
                     </label>
                 @endforeach
             </div>
             @error('canales')
-                <p class="text-sm text-red-700" role="alert">{{ $message }}</p>
+                <p class="text-sm text-peligro" role="alert">{{ $message }}</p>
             @enderror
         </fieldset>
 
         <fieldset x-data="{ busqueda: '' }" class="flex flex-col gap-2">
             <legend class="mb-1 text-sm font-medium">Platos incluidos</legend>
-            <input type="search" x-model="busqueda" placeholder="Buscar plato" aria-label="Buscar plato" autocomplete="off" class="min-h-11 rounded-lg border border-stone-300 px-3">
-            <div class="grid max-h-72 gap-x-4 overflow-y-auto rounded-lg border border-stone-200 p-2 sm:grid-cols-2">
+            <input type="search" x-model="busqueda" placeholder="Buscar plato" aria-label="Buscar plato" autocomplete="off" class="control">
+            <div class="grid max-h-72 gap-x-4 overflow-y-auto rounded-lg border border-borde p-2 sm:grid-cols-2">
                 @forelse ($opciones as $id => $opcion)
                     <label wire:key="variante-{{ $id }}" data-nombre="{{ Str::lower(Str::ascii($opcion)) }}" x-show="$el.dataset.nombre.includes(busqueda.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim())" class="flex min-h-11 items-center gap-2 px-2">
-                        <input type="checkbox" wire:model="variantes" value="{{ $id }}" class="size-4 accent-amber-700"> {{ $opcion }}
+                        <input type="checkbox" wire:model="variantes" value="{{ $id }}" class="size-4"> {{ $opcion }}
                     </label>
                 @empty
-                    <p class="p-2 text-stone-600">Este local todavía no tiene platos con precio.</p>
+                    <p class="p-2 text-tinta-suave">Este local todavía no tiene platos con precio.</p>
                 @endforelse
             </div>
             @error('variantes')
-                <p class="text-sm text-red-700" role="alert">{{ $message }}</p>
+                <p class="text-sm text-peligro" role="alert">{{ $message }}</p>
             @enderror
         </fieldset>
 
@@ -258,19 +258,19 @@ new #[Title('Promociones')] class extends Component
         </div>
     </form>
 
-    <ul class="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+    <ul class="divide-y divide-borde tarjeta">
         @forelse ($promociones as $promocion)
             <li wire:key="promocion-{{ $promocion->id }}" class="flex flex-wrap items-center gap-3 px-4 py-3">
                 <div class="grow">
                     <p class="font-medium">
                         {{ $promocion->nombre }}
                         @if (isset($vigentes[$promocion->id]))
-                            <span class="ml-2 rounded-full bg-green-100 px-2 py-0.5 text-sm text-green-900">Vale ahora</span>
+                            <span class="ml-2 rounded-full bg-exito-suave px-2 py-0.5 text-sm text-exito-fuerte">Vale ahora</span>
                         @elseif (! $promocion->activo)
-                            <span class="ml-2 text-sm font-normal text-red-700">Desactivada</span>
+                            <span class="ml-2 text-sm font-normal text-peligro">Desactivada</span>
                         @endif
                     </p>
-                    <p class="text-sm text-stone-600">
+                    <p class="text-sm text-tinta-suave">
                         {{ $promocion->tipo === App\Enums\TipoPromocion::Porcentaje ? (float) $promocion->valor.'% menos' : "S/ {$promocion->valor}" }}
                         · {{ count($promocion->dias) === 7 ? 'todos los días' : collect($promocion->dias)->map(fn ($dia) => $nombresDias[$dia])->join(', ') }}
                         · {{ $promocion->hora_inicio === null ? 'todo el día' : substr($promocion->hora_inicio, 0, 5).' a '.substr($promocion->hora_fin, 0, 5) }}
@@ -284,7 +284,7 @@ new #[Title('Promociones')] class extends Component
                 <x-boton type="button" tipo="secundario" wire:click="alternar({{ $promocion->id }})">{{ $promocion->activo ? 'Desactivar' : 'Activar' }}</x-boton>
             </li>
         @empty
-            <li class="px-4 py-3 text-stone-600">Este local todavía no tiene promociones.</li>
+            <li class="px-4 py-3 text-tinta-suave">Este local todavía no tiene promociones.</li>
         @endforelse
     </ul>
 </main>

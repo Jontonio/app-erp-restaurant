@@ -26,6 +26,7 @@ export default (config) => ({
     ahora: 0,
     aviso: '',
     error: '',
+    carritoVisible: true,
 
     init() {
         const guardado = leerJson(this.almacen, null);
@@ -163,6 +164,15 @@ export default (config) => ({
 
     get total() {
         return this.items.reduce((suma, item) => suma + this.calcular(item).precio * item.cantidad, 0);
+    },
+
+    get unidades() {
+        return this.items.reduce((suma, { cantidad }) => suma + cantidad, 0);
+    },
+
+    /** Cuántos de este plato, en cualquier presentación, hay por enviar. */
+    enCarrito(producto) {
+        return this.items.filter((item) => producto.variantes.some(({ id }) => id === item.variante_id)).reduce((suma, { cantidad }) => suma + cantidad, 0);
     },
 
     get puedeEnviar() {

@@ -5,6 +5,7 @@
 import './echo';
 import { devolverAlCarrito, estadoCola, iniciarCola, quitarDeCola } from './cola-envios';
 import { reducirFoto } from './foto';
+import { contraerMenu, enfocar, grupoMenu } from './menu';
 import pedido from './pedido';
 import { iniciarSinRed, sinRed } from './sin-red';
 import sonido from './sonido';
@@ -14,6 +15,9 @@ window.reducirFoto = reducirFoto;
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('pedido', pedido);
     window.Alpine.data('sonido', sonido);
+    window.Alpine.data('contraerMenu', contraerMenu);
+    window.Alpine.data('grupoMenu', grupoMenu);
+    window.Alpine.directive('enfocar', enfocar);
     window.Alpine.data('avisoCola', () => ({
         cola: estadoCola(),
         sinRed,

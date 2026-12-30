@@ -58,31 +58,34 @@ new #[Title('Agotados')] class extends Component
 };
 ?>
 
-<main wire:poll.30s x-data="{ busqueda: '' }" class="mx-auto flex max-w-3xl flex-col gap-4 p-4 py-8">
+<main wire:poll.30s x-data="{ busqueda: '' }" class="pantalla pantalla-angosta">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-semibold">Agotados</h1>
-            <p class="text-stone-600">Lo que marques deja de venderse en todas las tabletas del local.</p>
+            <h1 class="titulo">Agotados</h1>
+            <p class="text-tinta-suave">Lo que marques deja de venderse en todas las tabletas del local.</p>
         </div>
         <x-selector-local :locales="$opcionesLocales" />
     </div>
 
-    <input type="search" x-model="busqueda" placeholder="Buscar plato" aria-label="Buscar plato" autocomplete="off" class="min-h-12 rounded-lg border border-stone-300 bg-white px-4 text-lg">
+    <div class="relative">
+        <x-icono nombre="buscar" class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-tinta-tenue" />
+        <input type="search" x-model="busqueda" placeholder="Buscar plato" aria-label="Buscar plato" autocomplete="off" class="control min-h-12 w-full pr-4 pl-12 text-lg">
+    </div>
 
-    <ul class="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+    <ul class="divide-y divide-borde tarjeta">
         @forelse ($configuraciones as $configuracion)
             <li wire:key="producto-{{ $configuracion->id }}" data-nombre="{{ Str::lower(Str::ascii($configuracion->producto->nombre)) }}"
                 x-show="$el.dataset.nombre.includes(busqueda.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim())" class="flex items-center gap-4 px-4 py-3">
                 <span class="grow text-lg">{{ $configuracion->producto->nombre }}</span>
                 @if ($configuracion->agotado)
-                    <span class="font-semibold text-red-700">Agotado</span>
+                    <span class="insignia insignia-peligro">Agotado</span>
                     <x-boton type="button" tipo="secundario" wire:click="marcar({{ $configuracion->id }}, false)">Ya hay</x-boton>
                 @else
                     <x-boton type="button" tipo="secundario" wire:click="marcar({{ $configuracion->id }}, true)">Marcar agotado</x-boton>
                 @endif
             </li>
         @empty
-            <li class="px-4 py-3 text-stone-600">Este local no tiene productos en venta.</li>
+            <li class="px-4 py-3 text-tinta-suave">Este local no tiene productos en venta.</li>
         @endforelse
     </ul>
 </main>

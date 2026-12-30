@@ -353,11 +353,11 @@ new #[Title('Compras')] class extends Component
 
 @php($soles = fn ($monto) => 'S/ '.number_format((float) $monto, 2))
 
-<main class="mx-auto flex max-w-5xl flex-col gap-4 p-4 py-6">
+<main class="pantalla">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-semibold">Compras · {{ $local->nombre }}</h1>
-            <p class="text-stone-600">Suben el stock de insumos y de productos por unidad. Una compra errada se anula y se registra otra.</p>
+            <h1 class="titulo">Compras · {{ $local->nombre }}</h1>
+            <p class="text-tinta-suave">Suben el stock de insumos y de productos por unidad. Una compra errada se anula y se registra otra.</p>
         </div>
         <x-selector-local :locales="$opcionesLocales" />
     </div>
@@ -365,16 +365,16 @@ new #[Title('Compras')] class extends Component
     <x-aviso />
 
     @if ($registrando)
-        <form wire:submit="guardar" class="flex flex-col gap-4 rounded-xl border border-stone-200 bg-white p-5">
-            <h2 class="text-lg font-semibold">Nueva compra</h2>
+        <form wire:submit="guardar" class="flex flex-col gap-4 tarjeta p-5">
+            <h2 class="subtitulo">Nueva compra</h2>
 
             @if ($proveedores->isEmpty())
-                <p class="text-stone-600">Primero crea un <a href="{{ route('proveedores') }}" class="text-amber-800 underline">proveedor</a>.</p>
+                <p class="text-tinta-suave">Primero crea un <a href="{{ route('proveedores') }}" class="enlace">proveedor</a>.</p>
             @endif
 
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <x-campo nombre="proveedorId" etiqueta="Proveedor">
-                    <select id="proveedorId" wire:model="proveedorId" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                    <select id="proveedorId" wire:model="proveedorId" class="control">
                         <option value="">Elige…</option>
                         @foreach ($proveedores as $proveedor)
                             <option value="{{ $proveedor->id }}">{{ $proveedor->nombre }}</option>
@@ -382,7 +382,7 @@ new #[Title('Compras')] class extends Component
                     </select>
                 </x-campo>
                 <x-campo nombre="comprobante" etiqueta="Comprobante">
-                    <select id="comprobante" wire:model.live="comprobante" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                    <select id="comprobante" wire:model.live="comprobante" class="control">
                         @foreach (App\Enums\ComprobanteCompra::cases() as $opcion)
                             <option value="{{ $opcion->value }}">{{ $opcion->etiqueta() }}</option>
                         @endforeach
@@ -396,10 +396,10 @@ new #[Title('Compras')] class extends Component
 
             <div class="flex flex-col gap-3">
                 @foreach ($lineas as $i => $linea)
-                    <fieldset wire:key="linea-{{ $clave }}-{{ $i }}" class="grid grid-cols-2 items-start gap-3 rounded-lg border border-stone-200 p-3 md:grid-cols-[2fr_1fr_1fr_1fr_auto]">
+                    <fieldset wire:key="linea-{{ $clave }}-{{ $i }}" class="grid grid-cols-2 items-start gap-3 rounded-lg border border-borde p-3 md:grid-cols-[2fr_1fr_1fr_1fr_auto]">
                         <div class="col-span-2 md:col-span-1">
                             <x-campo nombre="lineas.{{ $i }}.articulo" etiqueta="Qué compraste">
-                                <select id="lineas.{{ $i }}.articulo" wire:model.live="lineas.{{ $i }}.articulo" class="min-h-11 w-full rounded-lg border border-stone-300 bg-white px-3">
+                                <select id="lineas.{{ $i }}.articulo" wire:model.live="lineas.{{ $i }}.articulo" class="control w-full">
                                     <option value="">Elige…</option>
                                     <optgroup label="Insumos">
                                         @foreach ($insumos as $insumo)
@@ -420,11 +420,11 @@ new #[Title('Compras')] class extends Component
                         <div class="flex flex-col gap-1">
                             <label class="flex min-h-11 items-center gap-2 text-sm md:mt-6"><input type="checkbox" wire:model="lineas.{{ $i }}.con_igv" class="size-5"> Lleva IGV</label>
                             @if (count($lineas) > 1)
-                                <button type="button" wire:click="quitarLinea({{ $i }})" class="min-h-11 text-left text-sm text-amber-800 underline">Quitar</button>
+                                <button type="button" wire:click="quitarLinea({{ $i }})" class="min-h-11 text-left text-sm enlace">Quitar</button>
                             @endif
                         </div>
                         @if ($ingresos[$i])
-                            <p class="col-span-full text-sm text-stone-600">Sube el stock en <strong>{{ $ingresos[$i] }}</strong></p>
+                            <p class="col-span-full text-sm text-tinta-suave">Sube el stock en <strong>{{ $ingresos[$i] }}</strong></p>
                         @endif
                     </fieldset>
                 @endforeach
@@ -438,7 +438,7 @@ new #[Title('Compras')] class extends Component
                 </div>
                 @if ($turnos->isNotEmpty())
                     <x-campo nombre="turnoId" etiqueta="¿Se pagó con efectivo de la caja?" ayuda="Si eliges un turno, queda como gasto de ese turno.">
-                        <select id="turnoId" wire:model="turnoId" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                        <select id="turnoId" wire:model="turnoId" class="control">
                             <option value="">No</option>
                             @foreach ($turnos as $turno)
                                 <option value="{{ $turno->id }}">Sí, de {{ $turno->caja->nombre }} ({{ $turno->user->name }})</option>
@@ -448,10 +448,10 @@ new #[Title('Compras')] class extends Component
                 @endif
             </div>
 
-            <p class="text-lg">Total: <strong>{{ $soles($totalEscrito) }}</strong> <span class="text-sm text-stone-600">Debe coincidir con el comprobante.</span></p>
+            <p class="text-lg">Total: <strong>{{ $soles($totalEscrito) }}</strong> <span class="text-sm text-tinta-suave">Debe coincidir con el comprobante.</span></p>
 
             @error('compra')
-                <p class="text-red-700" role="alert">{{ $message }}</p>
+                <p class="text-peligro" role="alert">{{ $message }}</p>
             @enderror
 
             <div class="flex gap-3">
@@ -460,30 +460,30 @@ new #[Title('Compras')] class extends Component
             </div>
         </form>
     @elseif ($elegida)
-        <section class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5">
+        <section wire:key="compra-elegida-{{ $elegida->id }}" x-enfocar class="scroll-mt-20 flex flex-col gap-3 tarjeta p-5">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                    <h2 class="break-words text-lg font-semibold">{{ $elegida->codigo() }} · {{ $elegida->proveedor->nombre }}</h2>
-                    <p class="text-sm text-stone-600">{{ $elegida->fecha->format('d/m/Y') }} · registrada por {{ $elegida->user->name }} el {{ $elegida->created_at->format('d/m H:i') }}{{ $elegida->turno ? " · pagada con la caja, turno de {$elegida->turno->user->name}" : '' }}</p>
+                    <h2 class="break-words subtitulo">{{ $elegida->codigo() }} · {{ $elegida->proveedor->nombre }}</h2>
+                    <p class="text-sm text-tinta-suave">{{ $elegida->fecha->format('d/m/Y') }} · registrada por {{ $elegida->user->name }} el {{ $elegida->created_at->format('d/m H:i') }}{{ $elegida->turno ? " · pagada con la caja, turno de {$elegida->turno->user->name}" : '' }}</p>
                 </div>
-                <button type="button" wire:click="cerrar" class="min-h-11 px-2 text-sm text-amber-800 underline">Cerrar</button>
+                <button type="button" wire:click="cerrar" class="min-h-11 px-2 text-sm enlace">Cerrar</button>
             </div>
 
             @if ($elegida->anulada())
-                <p class="rounded-lg bg-red-50 px-4 py-3 text-red-800">Anulada el {{ $elegida->anulada_at->format('d/m/Y H:i') }}: {{ $elegida->motivo_anulacion }}</p>
+                <p class="rounded-lg bg-peligro-suave px-4 py-3 text-peligro-fuerte">Anulada el {{ $elegida->anulada_at->format('d/m/Y H:i') }}: {{ $elegida->motivo_anulacion }}</p>
             @endif
 
-            <ul class="divide-y divide-stone-200">
+            <ul class="divide-y divide-borde">
                 @foreach ($elegida->items as $item)
                     <li wire:key="item-{{ $item->id }}" class="flex justify-between gap-3 py-2">
                         <span class="min-w-0 break-words">
                             <span class="block font-medium">{{ $item->nombre() }}</span>
-                            <span class="block text-sm text-stone-600">{{ (float) $item->cantidad }} × {{ $item->unidad()->formatear($item->contenido) }} = {{ $item->unidad()->formatear($item->unidades) }}</span>
+                            <span class="block text-sm text-tinta-suave">{{ (float) $item->cantidad }} × {{ $item->unidad()->formatear($item->contenido) }} = {{ $item->unidad()->formatear($item->unidades) }}</span>
                         </span>
                         <span class="shrink-0 text-right">
                             <span class="block font-medium">{{ $soles($item->importe) }}</span>
                             @if ((float) $item->igv > 0)
-                                <span class="block text-sm text-stone-600">IGV {{ $soles($item->igv) }}</span>
+                                <span class="block text-sm text-tinta-suave">IGV {{ $soles($item->igv) }}</span>
                             @endif
                         </span>
                     </li>
@@ -492,10 +492,10 @@ new #[Title('Compras')] class extends Component
             <p class="text-right">IGV {{ $soles($elegida->igv) }} · <strong>Total {{ $soles($elegida->total) }}</strong></p>
 
             @unless ($elegida->anulada())
-                <form wire:submit="anular" wire:confirm="¿Anular esta compra? Se quitará del stock lo que sumó." class="flex flex-wrap items-start gap-3 border-t border-stone-200 pt-3">
+                <form wire:submit="anular" wire:confirm="¿Anular esta compra? Se quitará del stock lo que sumó." class="flex flex-wrap items-start gap-3 border-t border-borde pt-3">
                     <x-campo nombre="motivo" etiqueta="Motivo para anularla" placeholder="Cantidad equivocada" />
                     <div class="pt-6"><x-boton tipo="secundario" wire:loading.attr="disabled" wire:target="anular">Anular compra</x-boton></div>
-                    <p class="w-full text-sm text-stone-600">Si ya usaste parte, el saldo puede quedar en negativo hasta que registres la compra correcta.
+                    <p class="w-full text-sm text-tinta-suave">Si ya usaste parte, el saldo puede quedar en negativo hasta que registres la compra correcta.
                         @if ($elegida->turno)
                             {{ $elegida->turno->estaAbierto() ? 'El efectivo vuelve al turno.' : 'Ese turno ya cerró: su arqueo no cambia. Si te devuelven el dinero, regístralo como ingreso en la caja.' }}
                         @endif
@@ -505,30 +505,30 @@ new #[Title('Compras')] class extends Component
         </section>
     @endif
 
-    <section class="rounded-xl border border-stone-200 bg-white">
-        <div class="flex flex-wrap items-center gap-4 border-b border-stone-200 p-4">
+    <section class="tarjeta">
+        <div class="flex flex-wrap items-center gap-4 border-b border-borde p-4">
             <label class="flex items-center gap-2 text-sm font-medium">
                 Mes
-                <input type="month" wire:model.live="mes" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                <input type="month" wire:model.live="mes" class="control">
             </label>
             <p>Comprado: <strong>{{ $soles($comprado) }}</strong></p>
             @unless ($registrando)
                 <x-boton type="button" class="ml-auto" wire:click="nueva">Nueva compra</x-boton>
             @endunless
         </div>
-        <ul class="divide-y divide-stone-200">
+        <ul class="divide-y divide-borde">
             @forelse ($compras as $compra)
                 <li wire:key="compra-{{ $compra->id }}">
-                    <button type="button" wire:click="ver({{ $compra->id }})" @class(['flex min-h-11 w-full justify-between gap-3 px-4 py-3 text-left hover:bg-stone-50', 'bg-amber-50' => $compra->id === $compraId])>
+                    <button type="button" wire:click="ver({{ $compra->id }})" @class(['flex min-h-11 w-full justify-between gap-3 px-4 py-3 text-left hover:bg-marca-50', 'bg-marca-50' => $compra->id === $compraId])>
                         <span class="min-w-0 break-words">
                             <span class="block font-medium">{{ $compra->proveedor->nombre }}</span>
-                            <span class="block text-sm text-stone-600">{{ $compra->fecha->format('d/m') }} · {{ $compra->codigo() }}{{ $compra->anulada() ? ' · anulada' : '' }}</span>
+                            <span class="block text-sm text-tinta-suave">{{ $compra->fecha->format('d/m') }} · {{ $compra->codigo() }}{{ $compra->anulada() ? ' · anulada' : '' }}</span>
                         </span>
-                        <span @class(['shrink-0 font-medium', 'text-stone-500 line-through' => $compra->anulada()])>{{ $soles($compra->total) }}</span>
+                        <span @class(['shrink-0 font-medium', 'text-tinta-tenue line-through' => $compra->anulada()])>{{ $soles($compra->total) }}</span>
                     </button>
                 </li>
             @empty
-                <li class="px-4 py-3 text-stone-600">No hay compras en {{ $desde->translatedFormat('F \d\e Y') }}.</li>
+                <li class="px-4 py-3 text-tinta-suave">No hay compras en {{ $desde->translatedFormat('F \d\e Y') }}.</li>
             @endforelse
         </ul>
     </section>

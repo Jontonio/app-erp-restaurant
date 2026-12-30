@@ -157,30 +157,30 @@ new #[Title('Impresoras')] class extends Component
 };
 ?>
 
-<main class="mx-auto flex max-w-5xl flex-col gap-6 p-4 py-8">
+<main class="pantalla">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-semibold">Impresoras</h1>
-            <p class="text-stone-600">Ticketeras térmicas del local. Los tickets salen solos desde la PC que tenga el programa.</p>
+            <h1 class="titulo">Impresoras</h1>
+            <p class="text-tinta-suave">Ticketeras térmicas del local. Los tickets salen solos desde la PC que tenga el programa.</p>
         </div>
         <x-selector-local :locales="$opcionesLocales" />
     </div>
 
     <x-aviso />
 
-    <section class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5">
-        <h2 class="text-lg font-semibold">1. Programa en la PC del local</h2>
-        <p wire:poll.10s @class(['text-green-800' => $programaActivo, 'text-red-700' => ! $programaActivo])>
+    <section class="flex flex-col gap-3 tarjeta p-5">
+        <h2 class="subtitulo">1. Programa en la PC del local</h2>
+        <p wire:poll.10s @class(['text-exito' => $programaActivo, 'text-peligro' => ! $programaActivo])>
             {{ $programaActivo ? 'Conectado.' : ($vinculado ? 'Sin conexión: abre el programa en la PC.' : 'Todavía no se instaló.') }}
         </p>
         <ol class="flex list-decimal flex-col gap-2 pl-5">
-            <li>En esa PC con Windows, <a href="{{ route('admin.impresoras.programa') }}" class="text-amber-800 underline">descarga el programa</a> en la carpeta Descargas.</li>
+            <li>En esa PC con Windows, <a href="{{ route('admin.impresoras.programa') }}" class="enlace">descarga el programa</a> en la carpeta Descargas.</li>
             <li>Genera el comando, cópialo, abre PowerShell desde el menú Inicio, pégalo y presiona Enter.</li>
         </ol>
         @if ($comando)
             <div class="flex flex-col gap-2" x-data="{ copiado: false }">
-                <textarea x-ref="comando" readonly rows="4" aria-label="Comando para instalar" class="w-full rounded-lg border border-stone-300 bg-stone-50 p-3 font-mono text-sm">{{ $comando }}</textarea>
-                <p class="text-sm text-stone-600">Se muestra una sola vez y contiene la clave del local: no la compartas.</p>
+                <textarea x-ref="comando" readonly rows="4" aria-label="Comando para instalar" class="w-full rounded-lg border border-borde-fuerte bg-lienzo p-3 font-mono text-sm">{{ $comando }}</textarea>
+                <p class="text-sm text-tinta-suave">Se muestra una sola vez y contiene la clave del local: no la compartas.</p>
                 <x-boton type="button" class="self-start" x-on:click="$refs.comando.select(); document.execCommand('copy'); copiado = true"><span x-text="copiado ? 'Copiado' : 'Copiar comando'">Copiar comando</span></x-boton>
             </div>
         @elseif ($vinculado)
@@ -190,12 +190,12 @@ new #[Title('Impresoras')] class extends Component
         @endif
     </section>
 
-    <form wire:submit="guardar" class="flex flex-col gap-4 rounded-xl border border-stone-200 bg-white p-5">
-        <h2 class="text-lg font-semibold">{{ $impresoraId ? 'Editar ticketera' : '2. Agregar ticketera' }}</h2>
+    <form wire:submit="guardar" class="flex flex-col gap-4 tarjeta p-5">
+        <h2 class="subtitulo">{{ $impresoraId ? 'Editar ticketera' : '2. Agregar ticketera' }}</h2>
         <div class="grid gap-4 sm:grid-cols-2">
             <x-campo nombre="nombre" etiqueta="Nombre" placeholder="Caja" />
             <x-campo nombre="conexion" etiqueta="Conexión">
-                <select id="conexion" wire:model.live="conexion" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                <select id="conexion" wire:model.live="conexion" class="control">
                     @foreach (App\Enums\ConexionImpresora::cases() as $opcion)
                         <option value="{{ $opcion->value }}">{{ $opcion->etiqueta() }}</option>
                     @endforeach
@@ -207,7 +207,7 @@ new #[Title('Impresoras')] class extends Component
                 <x-campo wire:key="destino-windows" nombre="destino" etiqueta="Nombre en Windows" placeholder="EPSON TM-T20III Receipt" ayuda="Igual que en Configuración › Impresoras de esa PC." />
             @endif
             <x-campo nombre="columnas" etiqueta="Ancho del papel">
-                <select id="columnas" wire:model="columnas" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                <select id="columnas" wire:model="columnas" class="control">
                     <option value="48">80 mm (48 letras)</option>
                     <option value="42">80 mm (42 letras)</option>
                     <option value="32">58 mm (32 letras)</option>
@@ -232,12 +232,12 @@ new #[Title('Impresoras')] class extends Component
         </div>
     </form>
 
-    <ul class="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+    <ul class="divide-y divide-borde tarjeta">
         @forelse ($impresoras as $impresora)
             <li wire:key="impresora-{{ $impresora->id }}" class="flex flex-wrap items-center gap-3 px-4 py-3">
                 <div class="grow">
                     <p class="font-medium">{{ $impresora->nombre }}{{ $impresora->activo ? '' : ' · desactivada' }}</p>
-                    <p class="text-sm text-stone-600">
+                    <p class="text-sm text-tinta-suave">
                         {{ $impresora->destino }} ·
                         {{ collect([$impresora->notas_venta ? 'boletas, facturas y notas de venta' : null, $impresora->precuentas ? 'precuentas' : null, ...$impresora->estaciones->map(fn ($estacion) => "comandas de {$estacion->nombre}")])->filter()->join(', ') ?: 'no imprime nada todavía' }}
                     </p>
@@ -249,7 +249,7 @@ new #[Title('Impresoras')] class extends Component
                 <x-boton type="button" tipo="secundario" wire:click="alternar({{ $impresora->id }})">{{ $impresora->activo ? 'Desactivar' : 'Activar' }}</x-boton>
             </li>
         @empty
-            <li class="px-4 py-3 text-stone-600">Este local todavía no tiene ticketeras.</li>
+            <li class="px-4 py-3 text-tinta-suave">Este local todavía no tiene ticketeras.</li>
         @endforelse
     </ul>
 </main>

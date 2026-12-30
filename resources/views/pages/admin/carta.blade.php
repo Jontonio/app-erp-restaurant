@@ -133,16 +133,16 @@ new #[Title('Carta')] class extends Component
 };
 ?>
 
-<main class="mx-auto flex max-w-5xl flex-col gap-6 p-4 py-8">
+<main class="pantalla">
     <div class="flex flex-wrap items-center justify-between gap-4">
-        <h1 class="text-2xl font-semibold">Carta</h1>
+        <h1 class="titulo">Carta</h1>
         <div class="flex flex-wrap items-center gap-3">
             <x-selector-local :locales="$opcionesLocales" />
             @if ($puedeComun)
-                <a href="{{ route('admin.importar', ['local' => $localId]) }}" class="inline-flex min-h-11 items-center rounded-lg border border-stone-300 bg-white px-4 font-medium hover:bg-stone-100">Importar desde Excel</a>
+                <a href="{{ route('admin.importar', ['local' => $localId]) }}" class="boton boton-secundario">Importar desde Excel</a>
             @endif
             @if ($puedeComun && $categorias->isNotEmpty())
-                <a href="{{ route('admin.producto.nuevo', ['local' => $localId]) }}" class="inline-flex min-h-11 items-center rounded-lg bg-amber-700 px-4 font-medium text-white hover:bg-amber-800">Nuevo producto</a>
+                <a href="{{ route('admin.producto.nuevo', ['local' => $localId]) }}" class="boton boton-principal">Nuevo producto</a>
             @endif
         </div>
     </div>
@@ -150,13 +150,13 @@ new #[Title('Carta')] class extends Component
     <x-aviso />
 
     @if ($puedeComun && $categorias->isEmpty())
-        <form wire:submit="usarPlantilla" class="flex flex-wrap items-end gap-4 rounded-xl border-2 border-amber-700 bg-white p-5">
+        <form wire:submit="usarPlantilla" class="flex flex-wrap items-end gap-4 rounded-xl border-2 border-marca-700 bg-superficie p-5">
             <div class="basis-full">
-                <h2 class="text-lg font-semibold">Empieza con una carta de ejemplo</h2>
-                <p class="text-stone-600">Trae platos, presentaciones y estaciones comunes de tu rubro, sin precios. Después cambias o desactivas lo que no vendas.</p>
+                <h2 class="subtitulo">Empieza con una carta de ejemplo</h2>
+                <p class="text-tinta-suave">Trae platos, presentaciones y estaciones comunes de tu rubro, sin precios. Después cambias o desactivas lo que no vendas.</p>
             </div>
             <x-campo nombre="rubro" etiqueta="Rubro">
-                <select id="rubro" wire:model="rubro" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                <select id="rubro" wire:model="rubro" class="control">
                     @foreach (App\Enums\Rubro::cases() as $opcion)
                         <option value="{{ $opcion->value }}">{{ $opcion->etiqueta() }}</option>
                     @endforeach
@@ -167,7 +167,7 @@ new #[Title('Carta')] class extends Component
     @endif
 
     @if ($puedeComun)
-        <form wire:submit="guardarCategoria" class="flex flex-wrap items-start gap-4 rounded-xl border border-stone-200 bg-white p-5">
+        <form wire:submit="guardarCategoria" class="flex flex-wrap items-start gap-4 tarjeta p-5">
             <x-campo nombre="nombre" :etiqueta="$categoriaId ? 'Cambiar nombre de la categoría' : 'Nueva categoría'" placeholder="Pollos a la brasa" />
             <div class="flex gap-3 pt-6">
                 <x-boton tipo="secundario" wire:loading.attr="disabled">Guardar categoría</x-boton>
@@ -177,7 +177,7 @@ new #[Title('Carta')] class extends Component
             </div>
         </form>
     @else
-        <p class="rounded-lg border border-stone-200 bg-white px-4 py-3 text-stone-600">
+        <p class="rounded-lg border border-borde bg-superficie px-4 py-3 text-tinta-suave">
             Los nombres y opciones son comunes a todos los locales y los cambia el dueño. Tú puedes cambiar los precios, la estación y la disponibilidad de tu local.
         </p>
     @endif
@@ -185,10 +185,10 @@ new #[Title('Carta')] class extends Component
     @forelse ($categorias as $categoria)
         <section wire:key="categoria-{{ $categoria->id }}" class="flex flex-col gap-2">
             <div class="flex flex-wrap items-center gap-2">
-                <h2 class="mr-auto text-lg font-semibold">
+                <h2 class="mr-auto subtitulo">
                     {{ $categoria->nombre }}
                     @unless ($categoria->activo)
-                        <span class="text-sm font-normal text-red-700">(oculta)</span>
+                        <span class="insignia insignia-neutra">Oculta</span>
                     @endunless
                 </h2>
                 @if ($puedeComun)
@@ -200,7 +200,7 @@ new #[Title('Carta')] class extends Component
                 @endif
             </div>
 
-            <ul class="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+            <ul class="divide-y divide-borde tarjeta">
                 @forelse ($categoria->productos as $producto)
                     @php
                         $configuracion = $producto->configuraciones->first();
@@ -209,17 +209,17 @@ new #[Title('Carta')] class extends Component
                             ->filter(fn ($par) => $par[1] !== null);
                     @endphp
                     <li wire:key="producto-{{ $producto->id }}">
-                        <a href="{{ route('admin.producto', ['producto' => $producto, 'local' => $localId]) }}" class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-stone-50">
+                        <a href="{{ route('admin.producto', ['producto' => $producto, 'local' => $localId]) }}" class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-marca-50">
                             <span class="grow">
                                 <span class="block font-medium">{{ $producto->nombre }}</span>
-                                <span class="block text-sm text-stone-600">
+                                <span class="block text-sm text-tinta-suave">
                                     {{ $producto->esCombo() ? 'Combo' : ($configuracion?->estacion?->nombre ?? 'Sin estación') }}
                                     @foreach ($precios as [$nombreVariante, $precio])
                                         · {{ $nombreVariante }} S/ {{ $precio->precio }}
                                     @endforeach
                                 </span>
                             </span>
-                            <span @class(['text-sm', 'text-green-800' => $producto->activo && $configuracion?->disponible && $precios->isNotEmpty(), 'text-red-700' => ! ($producto->activo && $configuracion?->disponible && $precios->isNotEmpty())])>
+                            <span @class(['insignia', 'insignia-exito' => $producto->activo && $configuracion?->disponible && $precios->isNotEmpty(), 'insignia-alerta' => ! ($producto->activo && $configuracion?->disponible && $precios->isNotEmpty())])>
                                 {{ match (true) {
                                     ! $producto->activo => 'Desactivado',
                                     ! $configuracion?->disponible => 'No se vende aquí',
@@ -230,11 +230,11 @@ new #[Title('Carta')] class extends Component
                         </a>
                     </li>
                 @empty
-                    <li class="px-4 py-3 text-stone-600">Sin productos.</li>
+                    <li class="px-4 py-3 text-tinta-suave">Sin productos.</li>
                 @endforelse
             </ul>
         </section>
     @empty
-        <p class="text-stone-600">Empieza creando una categoría, por ejemplo “Pollos a la brasa”.</p>
+        <p class="text-tinta-suave">Empieza creando una categoría, por ejemplo “Pollos a la brasa”.</p>
     @endforelse
 </main>

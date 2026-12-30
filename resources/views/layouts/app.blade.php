@@ -23,19 +23,30 @@
 
         {{-- PWA: la tableta instala el sistema como app (RNF-10) --}}
         <link rel="manifest" href="/manifest.webmanifest">
-        <meta name="theme-color" content="#b45309">
+        <meta name="theme-color" content="#381028">
         <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/icons/icono-192.png">
 
         <title>{{ $title ?? config('app.name') }}</title>
 
+        {{-- Antes de pintar, para que el menú no salte de ancho. --}}
+        <script>try { document.documentElement.dataset.menu = JSON.parse(localStorage.getItem('erp-menu')) || 'ancho' } catch { }</script>
+
+        @fonts
         @vite(['resources/css/app.css', 'resources/js/app.js'])
 
         @livewireStyles
     </head>
-    <body class="min-h-screen bg-stone-50 text-stone-900 antialiased">
+    <body class="min-h-screen bg-lienzo text-tinta antialiased">
+        @php($conMenu = auth(request()->is('plataforma', 'plataforma/*') ? 'plataforma' : 'web')->check())
+
+        @if ($conMenu)
+            <a href="#contenido" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-superficie focus:px-4 focus:py-3 focus:font-medium">Saltar al contenido</a>
+        @endif
+
         <x-barra />
 
+        <div id="contenido" tabindex="-1" @class(['outline-none', 'pb-24 lg:pb-0 lg:pl-64 angosto:pl-18 print:p-0' => $conMenu])>
         <x-aviso-cola />
 
         {{-- Solo en páginas de una empresa: el panel de plataforma no tiene empresa activa. --}}
@@ -44,6 +55,7 @@
         @endif
 
         {{ $slot }}
+        </div>
 
         @livewireScripts
     </body>

@@ -134,11 +134,11 @@ new #[Title('Envíos a SUNAT')] class extends Component
 };
 ?>
 
-<main wire:poll.10s class="mx-auto flex max-w-5xl flex-col gap-6 p-4 py-6">
+<main wire:poll.10s class="pantalla">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-semibold">Envíos a SUNAT · {{ $local->nombre }}</h1>
-            <p class="text-stone-600">Se mandan solos. Aquí ves qué respondió SUNAT.</p>
+            <h1 class="titulo">Envíos a SUNAT · {{ $local->nombre }}</h1>
+            <p class="text-tinta-suave">Se mandan solos. Aquí ves qué respondió SUNAT.</p>
         </div>
         <x-selector-local :locales="$opcionesLocales" />
     </div>
@@ -147,57 +147,57 @@ new #[Title('Envíos a SUNAT')] class extends Component
     <x-avisos-sunat :$avisos :$local :enlace="false" />
 
     @error('envio')
-        <p class="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-red-900" role="alert">{{ $message }}</p>
+        <p class="aviso-peligro rounded-lg border px-4 py-3" role="alert">{{ $message }}</p>
     @enderror
 
     <fieldset class="flex flex-wrap gap-2">
         <legend class="sr-only">Mostrar</legend>
-        <label @class(['flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm', 'border-amber-600 bg-amber-50' => $estado === '', 'border-stone-300 bg-white' => $estado !== ''])>
+        <label class="opcion">
             <input type="radio" wire:model.live="estado" value=""> Todos ({{ $cuentas->sum() }})
         </label>
         @foreach (App\Enums\EstadoSunat::cases() as $opcion)
-            <label wire:key="estado-{{ $opcion->value }}" @class(['flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm', 'border-amber-600 bg-amber-50' => $estado === $opcion->value, 'border-stone-300 bg-white' => $estado !== $opcion->value])>
+            <label wire:key="estado-{{ $opcion->value }}" class="opcion">
                 <input type="radio" wire:model.live="estado" value="{{ $opcion->value }}"> {{ $opcion->etiqueta() }} ({{ $cuentas->get($opcion->value, 0) }})
             </label>
         @endforeach
     </fieldset>
 
-    <section class="rounded-xl border border-stone-200 bg-white px-5">
-        <ul class="flex flex-col divide-y divide-stone-200">
+    <section class="tarjeta px-5">
+        <ul class="flex flex-col divide-y divide-borde">
             @forelse ($envios as $envio)
                 @php($pendiente = $envio->estado === App\Enums\EstadoSunat::Pendiente)
                 <li wire:key="envio-{{ $envio->id }}" class="flex flex-wrap items-center gap-3 py-3">
                     <div class="min-w-0 grow basis-64">
-                        <p class="font-medium">{{ $envio->comprobante->codigo() }} · S/ {{ $envio->comprobante->total }}@if ($envio->prueba) <span class="text-sm font-normal text-stone-600">(prueba)</span>@endif</p>
-                        <p class="text-sm text-stone-600">{{ $envio->comprobante->emitido_at->format('d/m/Y H:i') }} · {{ $envio->comprobante->cliente_nombre }}</p>
+                        <p class="font-medium">{{ $envio->comprobante->codigo() }} · S/ {{ $envio->comprobante->total }}@if ($envio->prueba) <span class="text-sm font-normal text-tinta-suave">(prueba)</span>@endif</p>
+                        <p class="text-sm text-tinta-suave">{{ $envio->comprobante->emitido_at->format('d/m/Y H:i') }} · {{ $envio->comprobante->cliente_nombre }}</p>
                         @if ($envio->mensaje)
-                            <p @class(['text-sm break-words', 'text-stone-600' => $pendiente || $envio->estado === App\Enums\EstadoSunat::Aceptado, 'text-red-700' => in_array($envio->estado, App\Enums\EstadoSunat::conProblema(), true)])>{{ $envio->mensaje }}{{ $envio->codigo ? " (código {$envio->codigo})" : '' }}</p>
+                            <p @class(['text-sm break-words', 'text-tinta-suave' => $pendiente || $envio->estado === App\Enums\EstadoSunat::Aceptado, 'text-peligro' => in_array($envio->estado, App\Enums\EstadoSunat::conProblema(), true)])>{{ $envio->mensaje }}{{ $envio->codigo ? " (código {$envio->codigo})" : '' }}</p>
                         @endif
                         @foreach ($envio->observaciones ?? [] as $i => $observacion)
-                            <p wire:key="observacion-{{ $envio->id }}-{{ $i }}" class="text-sm break-words text-amber-800">Observación: {{ $observacion }}</p>
+                            <p wire:key="observacion-{{ $envio->id }}-{{ $i }}" class="text-sm break-words text-marca-700">Observación: {{ $observacion }}</p>
                         @endforeach
                         @if ($pendiente)
-                            <p class="text-sm text-stone-600">Último día: {{ $envio->vence_at->format('d/m/Y') }}@if ($envio->intentos) · {{ $envio->intentos === 1 ? '1 intento' : "{$envio->intentos} intentos" }}@endif</p>
+                            <p class="text-sm text-tinta-suave">Último día: {{ $envio->vence_at->format('d/m/Y') }}@if ($envio->intentos) · {{ $envio->intentos === 1 ? '1 intento' : "{$envio->intentos} intentos" }}@endif</p>
                         @endif
                     </div>
                     <span @class([
-                        'rounded-full px-3 py-1 text-sm font-medium',
-                        'bg-green-100 text-green-900' => $envio->estado === App\Enums\EstadoSunat::Aceptado,
-                        'bg-amber-100 text-amber-900' => $pendiente,
-                        'bg-red-100 text-red-900' => in_array($envio->estado, App\Enums\EstadoSunat::conProblema(), true),
+                        'insignia',
+                        'insignia-exito' => $envio->estado === App\Enums\EstadoSunat::Aceptado,
+                        'insignia-alerta' => $pendiente,
+                        'insignia-peligro' => in_array($envio->estado, App\Enums\EstadoSunat::conProblema(), true),
                     ])>{{ $envio->estado->etiqueta() }}</span>
                     @if ($envio->con_constancia || $envio->resumen?->con_constancia)
-                        <button type="button" wire:click="constancia({{ $envio->id }})" class="min-h-11 px-2 text-amber-800 underline">Constancia</button>
+                        <button type="button" wire:click="constancia({{ $envio->id }})" class="min-h-11 px-2 enlace">Constancia</button>
                     @endif
                     @if (($pendiente && $envio->resumen_id === null) || $envio->estado === App\Enums\EstadoSunat::Revisar)
                         <x-boton type="button" tipo="secundario" wire:click="reintentar({{ $envio->id }})" wire:loading.attr="disabled">Enviar ahora</x-boton>
                     @endif
                     @if (in_array($envio->estado, [App\Enums\EstadoSunat::Rechazado, App\Enums\EstadoSunat::Vencido], true) && $envio->comprobante->origen === null && $envio->comprobante->anulacion === null)
-                        <a href="{{ route('caja.corregir', ['local' => $local->id, 'numero' => $envio->comprobante->codigo()]) }}" class="inline-flex min-h-11 items-center px-2 text-amber-800 underline">Emitir otro</a>
+                        <a href="{{ route('caja.corregir', ['local' => $local->id, 'numero' => $envio->comprobante->codigo()]) }}" class="inline-flex min-h-11 items-center px-2 enlace">Emitir otro</a>
                     @endif
                 </li>
             @empty
-                <li class="py-4 text-stone-600">No hay comprobantes para mostrar.</li>
+                <li class="py-4 text-tinta-suave">No hay comprobantes para mostrar.</li>
             @endforelse
         </ul>
     </section>
@@ -205,29 +205,29 @@ new #[Title('Envíos a SUNAT')] class extends Component
     {{ $envios->links() }}
 
     @if ($bajas->isNotEmpty())
-        <section class="rounded-xl border border-stone-200 bg-white px-5">
-            <h2 class="pt-4 text-lg font-semibold">Bajas</h2>
-            <ul class="flex flex-col divide-y divide-stone-200">
+        <section class="tarjeta px-5">
+            <h2 class="pt-4 subtitulo">Bajas</h2>
+            <ul class="flex flex-col divide-y divide-borde">
                 @foreach ($bajas as $baja)
                     @php($conProblema = in_array($baja->estado, App\Enums\EstadoSunat::conProblema(), true))
                     <li wire:key="baja-{{ $baja->id }}" class="flex flex-wrap items-center gap-3 py-3">
                         <div class="min-w-0 grow basis-64">
                             <p class="font-medium">Baja de {{ $baja->comprobante->codigo() }} · S/ {{ $baja->comprobante->total }}</p>
-                            <p class="text-sm text-stone-600">{{ $baja->created_at->format('d/m/Y H:i') }} · {{ $baja->motivo }}</p>
+                            <p class="text-sm text-tinta-suave">{{ $baja->created_at->format('d/m/Y H:i') }} · {{ $baja->motivo }}</p>
                             @if ($baja->mensaje)
-                                <p @class(['text-sm break-words', 'text-red-700' => $conProblema, 'text-stone-600' => ! $conProblema])>{{ $baja->mensaje }}{{ $baja->codigo ? " (código {$baja->codigo})" : '' }}</p>
+                                <p @class(['text-sm break-words', 'text-peligro' => $conProblema, 'text-tinta-suave' => ! $conProblema])>{{ $baja->mensaje }}{{ $baja->codigo ? " (código {$baja->codigo})" : '' }}</p>
                             @elseif ($baja->estado === App\Enums\EstadoSunat::Pendiente)
-                                <p class="text-sm text-stone-600">Sale cuando SUNAT acepte el comprobante. Último día: {{ $baja->vence_at->format('d/m/Y') }}</p>
+                                <p class="text-sm text-tinta-suave">Sale cuando SUNAT acepte el comprobante. Último día: {{ $baja->vence_at->format('d/m/Y') }}</p>
                             @endif
                         </div>
                         <span @class([
-                            'rounded-full px-3 py-1 text-sm font-medium',
-                            'bg-green-100 text-green-900' => $baja->estado === App\Enums\EstadoSunat::Aceptado,
-                            'bg-amber-100 text-amber-900' => $baja->estado === App\Enums\EstadoSunat::Pendiente,
-                            'bg-red-100 text-red-900' => $conProblema,
+                            'insignia',
+                            'insignia-exito' => $baja->estado === App\Enums\EstadoSunat::Aceptado,
+                            'insignia-alerta' => $baja->estado === App\Enums\EstadoSunat::Pendiente,
+                            'insignia-peligro' => $conProblema,
                         ])>{{ $baja->estado->etiqueta() }}</span>
                         @if ($baja->resumen?->con_constancia)
-                            <button type="button" wire:click="constanciaBaja({{ $baja->id }})" class="min-h-11 px-2 text-amber-800 underline">Constancia</button>
+                            <button type="button" wire:click="constanciaBaja({{ $baja->id }})" class="min-h-11 px-2 enlace">Constancia</button>
                         @endif
                         @if ($baja->estado === App\Enums\EstadoSunat::Revisar)
                             <x-boton type="button" tipo="secundario" wire:click="reintentarBaja({{ $baja->id }})" wire:loading.attr="disabled">Enviar ahora</x-boton>

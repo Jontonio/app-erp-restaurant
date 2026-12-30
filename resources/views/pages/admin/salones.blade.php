@@ -213,9 +213,9 @@ new #[Title('Salones y mesas')] class extends Component
 };
 ?>
 
-<main class="mx-auto flex max-w-5xl flex-col gap-6 p-4 py-8">
+<main class="pantalla">
     <div class="flex flex-wrap items-center justify-between gap-4">
-        <h1 class="text-2xl font-semibold">Salones y mesas</h1>
+        <h1 class="titulo">Salones y mesas</h1>
         <x-selector-local :locales="$opcionesLocales" />
     </div>
 
@@ -228,43 +228,43 @@ new #[Title('Salones y mesas')] class extends Component
         <div class="flex flex-wrap gap-2" role="group" aria-label="Salones">
             @foreach ($salones as $opcion)
                 <button type="button" wire:key="salon-{{ $opcion->id }}" wire:click="elegirSalon({{ $opcion->id }})" aria-pressed="{{ $opcion->id === $salonId ? 'true' : 'false' }}"
-                    @class(['min-h-11 rounded-lg px-4 font-medium', 'bg-amber-700 text-white' => $opcion->id === $salonId, 'border border-stone-300 bg-white' => $opcion->id !== $salonId])>
+                    class="pestana">
                     {{ $opcion->nombre }}{{ $opcion->activo ? '' : ' (oculto)' }}
                 </button>
             @endforeach
         </div>
     @else
-        <p class="text-stone-600">Crea el primer salón para dibujar sus mesas.</p>
+        <p class="text-tinta-suave">Crea el primer salón para dibujar sus mesas.</p>
     @endif
 
     @if ($salon)
         <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
             <div class="grow overflow-x-auto">
-                <div class="grid min-w-2xl grid-cols-8 gap-2 rounded-xl border border-stone-200 bg-white p-3">
+                <div class="grid min-w-2xl grid-cols-8 gap-2 tarjeta p-3">
                     @for ($fila = 1; $fila <= App\Models\Salon::FILAS; $fila++)
                         @for ($columna = 1; $columna <= App\Models\Salon::COLUMNAS; $columna++)
                             @php($enCelda = $porCelda->get("{$columna}-{$fila}"))
                             @if ($enCelda)
                                 <button type="button" wire:key="celda-{{ $columna }}-{{ $fila }}" wire:click="editarMesa({{ $enCelda->id }})"
-                                    @class(['h-16 rounded-lg border-2 text-center', 'border-amber-700 bg-amber-100' => $enCelda->id === $mesaId, 'border-stone-400 bg-stone-50' => $enCelda->id !== $mesaId, 'opacity-50' => ! $enCelda->activo])>
+                                    @class(['h-16 rounded-lg border-2 text-center', 'border-marca-700 bg-marca-100' => $enCelda->id === $mesaId, 'border-borde-fuerte bg-lienzo' => $enCelda->id !== $mesaId, 'opacity-50' => ! $enCelda->activo])>
                                     <span class="block font-semibold">{{ $enCelda->nombre }}</span>
-                                    <span class="block text-xs text-stone-600">{{ $enCelda->activo ? $enCelda->capacidad.' pers.' : 'oculta' }}</span>
+                                    <span class="block text-xs text-tinta-suave">{{ $enCelda->activo ? $enCelda->capacidad.' pers.' : 'oculta' }}</span>
                                 </button>
                             @elseif ($mesa)
                                 <button type="button" wire:key="celda-{{ $columna }}-{{ $fila }}" wire:click="moverMesa({{ $columna }}, {{ $fila }})" aria-label="Mover a columna {{ $columna }}, fila {{ $fila }}"
-                                    class="h-16 rounded-lg border border-dashed border-amber-400 hover:bg-amber-50"></button>
+                                    class="h-16 rounded-lg border border-dashed border-alerta-borde hover:bg-marca-50"></button>
                             @else
-                                <div wire:key="celda-{{ $columna }}-{{ $fila }}" class="h-16 rounded-lg border border-dashed border-stone-200"></div>
+                                <div wire:key="celda-{{ $columna }}-{{ $fila }}" class="h-16 rounded-lg border border-dashed border-borde"></div>
                             @endif
                         @endfor
                     @endfor
                 </div>
             </div>
 
-            <form wire:submit="guardarMesa" class="flex w-full shrink-0 flex-col gap-4 rounded-xl border border-stone-200 bg-white p-5 lg:w-64">
-                <h2 class="text-lg font-semibold">{{ $mesa ? "Mesa {$mesa->nombre}" : 'Nueva mesa' }}</h2>
+            <form wire:submit="guardarMesa" class="flex w-full shrink-0 flex-col gap-4 tarjeta p-5 lg:w-64">
+                <h2 class="subtitulo">{{ $mesa ? "Mesa {$mesa->nombre}" : 'Nueva mesa' }}</h2>
                 @if ($mesa)
-                    <p class="text-sm text-stone-600">Toca una celda vacía para moverla.</p>
+                    <p class="text-sm text-tinta-suave">Toca una celda vacía para moverla.</p>
                 @endif
                 <x-campo nombre="nombre" etiqueta="Número o nombre" maxlength="10" />
                 <x-campo nombre="capacidad" etiqueta="Personas" type="number" min="1" max="50" />
@@ -279,7 +279,7 @@ new #[Title('Salones y mesas')] class extends Component
         <div class="flex flex-wrap items-center gap-3">
             <x-boton type="button" tipo="secundario" wire:click="alternarSalon">{{ $salon->activo ? "Ocultar {$salon->nombre}" : "Mostrar {$salon->nombre}" }}</x-boton>
             @error('salon')
-                <p class="text-sm text-red-700" role="alert">{{ $message }}</p>
+                <p class="text-sm text-peligro" role="alert">{{ $message }}</p>
             @enderror
         </div>
     @endif

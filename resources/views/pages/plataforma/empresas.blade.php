@@ -86,19 +86,19 @@ new #[Title('Empresas')] class extends Component
 };
 ?>
 
-<main class="mx-auto flex max-w-5xl flex-col gap-6 p-4 py-8">
-    <h1 class="text-2xl font-semibold">Empresas</h1>
+<main class="pantalla">
+    <h1 class="titulo">Empresas</h1>
     <x-aviso />
     <x-estado-respaldos :problema="$respaldos['problema']" :ultima="$respaldos['ultima']" />
 
-    <form wire:submit="crear" class="flex flex-col gap-4 rounded-xl border border-stone-200 bg-white p-5">
-        <h2 class="text-lg font-semibold">Nueva empresa</h2>
+    <form wire:submit="crear" class="flex flex-col gap-4 tarjeta p-5">
+        <h2 class="subtitulo">Nueva empresa</h2>
 
         <div class="grid gap-4 sm:grid-cols-2">
             <x-campo nombre="ruc" etiqueta="RUC" inputmode="numeric" maxlength="11" />
             <x-campo nombre="razonSocial" etiqueta="Razón social" />
             <x-campo nombre="rubro" etiqueta="Rubro">
-                <select id="rubro" wire:model="rubro" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                <select id="rubro" wire:model="rubro" class="control">
                     @foreach (App\Enums\Rubro::cases() as $opcion)
                         <option value="{{ $opcion->value }}">{{ $opcion->etiqueta() }}</option>
                     @endforeach
@@ -114,14 +114,14 @@ new #[Title('Empresas')] class extends Component
         <div><x-boton wire:loading.attr="disabled">Crear empresa</x-boton></div>
     </form>
 
-    <ul class="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+    <ul class="divide-y divide-borde tarjeta">
         @forelse ($empresas as $empresa)
             <li wire:key="empresa-{{ $empresa->id }}" class="px-4 py-3">
                 <p class="font-medium">{{ $empresa->razon_social }}</p>
-                <p class="text-sm text-stone-600">RUC {{ $empresa->ruc }} · {{ $empresa->rubro->etiqueta() }} · {{ $empresa->estado->value }}</p>
+                <p class="text-sm text-tinta-suave">RUC {{ $empresa->ruc }} · {{ $empresa->rubro->etiqueta() }} · {{ $empresa->estado->value }}</p>
             </li>
         @empty
-            <li class="px-4 py-3 text-stone-600">Todavía no hay empresas.</li>
+            <li class="px-4 py-3 text-tinta-suave">Todavía no hay empresas.</li>
         @endforelse
     </ul>
 </main>

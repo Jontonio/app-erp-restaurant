@@ -171,61 +171,84 @@ new #[Title('Mesas')] class extends Component
 ?>
 
 {{-- La revisión periódica cubre los avisos que se pierdan y actualiza los tiempos. --}}
-<main wire:poll.20s class="mx-auto flex max-w-6xl flex-col gap-4 p-4 py-6">
+<main wire:poll.20s class="pantalla">
     <div class="flex flex-wrap items-center justify-between gap-4">
-        <h1 class="text-2xl font-semibold">Mesas · {{ $local->nombre }}</h1>
+        <h1 class="titulo">Mesas · {{ $local->nombre }}</h1>
         <x-selector-local :locales="$opcionesLocales" />
     </div>
 
     @if ($salones->isEmpty())
-        <p class="text-stone-600">
+        <x-vacio icono="mesa">
             Este local todavía no tiene mesas.
             @can(App\Enums\Permiso::GestionarSalones->value)
-                <a href="{{ route('admin.salones') }}" class="text-amber-800 underline">Dibujar el salón</a>
+                <a href="{{ route('admin.salones') }}" class="enlace">Dibujar el salón</a>
             @endcan
-        </p>
+        </x-vacio>
     @else
-        <div wire:key="plano-{{ $local->id }}" x-data="{ salon: {{ $salones->first()->id }} }" class="flex flex-col gap-4 lg:flex-row lg:items-start">
-            <div class="flex grow flex-col gap-4 overflow-x-auto">
-                @if ($salones->count() > 1)
-                    <div class="flex flex-wrap gap-2" role="group" aria-label="Salones">
-                        @foreach ($salones as $salon)
-                            <button type="button" wire:key="pestana-{{ $salon->id }}" x-on:click="salon = {{ $salon->id }}" x-bind:aria-pressed="salon === {{ $salon->id }}"
-                                x-bind:class="salon === {{ $salon->id }} ? 'bg-amber-700 text-white' : 'border border-stone-300 bg-white'"
-                                class="min-h-11 rounded-lg px-4 font-medium">
-                                {{ $salon->nombre }} ({{ $salon->mesas->whereNull('pedido_actual_id')->count() }} libres)
-                            </button>
-                        @endforeach
-                    </div>
-                @endif
+        @php
+            $todas = $salones->flatMap->mesas;
+            $porCobrar = $todas->filter(fn ($mesa) => $mesa->pedidoActual?->estado === App\Enums\EstadoPedido::PorCobrar)->count();
+            $libres = $todas->whereNull('pedido_actual_id')->count();
+            $ocupadas = $todas->count() - $libres - $porCobrar;
+        @endphp
+
+        <div wire:key="plano-{{ $local->id }}" x-data="{ salon: {{ $salones->first()->id }} }" @class(['flex flex-col gap-5 xl:flex-row xl:items-start', 'max-xl:pb-80' => $elegida !== null])>
+            <div class="flex min-w-0 grow flex-col gap-4">
+                <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                    @if ($salones->count() > 1)
+                        <div class="flex flex-wrap gap-2" role="group" aria-label="Salones">
+                            @foreach ($salones as $salon)
+                                <button type="button" wire:key="pestana-{{ $salon->id }}" x-on:click="salon = {{ $salon->id }}" x-bind:aria-pressed="salon === {{ $salon->id }}" class="pestana">
+                                    {{ $salon->nombre }} ({{ $salon->mesas->whereNull('pedido_actual_id')->count() }} libres)
+                                </button>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    <ul class="flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Estado del local">
+                        <li class="flex items-center gap-2"><span class="size-3 rounded-sm border-2 border-exito bg-superficie" aria-hidden="true"></span> {{ $libres }} {{ $libres === 1 ? 'libre' : 'libres' }}</li>
+                        <li class="flex items-center gap-2"><span class="size-3 rounded-sm bg-alerta" aria-hidden="true"></span> {{ $ocupadas }} {{ $ocupadas === 1 ? 'ocupada' : 'ocupadas' }}</li>
+                        <li class="flex items-center gap-2"><span class="size-3 rounded-sm bg-info" aria-hidden="true"></span> {{ $porCobrar }} por cobrar</li>
+                    </ul>
+                </div>
 
                 @if ($modo)
-                    <p class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3" role="status">
-                        {{ $modo === 'cambiar' ? "Toca la mesa libre a la que pasa la mesa {$elegida?->nombre}." : "Toca la mesa que se une a la mesa {$elegida?->nombre}." }}
+                    <p class="aviso aviso-alerta" role="status">
+                        <x-icono nombre="mesa" class="mt-0.5" />
+                        <span>{{ $modo === 'cambiar' ? "Toca la mesa libre a la que pasa la mesa {$elegida?->nombre}." : "Toca la mesa que se une a la mesa {$elegida?->nombre}." }}</span>
                     </p>
                 @endif
 
+                {{-- En celular las mesas van seguidas; desde tableta, en el lugar que tienen en el salón. --}}
                 @foreach ($salones as $salon)
-                    <div wire:key="salon-{{ $salon->id }}" x-show="salon === {{ $salon->id }}" class="grid min-w-2xl grid-cols-8 gap-2 rounded-xl border border-stone-200 bg-white p-3">
+                    <div wire:key="salon-{{ $salon->id }}" x-show="salon === {{ $salon->id }}" class="tarjeta grid grid-cols-3 gap-3 p-3 sm:grid-cols-8 sm:gap-x-2 sm:gap-y-3 sm:p-4">
                         @foreach ($salon->mesas as $mesa)
                             @php($pedido = $mesa->pedidoActual)
-                            <button type="button" wire:key="mesa-{{ $mesa->id }}" wire:click="tocar({{ $mesa->id }})" data-mesa="{{ $mesa->nombre }}"
-                                style="grid-column: {{ $mesa->columna }}; grid-row: {{ $mesa->fila }}"
+                            <button type="button" wire:key="mesa-{{ $mesa->id }}" wire:click="tocar({{ $mesa->id }})" data-mesa="{{ $mesa->nombre }}" aria-pressed="{{ $mesa->id === $mesaId ? 'true' : 'false' }}"
+                                style="--columna: {{ $mesa->columna }}; --fila: {{ $mesa->fila }}"
                                 @class([
-                                    'flex h-20 flex-col items-center justify-center rounded-lg border-2 p-1',
-                                    'border-green-600 bg-green-50' => $pedido === null,
-                                    'border-amber-600 bg-amber-100' => $pedido?->estado === App\Enums\EstadoPedido::Abierto,
-                                    'border-blue-700 bg-blue-100' => $pedido?->estado === App\Enums\EstadoPedido::PorCobrar,
-                                    'ring-4 ring-stone-800' => $mesa->id === $mesaId,
+                                    'relative my-1.5 flex h-24 min-w-0 flex-col items-center justify-center rounded-lg border-2 p-1 transition-shadow hover:shadow-md sm:col-[var(--columna)] sm:row-[var(--fila)]',
+                                    'border-exito bg-superficie text-exito-fuerte' => $pedido === null,
+                                    'border-alerta bg-alerta-suave text-alerta-fuerte' => $pedido?->estado === App\Enums\EstadoPedido::Abierto,
+                                    'border-info bg-info text-white' => $pedido?->estado === App\Enums\EstadoPedido::PorCobrar,
+                                    'outline-4 outline-offset-2 outline-marca-700' => $mesa->id === $mesaId,
                                 ])>
-                                <span class="text-lg leading-tight font-semibold">{{ $mesa->nombre }}</span>
-                                <span class="text-xs">{{ match ($pedido?->estado) {
+                                {{-- Sillas: arriba y abajo, según las personas que entran. --}}
+                                @foreach (['-top-2' => intdiv($mesa->capacidad + 1, 2), '-bottom-2' => intdiv($mesa->capacidad, 2)] as $lado => $sillas)
+                                    <span class="absolute {{ $lado }} inset-x-2 flex justify-center gap-1.5" aria-hidden="true">
+                                        @for ($silla = 0; $silla < min(4, $sillas); $silla++)
+                                            <span @class(['h-1.5 w-3 rounded-full', 'bg-exito-borde' => $pedido === null, 'bg-alerta' => $pedido?->estado === App\Enums\EstadoPedido::Abierto, 'bg-info' => $pedido?->estado === App\Enums\EstadoPedido::PorCobrar])></span>
+                                        @endfor
+                                    </span>
+                                @endforeach
+                                <span class="max-w-full truncate font-titulo text-xl leading-tight font-semibold">{{ $mesa->nombre }}</span>
+                                <span class="text-xs font-medium">{{ match ($pedido?->estado) {
                                     null => 'Libre',
                                     App\Enums\EstadoPedido::PorCobrar => 'Por cobrar',
                                     default => 'Ocupada',
                                 } }}</span>
                                 @if ($pedido)
-                                    <span class="text-xs text-stone-600">
+                                    <span class="max-w-full truncate text-xs">
                                         {{ $pedido->mesas->count() > 1 ? 'con '.$pedido->mesas->where('id', '!=', $mesa->id)->pluck('nombre')->join(', ') : (int) $pedido->created_at->diffInMinutes(now()).' min' }}
                                     </span>
                                 @endif
@@ -235,30 +258,39 @@ new #[Title('Mesas')] class extends Component
                 @endforeach
             </div>
 
-            <aside class="flex w-full shrink-0 flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5 lg:w-72">
+            {{-- En celular y tableta es una hoja pegada abajo: siempre a la vista y el plano conserva su ancho. --}}
+            <aside aria-label="Mesa elegida" @class([
+                'z-20 flex w-full shrink-0 flex-col gap-3 border border-borde bg-superficie p-5 xl:sticky xl:top-6 xl:w-80 xl:rounded-xl xl:shadow-tarjeta',
+                'max-xl:fixed max-xl:right-0 max-xl:max-h-[60vh] max-xl:w-auto max-xl:overflow-y-auto max-xl:rounded-t-2xl max-xl:shadow-flotante max-lg:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-lg:left-0 lg:max-xl:bottom-0 lg:max-xl:left-64 angosto:max-xl:left-18' => $elegida !== null,
+                'max-xl:hidden' => $elegida === null,
+            ])>
                 @if ($elegida === null)
-                    <p class="text-stone-600">Toca una mesa para ver su cuenta.</p>
+                    <x-icono nombre="mesa" class="size-7 text-marca-600" />
+                    <p class="text-tinta-suave">Toca una mesa para ver su cuenta.</p>
                 @else
                     @php($pedido = $elegida->pedidoActual)
-                    <div>
-                        <h2 class="text-lg font-semibold">Mesa {{ $elegida->nombre }}</h2>
-                        @if ($pedido)
-                            <p class="text-sm text-stone-600">Pedido {{ $pedido->numero }} · {{ $pedido->mozo->name }} · {{ $pedido->created_at->format('H:i') }}</p>
-                            @if ($pedido->mesas->count() > 1)
-                                <p class="text-sm text-stone-600">Mesas unidas: {{ $pedido->mesas->pluck('nombre')->join(', ') }}</p>
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <h2 class="font-titulo text-xl font-semibold">Mesa {{ $elegida->nombre }}</h2>
+                            @if ($pedido)
+                                <p class="text-sm text-tinta-suave">Pedido {{ $pedido->numero }} · {{ $pedido->mozo->name }} · {{ $pedido->created_at->format('H:i') }}</p>
+                                @if ($pedido->mesas->count() > 1)
+                                    <p class="text-sm text-tinta-suave">Mesas unidas: {{ $pedido->mesas->pluck('nombre')->join(', ') }}</p>
+                                @endif
+                                <p class="cifra mt-2">S/ {{ $pedido->total }}</p>
+                            @else
+                                <p class="text-sm text-tinta-suave">Libre · {{ $elegida->capacidad }} personas</p>
                             @endif
-                            <p class="mt-2 text-xl font-semibold">S/ {{ $pedido->total }}</p>
-                        @else
-                            <p class="text-sm text-stone-600">Libre · {{ $elegida->capacidad }} personas</p>
-                        @endif
+                        </div>
+                        <button type="button" wire:click="soltar" class="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-lg hover:bg-marca-50"><x-icono nombre="cerrar" /><span class="sr-only">Cerrar el detalle de la mesa</span></button>
                     </div>
 
                     @error('mesa')
-                        <p class="text-red-700" role="alert">{{ $message }}</p>
+                        <p class="aviso aviso-peligro" role="alert"><x-icono nombre="alerta" class="mt-0.5" /> <span>{{ $message }}</span></p>
                     @enderror
 
                     @if ($pedido && ! $modo && ! $porUnir)
-                        <a href="{{ route('pedido', $pedido) }}" class="flex min-h-11 items-center justify-center rounded-lg bg-amber-700 px-4 font-medium text-white hover:bg-amber-800">
+                        <a href="{{ route('pedido', $pedido) }}" class="boton boton-principal">
                             {{ $puedeAtender && $pedido->estado === App\Enums\EstadoPedido::Abierto ? 'Agregar platos' : 'Ver la cuenta' }}
                         </a>
                     @endif

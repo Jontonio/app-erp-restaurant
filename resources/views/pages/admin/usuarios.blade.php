@@ -121,9 +121,9 @@ new #[Title('Usuarios')] class extends Component
 };
 ?>
 
-<main class="mx-auto flex max-w-5xl flex-col gap-6 p-4 py-8">
+<main class="pantalla">
     <div class="flex items-center justify-between gap-4">
-        <h1 class="text-2xl font-semibold">Usuarios</h1>
+        <h1 class="titulo">Usuarios</h1>
         @unless ($abierto)
             <x-boton type="button" wire:click="nuevo">Nuevo usuario</x-boton>
         @endunless
@@ -133,13 +133,13 @@ new #[Title('Usuarios')] class extends Component
 
     @if ($abierto)
         <form wire:submit="guardar" x-data="{ conPin: @js(array_column(App\Enums\Rol::personal(), 'value')) }"
-            class="flex max-w-lg flex-col gap-4 rounded-xl border border-stone-200 bg-white p-5">
-            <h2 class="text-lg font-semibold">{{ $usuarioId ? 'Editar usuario' : 'Nuevo usuario' }}</h2>
+            class="flex max-w-lg flex-col gap-4 tarjeta p-5">
+            <h2 class="subtitulo">{{ $usuarioId ? 'Editar usuario' : 'Nuevo usuario' }}</h2>
 
             <x-campo nombre="name" etiqueta="Nombre" />
 
             <x-campo nombre="rol" etiqueta="Rol">
-                <select id="rol" wire:model="rol" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                <select id="rol" wire:model="rol" class="control">
                     @foreach ($roles as $opcion)
                         <option value="{{ $opcion->value }}">{{ $opcion->etiqueta() }}</option>
                     @endforeach
@@ -163,10 +163,10 @@ new #[Title('Usuarios')] class extends Component
                     </label>
                 @endforeach
                 @error('locales')
-                    <p class="text-sm text-red-700" role="alert">{{ $message }}</p>
+                    <p class="text-sm text-peligro" role="alert">{{ $message }}</p>
                 @enderror
                 @error('locales.*')
-                    <p class="text-sm text-red-700" role="alert">{{ $message }}</p>
+                    <p class="text-sm text-peligro" role="alert">{{ $message }}</p>
                 @enderror
             </fieldset>
 
@@ -181,17 +181,17 @@ new #[Title('Usuarios')] class extends Component
         </form>
     @endif
 
-    <ul class="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+    <ul class="divide-y divide-borde tarjeta">
         @foreach ($usuarios as $usuario)
             <li wire:key="usuario-{{ $usuario->id }}" class="flex items-center gap-4 px-4 py-3">
                 <div class="grow">
                     <p class="font-medium">
                         {{ $usuario->name }}
                         @unless ($usuario->activo)
-                            <span class="text-sm font-normal text-red-700">(desactivado)</span>
+                            <span class="insignia insignia-neutra">Desactivado</span>
                         @endunless
                     </p>
-                    <p class="text-sm text-stone-600">{{ $usuario->rol()?->etiqueta() ?? 'Sin rol' }} · {{ $usuario->locales->pluck('nombre')->join(', ') }}</p>
+                    <p class="text-sm text-tinta-suave">{{ $usuario->rol()?->etiqueta() ?? 'Sin rol' }} · {{ $usuario->locales->pluck('nombre')->join(', ') }}</p>
                 </div>
                 @can('update', $usuario)
                     <x-boton type="button" tipo="secundario" wire:click="editar({{ $usuario->id }})">Editar</x-boton>

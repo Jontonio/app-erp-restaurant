@@ -81,9 +81,9 @@ new class extends Component
 };
 ?>
 
-<div wire:poll.30s="revisar" x-data="sonido" x-on:sonar.window="sonar()" class="mx-auto flex max-w-6xl flex-col gap-2 px-4">
+<div wire:poll.30s="revisar" x-data="sonido" x-on:sonar.window="sonar()" class="mx-auto flex max-w-7xl flex-col gap-2 px-4 sm:px-6 lg:px-8">
     @foreach ($porPedido as $pedidoId => $items)
-        <div wire:key="listo-{{ $pedidoId }}" role="status" class="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-green-600 bg-green-50 px-4 py-3">
+        <div wire:key="listo-{{ $pedidoId }}" role="status" class="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-exito bg-exito-suave px-4 py-3">
             <p class="grow">
                 <strong>Listo · {{ $items->first()->pedido->destino() }}:</strong>
                 {{ $items->map(fn ($item) => "{$item->cantidad} {$item->titulo()}")->join(', ') }}

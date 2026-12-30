@@ -615,14 +615,14 @@ new #[Title('Caja')] class extends Component
 
 @php($soles = fn ($monto) => 'S/ '.number_format((float) $monto, 2))
 
-<main wire:poll.30s class="mx-auto flex max-w-6xl flex-col gap-4 p-4 py-6">
+<main wire:poll.30s class="pantalla">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-semibold">Caja · {{ $local->nombre }}</h1>
+            <h1 class="titulo">Caja · {{ $local->nombre }}</h1>
             @if ($turno)
-                <p class="text-stone-600">{{ $turno->caja->nombre }} · turno desde las {{ $turno->abierto_at->format('H:i') }} · inicial {{ $soles($turno->monto_inicial) }}</p>
+                <p class="text-tinta-suave">{{ $turno->caja->nombre }} · turno desde las {{ $turno->abierto_at->format('H:i') }} · inicial {{ $soles($turno->monto_inicial) }}</p>
             @else
-                <p class="text-stone-600">Abre tu turno con el efectivo que hay en la caja.</p>
+                <p class="text-tinta-suave">Abre tu turno con el efectivo que hay en la caja.</p>
             @endif
         </div>
         <x-selector-local :locales="$opcionesLocales" />
@@ -631,7 +631,7 @@ new #[Title('Caja')] class extends Component
     <x-aviso />
 
     @if ($impresion['problema'])
-        <p class="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-red-900" role="alert">
+        <p class="aviso-peligro rounded-lg border px-4 py-3" role="alert">
             {{ $impresion['problema'] }} <a href="{{ route('impresion', ['local' => $local->id]) }}" class="underline">Ver la cola</a>
         </p>
     @endif
@@ -639,10 +639,10 @@ new #[Title('Caja')] class extends Component
     <x-avisos-sunat :avisos="$avisosSunat" :local="$local" />
 
     @if ($turnoCerrado)
-        <section class="flex flex-col gap-1 rounded-xl border border-stone-200 bg-white p-5" role="status">
-            <h2 class="text-lg font-semibold">Turno cerrado{{ $turnoCerrado->user_id === auth()->id() ? '' : " · {$turnoCerrado->user->name}" }}</h2>
+        <section class="flex flex-col gap-1 tarjeta p-5" role="status">
+            <h2 class="subtitulo">Turno cerrado{{ $turnoCerrado->user_id === auth()->id() ? '' : " · {$turnoCerrado->user->name}" }}</h2>
             <p>Esperado {{ $soles($turnoCerrado->efectivo_esperado) }} · contado {{ $soles($turnoCerrado->efectivo_contado) }}</p>
-            <p @class(['font-semibold', 'text-green-800' => (float) $turnoCerrado->diferencia === 0.0, 'text-red-700' => (float) $turnoCerrado->diferencia !== 0.0])>
+            <p @class(['font-semibold', 'text-exito' => (float) $turnoCerrado->diferencia === 0.0, 'text-peligro' => (float) $turnoCerrado->diferencia !== 0.0])>
                 {{ (float) $turnoCerrado->diferencia === 0.0 ? 'La caja cuadra.' : ((float) $turnoCerrado->diferencia > 0 ? 'Sobran ' : 'Faltan ').$soles(abs((float) $turnoCerrado->diferencia)) }}
             </p>
         </section>
@@ -653,13 +653,13 @@ new #[Title('Caja')] class extends Component
             <x-arqueo :turno="$turnoAjeno" />
         </div>
     @elseif ($turnosDeOtros->isNotEmpty())
-        <section class="rounded-xl border border-stone-200 bg-white p-5">
-            <h2 class="text-lg font-semibold">Turnos abiertos de otros cajeros</h2>
-            <ul class="flex flex-col divide-y divide-stone-200 text-sm">
+        <section class="tarjeta p-5">
+            <h2 class="subtitulo">Turnos abiertos de otros cajeros</h2>
+            <ul class="flex flex-col divide-y divide-borde text-sm">
                 @foreach ($turnosDeOtros as $otro)
                     <li wire:key="otro-{{ $otro->id }}" class="flex items-center justify-between gap-3 py-2">
                         <span>{{ $otro->caja->nombre }} · {{ $otro->user->name }} · desde {{ $otro->abierto_at->format('d/m H:i') }}</span>
-                        <button type="button" wire:click="empezarCierreAjeno({{ $otro->id }})" class="min-h-11 px-2 text-amber-800 underline">Contar y cerrar</button>
+                        <button type="button" wire:click="empezarCierreAjeno({{ $otro->id }})" class="min-h-11 px-2 enlace">Contar y cerrar</button>
                     </li>
                 @endforeach
             </ul>
@@ -668,13 +668,13 @@ new #[Title('Caja')] class extends Component
 
     @if (! $turno)
         <div class="grid gap-4 md:grid-cols-2 md:items-start">
-            <form wire:submit="abrirTurno" class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5">
-                <h2 class="text-lg font-semibold">Abrir turno</h2>
+            <form wire:submit="abrirTurno" class="flex flex-col gap-3 tarjeta p-5">
+                <h2 class="subtitulo">Abrir turno</h2>
                 @if ($cajas->isEmpty())
-                    <p class="text-stone-600">Este local no tiene cajas.{{ $puedeGestionar ? ' Crea una a la derecha.' : ' Pide a un administrador que cree una.' }}</p>
+                    <p class="text-tinta-suave">Este local no tiene cajas.{{ $puedeGestionar ? ' Crea una a la derecha.' : ' Pide a un administrador que cree una.' }}</p>
                 @else
                     <x-campo nombre="cajaId" etiqueta="Caja">
-                        <select id="cajaId" wire:model="cajaId" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                        <select id="cajaId" wire:model="cajaId" class="control">
                             <option value="">Elige la caja…</option>
                             @foreach ($cajas as $caja)
                                 <option value="{{ $caja->id }}" @disabled($caja->turnoAbierto)>{{ $caja->nombre }}{{ $caja->turnoAbierto ? " · en uso por {$caja->turnoAbierto->user->name}" : '' }}</option>
@@ -687,39 +687,43 @@ new #[Title('Caja')] class extends Component
             </form>
 
             @if ($puedeGestionar)
-                <form wire:submit="crearCaja" class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5">
-                    <h2 class="text-lg font-semibold">Nueva caja</h2>
-                    <p class="text-sm text-stone-600">Cada caja numera sus notas de venta con su propia serie.</p>
+                <form wire:submit="crearCaja" class="flex flex-col gap-3 tarjeta p-5">
+                    <h2 class="subtitulo">Nueva caja</h2>
+                    <p class="text-sm text-tinta-suave">Cada caja numera sus notas de venta con su propia serie.</p>
                     <x-campo nombre="nuevaCaja" etiqueta="Nombre" placeholder="Caja 2" />
                     <x-boton tipo="secundario" wire:loading.attr="disabled">Crear caja</x-boton>
                 </form>
             @endif
         </div>
     @else
-        <div class="grid gap-4 lg:grid-cols-[1fr_26rem] lg:items-start">
-            <section class="flex flex-col gap-4">
-                <div class="overflow-x-auto rounded-xl border border-stone-200 bg-white">
+        <div class="grid gap-4 xl:grid-cols-[1fr_26rem] xl:items-start">
+            <section class="flex min-w-0 flex-col gap-4">
+                <div class="tarjeta overflow-x-auto">
+                    <h2 class="subtitulo border-b border-borde px-4 py-3">Cuentas por cobrar</h2>
                     <table class="w-full text-left">
-                        <thead class="border-b border-stone-200 text-sm text-stone-600">
+                        <thead class="border-b border-borde bg-lienzo text-sm text-tinta-suave">
                             <tr>
-                                <th class="px-4 py-3 font-medium">Cuenta</th>
-                                <th class="px-4 py-3 font-medium">Total</th>
-                                <th class="px-4 py-3 font-medium">Falta</th>
+                                <th scope="col" class="px-4 py-3 font-medium">Cuenta</th>
+                                <th scope="col" class="px-4 py-3 text-right font-medium">Total</th>
+                                <th scope="col" class="px-4 py-3 text-right font-medium">Falta</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-stone-200">
+                        <tbody class="divide-y divide-borde">
                             @forelse ($cuentas as $cuenta)
-                                <tr wire:key="cuenta-{{ $cuenta->id }}" wire:click="elegir({{ $cuenta->id }})" @class(['cursor-pointer hover:bg-stone-50', 'bg-amber-50' => $cuenta->id === $pedidoId])>
+                                <tr wire:key="cuenta-{{ $cuenta->id }}" wire:click="elegir({{ $cuenta->id }})" @class(['cursor-pointer hover:bg-marca-50', 'bg-marca-50' => $cuenta->id === $pedidoId])>
                                     <td class="px-4 py-3">
-                                        <span class="block font-medium">{{ $cuenta->destino() }}</span>
-                                        <span class="block text-sm text-stone-600">Pedido {{ $cuenta->numero }}{{ $cuenta->estado === App\Enums\EstadoPedido::PorCobrar ? ' · pidió la cuenta' : '' }}</span>
+                                        <button type="button" wire:click.stop="elegir({{ $cuenta->id }})" class="block min-h-11 text-left font-medium" @if ($cuenta->id === $pedidoId) aria-current="true" @endif>{{ $cuenta->destino() }}</button>
+                                        <span class="block text-sm text-tinta-suave">Pedido {{ $cuenta->numero }}</span>
+                                        @if ($cuenta->estado === App\Enums\EstadoPedido::PorCobrar)
+                                            <span class="insignia insignia-info mt-1">Pidió la cuenta</span>
+                                        @endif
                                     </td>
-                                    <td class="px-4 py-3">{{ $soles($cuenta->total) }}</td>
-                                    <td class="px-4 py-3 font-semibold">{{ $soles($cuenta->pendiente()) }}</td>
+                                    <td class="px-4 py-3 text-right whitespace-nowrap">{{ $soles($cuenta->total) }}</td>
+                                    <td class="px-4 py-3 text-right font-semibold whitespace-nowrap">{{ $soles($cuenta->pendiente()) }}</td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="3" class="px-4 py-3 text-stone-600">No hay cuentas por cobrar.</td>
+                                    <td colspan="3" class="px-4 py-3 text-tinta-suave">No hay cuentas por cobrar.</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -727,51 +731,51 @@ new #[Title('Caja')] class extends Component
                 </div>
 
                 <div class="grid gap-4 md:grid-cols-2 md:items-start">
-                    <section class="rounded-xl border border-stone-200 bg-white p-5">
-                        <h2 class="mb-2 text-lg font-semibold">Ventas del turno</h2>
-                        <input type="search" wire:model.live.debounce.400ms="buscarVenta" aria-label="Buscar por número" placeholder="Buscar por número" inputmode="search" class="mb-1 min-h-11 w-full rounded-lg border border-stone-300 px-3 text-sm">
-                        <ul class="flex flex-col divide-y divide-stone-200 text-sm">
+                    <section class="tarjeta p-5">
+                        <h2 class="mb-2 subtitulo">Ventas del turno</h2>
+                        <input type="search" wire:model.live.debounce.400ms="buscarVenta" aria-label="Buscar por número" placeholder="Buscar por número" inputmode="search" class="mb-1 control w-full text-sm">
+                        <ul class="flex flex-col divide-y divide-borde text-sm">
                             @forelse ($ventas as $venta)
                                 <li wire:key="venta-{{ $venta->id }}" class="flex flex-wrap justify-between gap-x-3 py-2">
                                     <span>
                                         <span class="block font-medium">{{ ($venta->comprobante ?? $venta)->codigo() }}</span>
-                                        <span class="block text-stone-600">{{ $venta->created_at->format('H:i') }} · {{ $venta->pedido->destino() }}{{ $venta->comprobante ? " · {$venta->codigo()}" : '' }}</span>
+                                        <span class="block text-tinta-suave">{{ $venta->created_at->format('H:i') }} · {{ $venta->pedido->destino() }}{{ $venta->comprobante ? " · {$venta->codigo()}" : '' }}</span>
                                         @if ((float) $venta->devuelto > 0)
-                                            <span class="block text-stone-600">Devuelto: {{ $soles($venta->devuelto) }}</span>
+                                            <span class="block text-tinta-suave">Devuelto: {{ $soles($venta->devuelto) }}</span>
                                         @endif
                                     </span>
-                                    <span @class(['shrink-0 font-medium', 'text-stone-500 line-through' => $venta->estaAnulada()])>{{ $soles($venta->total) }}</span>
-                                    <span class="flex w-full flex-wrap justify-end gap-x-3">
+                                    <span @class(['shrink-0 font-medium', 'text-tinta-tenue line-through' => $venta->estaAnulada()])>{{ $soles($venta->total) }}</span>
+                                    <span class="flex w-full flex-wrap items-center justify-end gap-x-4">
                                         @if ($venta->estaAnulada())
-                                            <span class="text-red-700">Anulada</span>
+                                            <span class="insignia insignia-neutra">Anulada</span>
                                         @elseif ($venta->comprobante)
-                                            <a href="{{ $venta->comprobante->enlace() }}" target="_blank" class="text-amber-800 underline">PDF</a>
-                                            <a href="{{ route('caja.corregir', ['local' => $local->id, 'numero' => $venta->comprobante->codigo()]) }}" class="text-red-700 underline">Devolver o corregir</a>
+                                            <a href="{{ $venta->comprobante->enlace() }}" target="_blank" class="enlace inline-flex min-h-11 items-center">PDF</a>
+                                            <a href="{{ route('caja.corregir', ['local' => $local->id, 'numero' => $venta->comprobante->codigo()]) }}" class="enlace-peligro inline-flex min-h-11 items-center">Devolver o corregir</a>
                                         @elseif ((float) $venta->devuelto > 0)
-                                            <span class="text-red-700">Devuelta</span>
+                                            <span class="insignia insignia-neutra">Devuelta</span>
                                         @else
                                             @if ($emite && (float) $venta->total > 0)
-                                                <button type="button" wire:click="empezarConversion({{ $venta->id }})" class="text-amber-800 underline">Dar boleta o factura</button>
+                                                <button type="button" wire:click="empezarConversion({{ $venta->id }})" class="enlace inline-flex min-h-11 items-center">Dar boleta o factura</button>
                                             @endif
-                                            <button type="button" wire:click="empezarAnulacion({{ $venta->id }})" class="text-red-700 underline">Anular</button>
+                                            <button type="button" wire:click="empezarAnulacion({{ $venta->id }})" class="enlace-peligro inline-flex min-h-11 items-center">Anular</button>
                                         @endif
                                         @if ($impresion['notas_venta'])
-                                            <button type="button" wire:click="reimprimir({{ $venta->id }})" class="text-amber-800 underline">Reimprimir</button>
+                                            <button type="button" wire:click="reimprimir({{ $venta->id }})" class="enlace inline-flex min-h-11 items-center">Reimprimir</button>
                                         @endif
-                                        <a href="{{ route('venta.ticket', $venta) }}" target="_blank" class="text-amber-800 underline">Ticket</a>
+                                        <a href="{{ route('venta.ticket', $venta) }}" target="_blank" class="enlace inline-flex min-h-11 items-center">Ticket</a>
                                     </span>
                                 </li>
                             @empty
-                                <li class="py-2 text-stone-600">{{ $buscarVenta === '' ? 'Todavía no hay ventas.' : 'Ninguna venta del turno tiene ese número.' }}</li>
+                                <li class="py-2 text-tinta-suave">{{ $buscarVenta === '' ? 'Todavía no hay ventas.' : 'Ninguna venta del turno tiene ese número.' }}</li>
                             @endforelse
                         </ul>
-                        <a href="{{ route('caja.corregir', ['local' => $local->id]) }}" class="inline-flex min-h-11 items-center text-sm text-amber-800 underline">Corregir un comprobante de otro turno</a>
+                        <a href="{{ route('caja.corregir', ['local' => $local->id]) }}" class="inline-flex min-h-11 items-center text-sm enlace">Corregir un comprobante de otro turno</a>
                     </section>
 
-                    <form wire:submit="registrarMovimiento" class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5">
-                        <h2 class="text-lg font-semibold">Gasto o retiro</h2>
+                    <form wire:submit="registrarMovimiento" class="flex flex-col gap-3 tarjeta p-5">
+                        <h2 class="subtitulo">Gasto o retiro</h2>
                         <x-campo nombre="tipoMovimiento" etiqueta="Tipo">
-                            <select id="tipoMovimiento" wire:model="tipoMovimiento" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                            <select id="tipoMovimiento" wire:model="tipoMovimiento" class="control">
                                 @foreach (App\Enums\TipoMovimientoCaja::cases() as $opcion)
                                     <option value="{{ $opcion->value }}">{{ $opcion->etiqueta() }}</option>
                                 @endforeach
@@ -784,81 +788,81 @@ new #[Title('Caja')] class extends Component
                 </div>
             </section>
 
-            <aside class="flex flex-col gap-4">
+            <aside class="flex min-w-0 flex-col gap-4">
                 @if ($ultimaVenta)
-                    <section class="rounded-xl border border-green-300 bg-green-50 p-4" role="status">
+                    <section class="rounded-xl border border-exito-borde bg-exito-suave p-4" role="status">
                         <p class="font-semibold">{{ ($ultimaVenta->comprobante ?? $ultimaVenta)->codigo() }} {{ $ultimaVenta->comprobante ? 'emitida' : 'cobrada' }}: {{ $soles($ultimaVenta->total) }}</p>
                         @php($vuelto = $ultimaVenta->pagos->sum(fn ($pago) => (float) $pago->vuelto))
                         @if ($vuelto > 0)
-                            <p class="text-lg font-semibold">Vuelto: {{ $soles($vuelto) }}</p>
+                            <p class="font-titulo text-3xl font-bold">Vuelto: {{ $soles($vuelto) }}</p>
                         @endif
                         @if ($ultimaVenta->comprobante?->prueba)
                             <p class="text-sm">Es un documento de prueba, sin valor tributario.</p>
                         @endif
                         <div class="flex flex-wrap gap-x-4">
-                            <a href="{{ route('venta.ticket', ['venta' => $ultimaVenta->id, 'imprimir' => 1]) }}" target="_blank" class="inline-flex min-h-11 items-center text-amber-800 underline">Imprimir ticket</a>
+                            <a href="{{ route('venta.ticket', ['venta' => $ultimaVenta->id, 'imprimir' => 1]) }}" target="_blank" class="inline-flex min-h-11 items-center enlace">Imprimir ticket</a>
                             @if ($comprobante = $ultimaVenta->comprobante)
-                                <a href="{{ $comprobante->enlace() }}" target="_blank" class="inline-flex min-h-11 items-center text-amber-800 underline">Ver PDF</a>
-                                <a href="https://wa.me/?text={{ rawurlencode(($ultimaVenta->empresa->nombre_comercial ?: $ultimaVenta->empresa->razon_social).": {$comprobante->tipo_documento->etiqueta()} {$comprobante->codigo()} por {$soles($comprobante->total)}. {$comprobante->enlace()}") }}" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center text-amber-800 underline">Enviar por WhatsApp</a>
+                                <a href="{{ $comprobante->enlace() }}" target="_blank" class="inline-flex min-h-11 items-center enlace">Ver PDF</a>
+                                <a href="https://wa.me/?text={{ rawurlencode(($ultimaVenta->empresa->nombre_comercial ?: $ultimaVenta->empresa->razon_social).": {$comprobante->tipo_documento->etiqueta()} {$comprobante->codigo()} por {$soles($comprobante->total)}. {$comprobante->enlace()}") }}" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center enlace">Enviar por WhatsApp</a>
                             @endif
                         </div>
                     </section>
                 @endif
 
                 @if ($pedido && $cobro)
-                    <form wire:submit="cobrar" class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5">
+                    <form wire:key="cobro-{{ $pedido->id }}" x-enfocar wire:submit="cobrar" class="scroll-mt-20 flex flex-col gap-3 tarjeta p-5">
                         <div class="flex items-start justify-between gap-3">
                             <div>
-                                <h2 class="text-lg font-semibold">{{ $pedido->destino() }}</h2>
-                                <p class="text-sm text-stone-600">Total {{ $soles($pedido->total) }}{{ (float) $pedido->cobrado > 0 ? ' · cobrado '.$soles($pedido->cobrado) : '' }} · falta {{ $soles($pedido->pendiente()) }}</p>
+                                <h2 class="subtitulo">{{ $pedido->destino() }}</h2>
+                                <p class="text-sm text-tinta-suave">Total {{ $soles($pedido->total) }}{{ (float) $pedido->cobrado > 0 ? ' · cobrado '.$soles($pedido->cobrado) : '' }} · falta {{ $soles($pedido->pendiente()) }}</p>
                             </div>
-                            <button type="button" wire:click="cerrarCobro" class="min-h-11 px-2 text-sm text-amber-800 underline">Cerrar</button>
+                            <button type="button" wire:click="cerrarCobro" class="min-h-11 px-2 text-sm enlace">Cerrar</button>
                         </div>
 
                         <fieldset class="grid grid-cols-2 gap-2">
                             <legend class="mb-1 text-sm font-medium">Cobrar</legend>
                             @foreach (['total' => 'Todo lo que falta', 'platos' => 'Por platos', 'personas' => 'Entre personas', 'monto' => 'Un monto'] as $valor => $etiqueta)
                                 @php($bloqueado = ($pedido->division?->value === 'monto' && $valor === 'platos') || ($pedido->division?->value === 'platos' && in_array($valor, ['personas', 'monto'], true)))
-                                <label @class(['flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm', 'border-amber-600 bg-amber-50' => $modo === $valor, 'border-stone-300' => $modo !== $valor, 'opacity-50' => $bloqueado])>
+                                <label class="opcion">
                                     <input type="radio" wire:model.live="modo" value="{{ $valor }}" @disabled($bloqueado)> {{ $etiqueta }}
                                 </label>
                             @endforeach
                         </fieldset>
 
                         @if ($modo === 'platos')
-                            <ul class="flex flex-col divide-y divide-stone-200 text-sm">
+                            <ul class="flex flex-col divide-y divide-borde text-sm">
                                 @foreach ($cobro['items'] as $item)
                                     <li wire:key="plato-{{ $item->id }}" class="flex items-center justify-between gap-3 py-2">
                                         <span>
                                             <span class="block font-medium">{{ $item->titulo() }}</span>
-                                            <span class="block text-stone-600">{{ $soles($item->precio) }} · quedan {{ $cobro['quedan'][$item->id] }}</span>
+                                            <span class="block text-tinta-suave">{{ $soles($item->precio) }} · quedan {{ $cobro['quedan'][$item->id] }}</span>
                                         </span>
-                                        <input type="number" aria-label="Cuántos {{ $item->titulo() }}" wire:model.live.debounce.300ms="platos.{{ $item->id }}" min="0" max="{{ $cobro['quedan'][$item->id] }}" inputmode="numeric" placeholder="0" class="min-h-11 w-20 rounded-lg border border-stone-300 px-3">
+                                        <input type="number" aria-label="Cuántos {{ $item->titulo() }}" wire:model.live.debounce.300ms="platos.{{ $item->id }}" min="0" max="{{ $cobro['quedan'][$item->id] }}" inputmode="numeric" placeholder="0" class="control w-20">
                                     </li>
                                 @endforeach
                             </ul>
                         @elseif ($modo === 'personas')
                             <x-campo nombre="personas" etiqueta="Personas que faltan pagar">
-                                <input id="personas" type="number" wire:model.live.debounce.300ms="personas" min="1" max="30" inputmode="numeric" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                                <input id="personas" type="number" wire:model.live.debounce.300ms="personas" min="1" max="30" inputmode="numeric" class="control">
                             </x-campo>
-                            <p class="text-sm text-stone-600">Partes: {{ collect($cobro['partes'])->map($soles)->join(' · ') }}. Ahora se cobra la primera.</p>
+                            <p class="text-sm text-tinta-suave">Partes: {{ collect($cobro['partes'])->map($soles)->join(' · ') }}. Ahora se cobra la primera.</p>
                         @elseif ($modo === 'monto')
                             <x-campo nombre="monto" etiqueta="Monto a cobrar (S/)">
-                                <input id="monto" wire:model.live.debounce.400ms="monto" inputmode="decimal" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                                <input id="monto" wire:model.live.debounce.400ms="monto" inputmode="decimal" class="control">
                             </x-campo>
                         @endif
 
-                        <div class="grid grid-cols-[8rem_1fr] gap-3 border-t border-stone-200 pt-3">
+                        <div class="grid grid-cols-[8rem_1fr] gap-3 border-t border-borde pt-3">
                             <x-campo nombre="descuento" etiqueta="Descuento (S/)">
-                                <input id="descuento" wire:model.live.debounce.400ms="descuento" inputmode="decimal" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                                <input id="descuento" wire:model.live.debounce.400ms="descuento" inputmode="decimal" class="control">
                             </x-campo>
                             <x-campo nombre="descuentoMotivo" etiqueta="Motivo del descuento" />
                         </div>
                         @if ($necesitaPin)
-                            <div class="flex flex-col gap-3 rounded-lg bg-amber-50 p-3">
+                            <div class="aviso-alerta flex flex-col gap-3 rounded-lg border p-3">
                                 <p class="text-sm">Supera el {{ $limite }} %: autoriza un administrador con su PIN.</p>
                                 <x-campo nombre="autorizaId" etiqueta="Autoriza">
-                                    <select id="autorizaId" wire:model="autorizaId" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                                    <select id="autorizaId" wire:model="autorizaId" class="control">
                                         <option value="">Elige…</option>
                                         @foreach ($autorizadores as $autorizador)
                                             <option value="{{ $autorizador->id }}">{{ $autorizador->name }}</option>
@@ -870,33 +874,33 @@ new #[Title('Caja')] class extends Component
                         @endif
 
                         @php($totalCobro = bcsub($cobro['subtotal'], is_numeric($descuento) ? bcadd($descuento, '0', 2) : '0', 2))
-                        <p class="flex justify-between border-t border-stone-200 pt-3 text-xl font-semibold"><span>A cobrar</span><span>{{ $soles($totalCobro) }}</span></p>
+                        <p class="flex items-baseline justify-between rounded-lg bg-marca-900 px-4 py-3 text-xl font-semibold text-white tabular-nums"><span class="text-base font-medium">A cobrar</span><span>{{ $soles($totalCobro) }}</span></p>
 
                         <fieldset class="flex flex-col gap-3">
                             <legend class="mb-1 text-sm font-medium">Pagos</legend>
                             @foreach ($pagos as $indice => $pago)
-                                <div wire:key="pago-{{ $indice }}" class="grid grid-cols-2 gap-2 rounded-lg border border-stone-200 p-3">
-                                    <select aria-label="Medio de pago" wire:model.live="pagos.{{ $indice }}.medio" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                                <div wire:key="pago-{{ $indice }}" class="grid grid-cols-2 gap-2 rounded-lg border border-borde p-3">
+                                    <select aria-label="Medio de pago" wire:model.live="pagos.{{ $indice }}.medio" class="control">
                                         @foreach (App\Enums\MedioPago::cases() as $medio)
                                             <option value="{{ $medio->value }}">{{ $medio->etiqueta() }}</option>
                                         @endforeach
                                     </select>
-                                    <input aria-label="Monto de este pago" wire:model="pagos.{{ $indice }}.monto" inputmode="decimal" placeholder="{{ count($pagos) === 1 ? 'El total' : 'Lo que falta' }}" class="min-h-11 rounded-lg border border-stone-300 px-3">
+                                    <input aria-label="Monto de este pago" wire:model="pagos.{{ $indice }}.monto" inputmode="decimal" placeholder="{{ count($pagos) === 1 ? 'El total' : 'Lo que falta' }}" class="control">
                                     @if ($pago['medio'] === 'efectivo')
-                                        <input aria-label="Recibido" wire:model="pagos.{{ $indice }}.recibido" inputmode="decimal" placeholder="Recibido" class="min-h-11 rounded-lg border border-stone-300 px-3">
+                                        <input aria-label="Recibido" wire:model="pagos.{{ $indice }}.recibido" inputmode="decimal" placeholder="Recibido" class="control">
                                     @else
-                                        <input aria-label="Referencia" wire:model="pagos.{{ $indice }}.referencia" placeholder="N.º de operación" class="min-h-11 rounded-lg border border-stone-300 px-3">
+                                        <input aria-label="Referencia" wire:model="pagos.{{ $indice }}.referencia" placeholder="N.º de operación" class="control">
                                     @endif
                                     @if (count($pagos) > 1)
-                                        <button type="button" wire:click="quitarPago({{ $indice }})" class="min-h-11 text-sm text-red-700 underline">Quitar</button>
+                                        <button type="button" wire:click="quitarPago({{ $indice }})" class="min-h-11 text-sm enlace-peligro">Quitar</button>
                                     @endif
                                 </div>
                             @endforeach
                             @if (count($pagos) < 4)
-                                <button type="button" wire:click="agregarPago" class="min-h-11 self-start text-sm text-amber-800 underline">Agregar otro medio de pago</button>
+                                <button type="button" wire:click="agregarPago" class="min-h-11 self-start text-sm enlace">Agregar otro medio de pago</button>
                             @endif
                             @error('pagos')
-                                <p class="text-sm text-red-700" role="alert">{{ $message }}</p>
+                                <p class="text-sm text-peligro" role="alert">{{ $message }}</p>
                             @enderror
                         </fieldset>
 
@@ -912,15 +916,15 @@ new #[Title('Caja')] class extends Component
                             </details>
                         @endif
 
-                        <x-boton wire:loading.attr="disabled">Cobrar {{ $soles($totalCobro) }}</x-boton>
+                        <x-boton wire:loading.attr="disabled" class="min-h-13 text-lg">Cobrar {{ $soles($totalCobro) }}</x-boton>
                         @if ($documento === App\Enums\TipoDocumento::NotaVenta->value || (float) $totalCobro <= 0)
-                            <p class="text-xs text-stone-500">Se emite una nota de venta: es control interno, no un comprobante de pago.</p>
+                            <p class="text-sm text-tinta-tenue">Se emite una nota de venta: es control interno, no un comprobante de pago.</p>
                         @endif
                     </form>
                 @elseif ($porConvertir)
-                    <form wire:submit="convertir" class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5">
-                        <h2 class="text-lg font-semibold">Boleta o factura de {{ $porConvertir->codigo() }} · {{ $soles($porConvertir->total) }}</h2>
-                        <p class="text-sm text-stone-600">Ya está cobrada: no se vuelve a cobrar ni cambia la caja.</p>
+                    <form wire:key="convertir-{{ $porConvertir->id }}" x-enfocar wire:submit="convertir" class="scroll-mt-20 flex flex-col gap-3 tarjeta p-5">
+                        <h2 class="subtitulo">Boleta o factura de {{ $porConvertir->codigo() }} · {{ $soles($porConvertir->total) }}</h2>
+                        <p class="text-sm text-tinta-suave">Ya está cobrada: no se vuelve a cobrar ni cambia la caja.</p>
                         <x-datos-comprobante :$documento :$clienteTipo :total="$porConvertir->total" :opciones="[App\Enums\TipoDocumento::Boleta, App\Enums\TipoDocumento::Factura]" />
                         <div class="flex gap-2">
                             <x-boton wire:loading.attr="disabled">Emitir</x-boton>
@@ -928,14 +932,14 @@ new #[Title('Caja')] class extends Component
                         </div>
                     </form>
                 @elseif ($porAnular)
-                    <form wire:submit="anularVenta" class="flex flex-col gap-3 rounded-xl border border-red-300 bg-white p-5">
-                        <h2 class="text-lg font-semibold">Anular {{ $porAnular->codigo() }} · {{ $soles($porAnular->total) }}</h2>
+                    <form wire:key="anular-{{ $porAnular->id }}" x-enfocar wire:submit="anularVenta" class="scroll-mt-20 flex flex-col gap-3 rounded-xl border border-peligro-borde bg-superficie p-5">
+                        <h2 class="subtitulo">Anular {{ $porAnular->codigo() }} · {{ $soles($porAnular->total) }}</h2>
                         <p class="text-sm">Devuelve al cliente: {{ $porAnular->pagos->map(fn ($pago) => $soles($pago->monto).' en '.$pago->medio->etiqueta())->join(' · ') }}.</p>
-                        <p class="text-sm text-stone-600">La cuenta vuelve a quedar por cobrar. El stock no cambia.</p>
+                        <p class="text-sm text-tinta-suave">La cuenta vuelve a quedar por cobrar. El stock no cambia.</p>
                         <x-campo nombre="motivoAnulacion" etiqueta="Motivo" placeholder="Se cobró a otra mesa" />
                         @unless ($puedeGestionar)
                             <x-campo nombre="autorizaId" etiqueta="Autoriza">
-                                <select id="autorizaId" wire:model="autorizaId" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                                <select id="autorizaId" wire:model="autorizaId" class="control">
                                     <option value="">Elige…</option>
                                     @foreach ($autorizadores as $autorizador)
                                         <option value="{{ $autorizador->id }}">{{ $autorizador->name }}</option>
@@ -945,18 +949,18 @@ new #[Title('Caja')] class extends Component
                             <x-campo nombre="pin" etiqueta="PIN" type="password" inputmode="numeric" autocomplete="off" />
                         @endunless
                         <div class="flex gap-2">
-                            <x-boton wire:loading.attr="disabled">Anular venta</x-boton>
+                            <x-boton tipo="peligro" wire:loading.attr="disabled">Anular venta</x-boton>
                             <x-boton tipo="secundario" type="button" wire:click="cerrarCobro">Volver</x-boton>
                         </div>
                     </form>
                 @elseif ($cerrando)
                     <x-arqueo :turno="$turno" />
                 @else
-                    <p class="rounded-xl border border-stone-200 bg-white p-5 text-stone-600">Toca una cuenta para cobrarla.</p>
+                    <x-vacio icono="caja" class="max-xl:hidden">Toca una cuenta para cobrarla.</x-vacio>
                 @endif
 
-                <section class="flex flex-col gap-2 rounded-xl border border-stone-200 bg-white p-5 text-sm">
-                    <h2 class="text-lg font-semibold">Mi turno</h2>
+                <section class="flex flex-col gap-2 tarjeta p-5 text-sm">
+                    <h2 class="subtitulo">Mi turno</h2>
                     <p>{{ $resumen['ventas'] }} ventas · {{ $soles($resumen['vendido']) }}</p>
                     @foreach (App\Enums\MedioPago::cases() as $medio)
                         <p class="flex justify-between"><span>{{ $medio->etiqueta() }}</span><span>{{ $soles($resumen['por_medio'][$medio->value]) }}</span></p>

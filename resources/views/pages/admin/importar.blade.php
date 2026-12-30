@@ -107,29 +107,29 @@ new #[Title('Importar carta')] class extends Component
 };
 ?>
 
-<main class="mx-auto flex max-w-3xl flex-col gap-6 p-4 py-8">
+<main class="pantalla pantalla-angosta">
     <div class="flex flex-wrap items-center justify-between gap-4">
-        <h1 class="text-2xl font-semibold">Importar carta · {{ $local->nombre }}</h1>
+        <h1 class="titulo">Importar carta · {{ $local->nombre }}</h1>
         <x-selector-local :locales="$opcionesLocales" />
     </div>
 
-    <section class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5">
-        <h2 class="text-lg font-semibold">1. Descarga y llena el formato</h2>
-        <p class="text-stone-600">Trae los productos que ya tienes, con los precios de este local. Usa una fila por presentación (1/4, 1/2, entero). Una celda vacía no cambia nada, y lo que no esté en el archivo queda igual.</p>
+    <section class="flex flex-col gap-3 tarjeta p-5">
+        <h2 class="subtitulo">1. Descarga y llena el formato</h2>
+        <p class="text-tinta-suave">Trae los productos que ya tienes, con los precios de este local. Usa una fila por presentación (1/4, 1/2, entero). Una celda vacía no cambia nada, y lo que no esté en el archivo queda igual.</p>
         <div><x-boton type="button" tipo="secundario" wire:click="descargar" wire:loading.attr="disabled">Descargar formato</x-boton></div>
     </section>
 
-    <section class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5">
-        <h2 class="text-lg font-semibold">2. Sube el archivo</h2>
+    <section class="flex flex-col gap-3 tarjeta p-5">
+        <h2 class="subtitulo">2. Sube el archivo</h2>
         <x-campo nombre="archivo" etiqueta="Archivo de Excel (.xlsx, hasta 2 MB)">
-            <input id="archivo" type="file" wire:model="archivo" accept=".xlsx" class="min-h-11 rounded-lg border border-stone-300 bg-white p-2">
+            <input id="archivo" type="file" wire:model="archivo" accept=".xlsx" class="min-h-11 rounded-lg border border-borde-fuerte bg-superficie p-2">
         </x-campo>
-        <p wire:loading wire:target="archivo" role="status" class="text-stone-600">Revisando el archivo…</p>
+        <p wire:loading wire:target="archivo" role="status" class="text-tinta-suave">Revisando el archivo…</p>
     </section>
 
     @if ($resumen && $resumen['totalErrores'] > 0)
-        <section role="alert" class="flex flex-col gap-2 rounded-xl border border-red-300 bg-red-50 p-5">
-            <h2 class="text-lg font-semibold">No se guardó nada: corrige {{ $resumen['totalErrores'] === 1 ? '1 problema' : $resumen['totalErrores'].' problemas' }} y vuelve a subir el archivo</h2>
+        <section role="alert" class="flex flex-col gap-2 rounded-xl border border-peligro-borde bg-peligro-suave p-5">
+            <h2 class="subtitulo">No se guardó nada: corrige {{ $resumen['totalErrores'] === 1 ? '1 problema' : $resumen['totalErrores'].' problemas' }} y vuelve a subir el archivo</h2>
             <ul class="list-disc pl-5">
                 @foreach ($resumen['errores'] as $error)
                     <li>{{ $error }}</li>
@@ -140,8 +140,8 @@ new #[Title('Importar carta')] class extends Component
             @endif
         </section>
     @elseif ($resumen)
-        <section class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5">
-            <h2 class="text-lg font-semibold">3. Revisa y confirma</h2>
+        <section class="flex flex-col gap-3 tarjeta p-5">
+            <h2 class="subtitulo">3. Revisa y confirma</h2>
             <ul class="list-disc pl-5">
                 <li>Productos nuevos: {{ $resumen['nuevos'] }}</li>
                 <li>Productos que ya existían: {{ $resumen['existentes'] }}</li>
@@ -152,13 +152,13 @@ new #[Title('Importar carta')] class extends Component
                     <li>Estaciones nuevas: {{ implode(', ', $resumen['estaciones']) }}</li>
                 @endif
                 @if ($resumen['sinPrecio'])
-                    <li class="text-amber-900">Sin ningún precio: {{ $resumen['sinPrecio'] }}. No se venderán hasta que lo pongas.</li>
+                    <li class="text-alerta-fuerte">Sin ningún precio: {{ $resumen['sinPrecio'] }}. No se venderán hasta que lo pongas.</li>
                 @endif
             </ul>
 
             @if ($resumen['totalPrecios'])
                 <h3 class="font-medium">Precios que cambian: {{ $resumen['totalPrecios'] }}</h3>
-                <ul class="text-sm text-stone-700">
+                <ul class="text-sm text-tinta-suave">
                     @foreach ($resumen['precios'] as $cambio)
                         <li>{{ $cambio }}</li>
                     @endforeach

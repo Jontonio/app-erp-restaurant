@@ -1,20 +1,27 @@
 @props(['nombre', 'etiqueta', 'ayuda' => null])
 
-<div class="flex flex-col gap-1">
+@php
+    $conError = $errors->has($nombre);
+    $descripcion = collect([$ayuda ? "{$nombre}-ayuda" : null, $conError ? "{$nombre}-error" : null])->filter()->join(' ');
+    // El control que llega por el slot también queda unido a su ayuda y a su error.
+    $accesible = trim(($conError ? 'aria-invalid="true" ' : '').($descripcion ? "aria-describedby=\"{$descripcion}\"" : ''));
+@endphp
+
+<div class="flex min-w-0 flex-col gap-1">
     <label for="{{ $nombre }}" class="text-sm font-medium">{{ $etiqueta }}</label>
 
     @if ($slot->isEmpty())
-        <input id="{{ $nombre }}" wire:model="{{ $nombre }}"
-            {{ $attributes->merge(['type' => 'text'])->class('min-h-11 rounded-lg border border-stone-300 bg-white px-3') }}>
+        <input id="{{ $nombre }}" wire:model="{{ $nombre }}" {!! $accesible !!}
+            {{ $attributes->merge(['type' => 'text'])->class('control w-full') }}>
     @else
-        {{ $slot }}
+        {!! str_replace("id=\"{$nombre}\"", trim("id=\"{$nombre}\" {$accesible}"), (string) $slot) !!}
     @endif
 
     @if ($ayuda)
-        <p class="text-sm text-stone-500">{{ $ayuda }}</p>
+        <p id="{{ $nombre }}-ayuda" class="text-sm text-tinta-tenue">{{ $ayuda }}</p>
     @endif
 
     @error($nombre)
-        <p class="text-sm text-red-700" role="alert">{{ $message }}</p>
+        <p id="{{ $nombre }}-error" class="text-sm text-peligro" role="alert">{{ $message }}</p>
     @enderror
 </div>

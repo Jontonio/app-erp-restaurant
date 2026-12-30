@@ -254,67 +254,67 @@ new #[Title('Devolver o corregir')] class extends Component
 @php($soles = fn ($monto) => 'S/ '.number_format((float) $monto, 2))
 @php($opcion = 'flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm')
 
-<main class="mx-auto flex max-w-2xl flex-col gap-4 p-4 py-6">
+<main class="pantalla pantalla-angosta">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-semibold">Devolver o corregir · {{ $local->nombre }}</h1>
-            <a href="{{ route('caja', ['local' => $local->id]) }}" class="inline-flex min-h-11 items-center text-amber-800 underline">Volver a Caja</a>
+            <h1 class="titulo">Devolver o corregir · {{ $local->nombre }}</h1>
+            <a href="{{ route('caja', ['local' => $local->id]) }}" class="inline-flex min-h-11 items-center enlace">Volver a Caja</a>
         </div>
         <x-selector-local :locales="$opcionesLocales" />
     </div>
 
     @if ($hecha)
-        <section class="flex flex-col gap-1 rounded-xl border border-green-300 bg-green-50 p-5" role="status">
-            <h2 class="text-lg font-semibold">{{ $hecha->anula ? "{$hecha->comprobante->codigo()} quedó anulada" : "Se corrigió {$hecha->comprobante->codigo()}" }}</h2>
+        <section class="flex flex-col gap-1 rounded-xl border border-exito-borde bg-exito-suave p-5" role="status">
+            <h2 class="subtitulo">{{ $hecha->anula ? "{$hecha->comprobante->codigo()} quedó anulada" : "Se corrigió {$hecha->comprobante->codigo()}" }}</h2>
             @foreach ($hecha->devoluciones as $devolucion)
                 <p wire:key="hecha-{{ $devolucion->id }}" class="text-lg font-semibold">Devuelve {{ $soles($devolucion->monto) }} en {{ mb_strtolower($devolucion->medio->etiqueta()) }}.</p>
             @endforeach
             @if ($hecha->nota)
-                <p>Nota de crédito {{ $hecha->nota->codigo() }}: <a href="{{ $hecha->nota->enlace() }}" target="_blank" class="text-amber-800 underline">ver PDF</a>. Entrégasela al cliente.</p>
+                <p>Nota de crédito {{ $hecha->nota->codigo() }}: <a href="{{ $hecha->nota->enlace() }}" target="_blank" class="enlace">ver PDF</a>. Entrégasela al cliente.</p>
             @elseif ($hecha->tipo === App\Enums\TipoCorreccion::Baja)
                 <p>La baja se comunica sola a SUNAT.</p>
             @endif
             @if ($hecha->reemplazo)
-                <p>{{ $hecha->reemplazo->tipo_documento->nombreCorto() }} nueva {{ $hecha->reemplazo->codigo() }}: <a href="{{ $hecha->reemplazo->enlace() }}" target="_blank" class="text-amber-800 underline">ver PDF</a>.</p>
+                <p>{{ $hecha->reemplazo->tipo_documento->nombreCorto() }} nueva {{ $hecha->reemplazo->codigo() }}: <a href="{{ $hecha->reemplazo->enlace() }}" target="_blank" class="enlace">ver PDF</a>.</p>
             @endif
         </section>
     @endif
 
     @if (! $turno)
-        <p class="rounded-xl border border-stone-200 bg-white p-5">Abre tu turno en Caja: el dinero que se devuelve sale de ahí.</p>
+        <p class="tarjeta p-5">Abre tu turno en Caja: el dinero que se devuelve sale de ahí.</p>
     @else
-        <section class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5">
+        <section class="flex flex-col gap-3 tarjeta p-5">
             <x-campo nombre="numero" etiqueta="Número de la boleta o factura">
-                <input id="numero" type="search" wire:model.live.debounce.400ms="numero" placeholder="B001-123" autocomplete="off" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                <input id="numero" type="search" wire:model.live.debounce.400ms="numero" placeholder="B001-123" autocomplete="off" class="control">
             </x-campo>
             @if ($comprobante)
                 <div class="text-sm">
                     <p class="text-base font-semibold">{{ $comprobante->codigo() }} · {{ $soles($comprobante->total) }}</p>
-                    <p class="text-stone-600">{{ $comprobante->emitido_at->format('d/m/Y H:i') }} · {{ $comprobante->cliente_nombre }}{{ $comprobante->cliente_numero === '' ? '' : " · {$comprobante->cliente_numero}" }}</p>
+                    <p class="text-tinta-suave">{{ $comprobante->emitido_at->format('d/m/Y H:i') }} · {{ $comprobante->cliente_nombre }}{{ $comprobante->cliente_numero === '' ? '' : " · {$comprobante->cliente_numero}" }}</p>
                     @foreach ($comprobante->correcciones as $anterior)
-                        <p wire:key="anterior-{{ $anterior->id }}" class="text-red-700">{{ $anterior->anula ? 'Anulada' : 'Devolución parcial' }} el {{ $anterior->created_at->format('d/m/Y') }}{{ $anterior->nota ? " con {$anterior->nota->codigo()} por {$soles($anterior->nota->total)}" : '' }}: {{ $anterior->motivo }}</p>
+                        <p wire:key="anterior-{{ $anterior->id }}" class="text-peligro">{{ $anterior->anula ? 'Anulada' : 'Devolución parcial' }} el {{ $anterior->created_at->format('d/m/Y') }}{{ $anterior->nota ? " con {$anterior->nota->codigo()} por {$soles($anterior->nota->total)}" : '' }}: {{ $anterior->motivo }}</p>
                     @endforeach
                     @if ($sinTramite && ! $anulado)
-                        <p class="mt-2 rounded-lg bg-amber-50 p-3">SUNAT no la aceptó, así que no vale. Emite otra o devuelve el dinero.</p>
+                        <p class="mt-2 rounded-lg bg-alerta-suave p-3">SUNAT no la aceptó, así que no vale. Emite otra o devuelve el dinero.</p>
                     @endif
                 </div>
             @elseif (trim($numero) !== '')
-                <p class="text-sm text-stone-600">No hay una boleta o factura con ese número en este local.</p>
+                <p class="text-sm text-tinta-suave">No hay una boleta o factura con ese número en este local.</p>
             @endif
         </section>
 
         @if ($comprobante && ! $anulado)
-            <form wire:submit="corregir" class="flex flex-col gap-4 rounded-xl border border-stone-200 bg-white p-5">
+            <form wire:submit="corregir" class="flex flex-col gap-4 tarjeta p-5">
                 <fieldset class="grid gap-2 sm:grid-cols-2">
                     <legend class="mb-1 text-sm font-medium">Qué necesitas</legend>
                     @foreach (['devolver' => 'Devolver dinero', 'cambiar' => $sinTramite ? 'Emitir otro comprobante' : 'Cambiar el cliente o el documento'] as $valor => $etiqueta)
-                        <label wire:key="accion-{{ $valor }}" @class([$opcion, 'border-amber-600 bg-amber-50' => $accion === $valor, 'border-stone-300' => $accion !== $valor])>
+                        <label wire:key="accion-{{ $valor }}" @class([$opcion, 'border-marca-700 bg-marca-50' => $accion === $valor, 'border-borde-fuerte' => $accion !== $valor])>
                             <input type="radio" wire:model.live="accion" value="{{ $valor }}"> {{ $etiqueta }}
                         </label>
                     @endforeach
                 </fieldset>
                 @error('accion')
-                    <p class="text-sm text-red-700" role="alert">{{ $message }}</p>
+                    <p class="text-sm text-peligro" role="alert">{{ $message }}</p>
                 @enderror
 
                 @if ($accion !== '')
@@ -322,16 +322,16 @@ new #[Title('Devolver o corregir')] class extends Component
                         <fieldset class="grid gap-2 sm:grid-cols-2">
                             <legend class="mb-1 text-sm font-medium">¿El cliente ya recibió {{ $comprobante->codigo() }}, impresa o por WhatsApp?</legend>
                             @foreach (['si' => 'Sí, ya la recibió', 'no' => 'No se le entregó'] as $valor => $etiqueta)
-                                <label wire:key="entregado-{{ $valor }}" @class([$opcion, 'border-amber-600 bg-amber-50' => $entregado === $valor, 'border-stone-300' => $entregado !== $valor])>
+                                <label wire:key="entregado-{{ $valor }}" @class([$opcion, 'border-marca-700 bg-marca-50' => $entregado === $valor, 'border-borde-fuerte' => $entregado !== $valor])>
                                     <input type="radio" wire:model.live="entregado" value="{{ $valor }}"> {{ $etiqueta }}
                                 </label>
                             @endforeach
                         </fieldset>
                         @error('entregado')
-                            <p class="text-sm text-red-700" role="alert">{{ $message }}</p>
+                            <p class="text-sm text-peligro" role="alert">{{ $message }}</p>
                         @enderror
                         @if ($entregado !== '')
-                            <p class="text-sm text-stone-600">{{ $entregado === 'si' ? 'Se emite una nota de crédito.' : 'Se da de baja entera ante SUNAT. Si tienes el papel, guárdalo.' }}</p>
+                            <p class="text-sm text-tinta-suave">{{ $entregado === 'si' ? 'Se emite una nota de crédito.' : 'Se da de baja entera ante SUNAT. Si tienes el papel, guárdalo.' }}</p>
                         @endif
                     @endunless
                 @endif
@@ -340,52 +340,52 @@ new #[Title('Devolver o corregir')] class extends Component
                     <fieldset class="grid gap-2 sm:grid-cols-2">
                         <legend class="mb-1 text-sm font-medium">Cuánto</legend>
                         @foreach (['todo' => 'Todo', 'platos' => 'Algunos platos'] as $valor => $etiqueta)
-                            <label wire:key="alcance-{{ $valor }}" @class([$opcion, 'border-amber-600 bg-amber-50' => $alcance === $valor, 'border-stone-300' => $alcance !== $valor])>
+                            <label wire:key="alcance-{{ $valor }}" @class([$opcion, 'border-marca-700 bg-marca-50' => $alcance === $valor, 'border-borde-fuerte' => $alcance !== $valor])>
                                 <input type="radio" wire:model.live="alcance" value="{{ $valor }}"> {{ $etiqueta }}
                             </label>
                         @endforeach
                     </fieldset>
 
                     @if ($alcance === 'platos')
-                        <ul class="flex flex-col divide-y divide-stone-200 text-sm">
+                        <ul class="flex flex-col divide-y divide-borde text-sm">
                             @foreach ($comprobante->items as $item)
                                 <li wire:key="linea-{{ $item->id }}" class="flex items-center justify-between gap-3 py-2">
                                     <span>
                                         <span class="block font-medium">{{ $item->descripcion }}</span>
-                                        <span class="block text-stone-600">{{ $soles($item->neto()) }} por {{ $item->cantidad }} · se pueden devolver {{ $quedan[$item->id] }}</span>
+                                        <span class="block text-tinta-suave">{{ $soles($item->neto()) }} por {{ $item->cantidad }} · se pueden devolver {{ $quedan[$item->id] }}</span>
                                     </span>
-                                    <input type="number" aria-label="Cuántos {{ $item->descripcion }}" wire:model.live.debounce.400ms="cantidades.{{ $item->id }}" min="0" max="{{ $quedan[$item->id] }}" inputmode="numeric" placeholder="0" @disabled($quedan[$item->id] === 0) class="min-h-11 w-20 rounded-lg border border-stone-300 px-3">
+                                    <input type="number" aria-label="Cuántos {{ $item->descripcion }}" wire:model.live.debounce.400ms="cantidades.{{ $item->id }}" min="0" max="{{ $quedan[$item->id] }}" inputmode="numeric" placeholder="0" @disabled($quedan[$item->id] === 0) class="control w-20">
                                 </li>
                             @endforeach
                         </ul>
                     @endif
 
-                    <fieldset class="flex flex-col gap-2 border-t border-stone-200 pt-3">
+                    <fieldset class="flex flex-col gap-2 border-t border-borde pt-3">
                         <legend class="sr-only">Por dónde se devuelve</legend>
                         <p class="flex justify-between text-xl font-semibold"><span>A devolver</span><span>{{ $soles($importe) }}</span></p>
                         <div class="grid grid-cols-2 gap-2">
                             @foreach (App\Enums\MedioPago::cases() as $medio)
                                 <label wire:key="medio-{{ $medio->value }}" class="flex flex-col gap-1 text-sm font-medium">
                                     {{ $medio->etiqueta() }} (S/)
-                                    <input wire:model="medios.{{ $medio->value }}" inputmode="decimal" placeholder="0.00" class="min-h-11 rounded-lg border border-stone-300 px-3 font-normal">
+                                    <input wire:model="medios.{{ $medio->value }}" inputmode="decimal" placeholder="0.00" class="control">
                                 </label>
                             @endforeach
                         </div>
                         @error('medios.*')
-                            <p class="text-sm text-red-700" role="alert">{{ $message }}</p>
+                            <p class="text-sm text-peligro" role="alert">{{ $message }}</p>
                         @enderror
-                        <p class="text-sm text-stone-600">Sale de tu turno de hoy. El stock no cambia. Lo de tarjeta, Yape o Plin lo devuelves tú desde su aplicación.</p>
+                        <p class="text-sm text-tinta-suave">Sale de tu turno de hoy. El stock no cambia. Lo de tarjeta, Yape o Plin lo devuelves tú desde su aplicación.</p>
                     </fieldset>
                 @elseif ($accion === 'cambiar')
                     <x-datos-comprobante :$documento :$clienteTipo :total="$comprobante->total" :opciones="[App\Enums\TipoDocumento::Boleta, App\Enums\TipoDocumento::Factura]" />
-                    <p class="text-sm text-stone-600">Se emite otro comprobante por la misma venta. No se cobra ni se devuelve nada.</p>
+                    <p class="text-sm text-tinta-suave">Se emite otro comprobante por la misma venta. No se cobra ni se devuelve nada.</p>
                 @endif
 
                 @if ($accion !== '')
                     <x-campo nombre="motivo" etiqueta="Motivo" placeholder="{{ $accion === 'devolver' ? 'El pollo llegó frío' : 'El RUC era de otra empresa' }}" />
                     @unless ($gestiona)
                         <x-campo nombre="autorizaId" etiqueta="Autoriza">
-                            <select id="autorizaId" wire:model="autorizaId" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                            <select id="autorizaId" wire:model="autorizaId" class="control">
                                 <option value="">Elige…</option>
                                 @foreach ($autorizadores as $autorizador)
                                     <option value="{{ $autorizador->id }}">{{ $autorizador->name }}</option>
@@ -395,7 +395,7 @@ new #[Title('Devolver o corregir')] class extends Component
                         <x-campo nombre="pin" etiqueta="PIN" type="password" inputmode="numeric" autocomplete="off" />
                     @endunless
                     @error('correccion')
-                        <p class="text-sm text-red-700" role="alert">{{ $message }}</p>
+                        <p class="text-sm text-peligro" role="alert">{{ $message }}</p>
                     @enderror
                     <x-boton wire:loading.attr="disabled" wire:confirm="¿Seguro? No se puede deshacer.">{{ $accion === 'devolver' ? "Devolver {$soles($importe)}" : 'Emitir el nuevo' }}</x-boton>
                 @endif

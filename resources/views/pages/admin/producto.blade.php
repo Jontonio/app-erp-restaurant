@@ -427,18 +427,18 @@ new #[Title('Producto')] class extends Component
 };
 ?>
 
-@php($caja = 'min-h-11 w-full rounded-lg border border-stone-300 bg-white px-3 disabled:bg-stone-100')
+@php($caja = 'control w-full')
 
-<main class="mx-auto flex max-w-3xl flex-col gap-6 p-4 py-8">
+<main class="pantalla pantalla-angosta">
     <div class="flex flex-wrap items-center justify-between gap-4">
-        <h1 class="text-2xl font-semibold">{{ $producto?->nombre ?? 'Nuevo producto' }}</h1>
-        <a href="{{ route('admin.carta', ['local' => $localId]) }}" class="py-2 text-amber-800 underline">Volver a la carta</a>
+        <h1 class="titulo">{{ $producto?->nombre ?? 'Nuevo producto' }}</h1>
+        <a href="{{ route('admin.carta', ['local' => $localId]) }}" class="py-2 enlace">Volver a la carta</a>
     </div>
 
     <form wire:submit="guardar" class="flex flex-col gap-6">
         @if ($puedeComun)
-            <section class="flex flex-col gap-4 rounded-xl border border-stone-200 bg-white p-5">
-                <h2 class="text-lg font-semibold">Datos del producto</h2>
+            <section class="flex flex-col gap-4 tarjeta p-5">
+                <h2 class="subtitulo">Datos del producto</h2>
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-campo nombre="nombre" etiqueta="Nombre" />
@@ -460,7 +460,7 @@ new #[Title('Producto')] class extends Component
                 </div>
 
                 <x-campo nombre="descripcion" etiqueta="Descripción">
-                    <textarea id="descripcion" wire:model="descripcion" rows="2" class="rounded-lg border border-stone-300 bg-white p-3"></textarea>
+                    <textarea id="descripcion" wire:model="descripcion" rows="2" class="control p-3"></textarea>
                 </x-campo>
 
                 <x-campo nombre="sinonimos" etiqueta="Otros nombres para buscarlo" placeholder="brasa, pollito" ayuda="Separados por comas." />
@@ -488,10 +488,10 @@ new #[Title('Producto')] class extends Component
                             <label class="flex min-h-11 items-center gap-2"><input type="checkbox" wire:model.live="quitarFoto" class="size-5"> Quitar foto</label>
                         @endif
                     </div>
-                    <p x-show="subiendo" class="text-sm text-stone-600">Subiendo…</p>
-                    <p x-show="error" x-text="error" class="text-sm text-red-700" role="alert"></p>
+                    <p x-show="subiendo" class="text-sm text-tinta-suave">Subiendo…</p>
+                    <p x-show="error" x-text="error" class="text-sm text-peligro" role="alert"></p>
                     @error('foto')
-                        <p class="text-sm text-red-700" role="alert">{{ $message }}</p>
+                        <p class="text-sm text-peligro" role="alert">{{ $message }}</p>
                     @enderror
                 </div>
 
@@ -501,9 +501,9 @@ new #[Title('Producto')] class extends Component
             </section>
         @endif
 
-        <section class="flex flex-col gap-4 rounded-xl border border-stone-200 bg-white p-5">
+        <section class="flex flex-col gap-4 tarjeta p-5">
             <div class="flex flex-wrap items-center justify-between gap-4">
-                <h2 class="text-lg font-semibold">Venta en {{ $local->nombre }}</h2>
+                <h2 class="subtitulo">Venta en {{ $local->nombre }}</h2>
                 @if ($producto)
                     <x-selector-local :locales="$opcionesLocales" />
                 @endif
@@ -525,10 +525,10 @@ new #[Title('Producto')] class extends Component
             @endif
 
             <div class="flex flex-col gap-3">
-                <p class="text-sm text-stone-600">Presentaciones y precios en soles. Deja vacío el precio de un canal para no venderlo ahí.</p>
+                <p class="text-sm text-tinta-suave">Presentaciones y precios en soles. Deja vacío el precio de un canal para no venderlo ahí.</p>
 
                 @foreach ($variantes as $i => $variante)
-                    <fieldset wire:key="variante-{{ $variante['id'] ?? 'n'.$i }}" class="grid grid-cols-3 items-end gap-3 border-t border-stone-200 pt-3 sm:grid-cols-6">
+                    <fieldset wire:key="variante-{{ $variante['id'] ?? 'n'.$i }}" class="grid grid-cols-3 items-end gap-3 border-t border-borde pt-3 sm:grid-cols-6">
                         <label class="col-span-3 text-sm sm:col-span-2">Presentación
                             <input type="text" wire:model="variantes.{{ $i }}.nombre" placeholder="1/4" @disabled(! $puedeComun) class="{{ $caja }}">
                         </label>
@@ -545,13 +545,13 @@ new #[Title('Producto')] class extends Component
                             @endif
                         @endif
                         @foreach ($errors->get("variantes.{$i}.*") as $mensajes)
-                            <p class="col-span-full text-sm text-red-700" role="alert">{{ $mensajes[0] }}</p>
+                            <p class="col-span-full text-sm text-peligro" role="alert">{{ $mensajes[0] }}</p>
                         @endforeach
                     </fieldset>
                 @endforeach
 
                 @error('variantes')
-                    <p class="text-sm text-red-700" role="alert">{{ $message }}</p>
+                    <p class="text-sm text-peligro" role="alert">{{ $message }}</p>
                 @enderror
 
                 @if ($puedeComun && $tipo === 'simple')
@@ -561,8 +561,8 @@ new #[Title('Producto')] class extends Component
         </section>
 
         @if ($puedeComun && $tipo === 'combo')
-            <section class="flex flex-col gap-4 rounded-xl border border-stone-200 bg-white p-5">
-                <h2 class="text-lg font-semibold">Qué incluye el combo</h2>
+            <section class="flex flex-col gap-4 tarjeta p-5">
+                <h2 class="subtitulo">Qué incluye el combo</h2>
                 @foreach ($componentes as $i => $componente)
                     <div wire:key="componente-{{ $i }}" class="flex flex-wrap items-end gap-3">
                         <label class="grow text-sm">Producto
@@ -578,26 +578,26 @@ new #[Title('Producto')] class extends Component
                         </label>
                         <x-boton type="button" tipo="secundario" wire:click="quitarComponente({{ $i }})">Quitar</x-boton>
                         @foreach ($errors->get("componentes.{$i}.*") as $mensajes)
-                            <p class="w-full text-sm text-red-700" role="alert">{{ $mensajes[0] }}</p>
+                            <p class="w-full text-sm text-peligro" role="alert">{{ $mensajes[0] }}</p>
                         @endforeach
                     </div>
                 @endforeach
                 @error('componentes')
-                    <p class="text-sm text-red-700" role="alert">{{ $message }}</p>
+                    <p class="text-sm text-peligro" role="alert">{{ $message }}</p>
                 @enderror
                 <div><x-boton type="button" tipo="secundario" wire:click="agregarComponente">Agregar al combo</x-boton></div>
             </section>
         @endif
 
         @if ($puedeComun && $tipo === 'simple')
-            <section class="flex flex-col gap-4 rounded-xl border border-stone-200 bg-white p-5">
+            <section class="flex flex-col gap-4 tarjeta p-5">
                 <div>
-                    <h2 class="text-lg font-semibold">Opciones y extras</h2>
-                    <p class="text-sm text-stone-600">Con mínimo 1 el mozo está obligado a elegir (pecho o pierna). Con mínimo 0 son extras.</p>
+                    <h2 class="subtitulo">Opciones y extras</h2>
+                    <p class="text-sm text-tinta-suave">Con mínimo 1 el mozo está obligado a elegir (pecho o pierna). Con mínimo 0 son extras.</p>
                 </div>
 
                 @foreach ($grupos as $g => $grupo)
-                    <fieldset wire:key="grupo-{{ $grupo['id'] ?? 'n'.$g }}" class="flex flex-col gap-3 rounded-lg border border-stone-200 p-4">
+                    <fieldset wire:key="grupo-{{ $grupo['id'] ?? 'n'.$g }}" class="flex flex-col gap-3 rounded-lg border border-borde p-4">
                         <div class="flex flex-wrap items-end gap-3">
                             <label class="grow text-sm">Grupo
                                 <input type="text" wire:model="grupos.{{ $g }}.nombre" placeholder="Parte" class="{{ $caja }}">
@@ -626,7 +626,7 @@ new #[Title('Producto')] class extends Component
                         @endforeach
 
                         @foreach ($errors->get("grupos.{$g}.*") as $mensajes)
-                            <p class="text-sm text-red-700" role="alert">{{ $mensajes[0] }}</p>
+                            <p class="text-sm text-peligro" role="alert">{{ $mensajes[0] }}</p>
                         @endforeach
 
                         <div><x-boton type="button" tipo="secundario" wire:click="agregarOpcion({{ $g }})">Agregar opción</x-boton></div>
@@ -638,7 +638,7 @@ new #[Title('Producto')] class extends Component
         @endif
 
         @if ($errors->any())
-            <p class="text-red-700" role="alert">No se guardó: revisa los campos marcados.</p>
+            <p class="text-peligro" role="alert">No se guardó: revisa los campos marcados.</p>
         @endif
 
         <div><x-boton wire:loading.attr="disabled">Guardar producto</x-boton></div>

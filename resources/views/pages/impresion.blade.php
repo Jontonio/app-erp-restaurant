@@ -70,11 +70,11 @@ new #[Title('Impresión')] class extends Component
 };
 ?>
 
-<main wire:poll.5s wire:key="impresion-{{ $local->id }}" class="mx-auto flex max-w-5xl flex-col gap-6 p-4 py-6">
+<main wire:poll.5s wire:key="impresion-{{ $local->id }}" class="pantalla">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-semibold">Impresión · {{ $local->nombre }}</h1>
-            <p @class(['text-green-800' => $programaActivo, 'text-red-700' => ! $programaActivo])>
+            <h1 class="titulo">Impresión · {{ $local->nombre }}</h1>
+            <p @class(['text-exito' => $programaActivo, 'text-peligro' => ! $programaActivo])>
                 {{ $programaActivo ? 'El programa de la PC está conectado.' : 'El programa de la PC está cerrado o sin conexión.' }}
             </p>
         </div>
@@ -82,12 +82,12 @@ new #[Title('Impresión')] class extends Component
     </div>
 
     @error('cola')
-        <p class="text-red-700" role="alert">{{ $message }}</p>
+        <p class="text-peligro" role="alert">{{ $message }}</p>
     @enderror
 
-    <section class="rounded-xl border border-stone-200 bg-white p-5">
-        <h2 class="text-lg font-semibold">Por imprimir</h2>
-        <ul class="flex flex-col divide-y divide-stone-200">
+    <section class="tarjeta p-5">
+        <h2 class="subtitulo">Por imprimir</h2>
+        <ul class="flex flex-col divide-y divide-borde">
             @forelse ($sinTerminar as $trabajo)
                 @php($dudoso = $trabajo->estado === App\Enums\EstadoTrabajo::Revisar)
                 {{-- Lo tiene una PC que ya no responde: también decide una persona. --}}
@@ -95,9 +95,9 @@ new #[Title('Impresión')] class extends Component
                 <li wire:key="trabajo-{{ $trabajo->id }}" class="flex flex-wrap items-center gap-3 py-3">
                     <div class="min-w-0 grow">
                         <p class="font-medium">{{ $trabajo->titulo }}</p>
-                        <p class="text-sm text-stone-600">{{ $trabajo->tipo->etiqueta() }} · {{ $trabajo->impresora->nombre }} · {{ $trabajo->created_at->format('d/m H:i') }}</p>
+                        <p class="text-sm text-tinta-suave">{{ $trabajo->tipo->etiqueta() }} · {{ $trabajo->impresora->nombre }} · {{ $trabajo->created_at->format('d/m H:i') }}</p>
                         @if ($trabajo->error)
-                            <p class="text-sm text-red-700">{{ $trabajo->error }}</p>
+                            <p class="text-sm text-peligro">{{ $trabajo->error }}</p>
                         @endif
                         @if ($dudoso || $trabado)
                             <p class="text-sm font-medium">Mira la ticketera: ¿salió el papel completo?</p>
@@ -107,31 +107,31 @@ new #[Title('Impresión')] class extends Component
                         <x-boton type="button" tipo="secundario" wire:click="confirmar({{ $trabajo->id }})" wire:loading.attr="disabled">Sí salió</x-boton>
                         <x-boton type="button" wire:click="reimprimir({{ $trabajo->id }})" wire:loading.attr="disabled">No, imprimir otra vez</x-boton>
                     @else
-                        <span class="text-sm text-stone-600">{{ $trabajo->estado->etiqueta() }}</span>
+                        <span class="text-sm text-tinta-suave">{{ $trabajo->estado->etiqueta() }}</span>
                         @if ($trabajo->estado === App\Enums\EstadoTrabajo::Pendiente)
                             <x-boton type="button" tipo="secundario" wire:click="cancelar({{ $trabajo->id }})" wire:confirm="¿Quitar este ticket de la cola? No se imprimirá.">Quitar</x-boton>
                         @endif
                     @endif
                 </li>
             @empty
-                <li class="py-3 text-stone-600">No hay tickets en espera.</li>
+                <li class="py-3 text-tinta-suave">No hay tickets en espera.</li>
             @endforelse
         </ul>
     </section>
 
-    <section class="rounded-xl border border-stone-200 bg-white p-5">
-        <h2 class="text-lg font-semibold">Últimos tickets</h2>
-        <ul class="flex flex-col divide-y divide-stone-200 text-sm">
+    <section class="tarjeta p-5">
+        <h2 class="subtitulo">Últimos tickets</h2>
+        <ul class="flex flex-col divide-y divide-borde text-sm">
             @forelse ($terminados as $trabajo)
                 <li wire:key="terminado-{{ $trabajo->id }}" class="flex items-center gap-3 py-2">
                     <span class="min-w-0 grow">
                         <span class="block font-medium">{{ $trabajo->titulo }}</span>
-                        <span class="block text-stone-600">{{ $trabajo->estado->etiqueta() }} · {{ $trabajo->impresora->nombre }} · {{ ($trabajo->impreso_at ?? $trabajo->created_at)->format('d/m H:i') }}</span>
+                        <span class="block text-tinta-suave">{{ $trabajo->estado->etiqueta() }} · {{ $trabajo->impresora->nombre }} · {{ ($trabajo->impreso_at ?? $trabajo->created_at)->format('d/m H:i') }}</span>
                     </span>
-                    <button type="button" wire:click="reimprimir({{ $trabajo->id }})" wire:loading.attr="disabled" class="min-h-11 px-2 text-amber-800 underline">Reimprimir</button>
+                    <button type="button" wire:click="reimprimir({{ $trabajo->id }})" wire:loading.attr="disabled" class="min-h-11 px-2 enlace">Reimprimir</button>
                 </li>
             @empty
-                <li class="py-2 text-stone-600">Todavía no se imprimió nada.</li>
+                <li class="py-2 text-tinta-suave">Todavía no se imprimió nada.</li>
             @endforelse
         </ul>
     </section>

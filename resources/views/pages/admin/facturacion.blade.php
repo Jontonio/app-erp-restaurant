@@ -223,16 +223,16 @@ new #[Title('Facturación')] class extends Component
 };
 ?>
 
-<main class="mx-auto flex max-w-5xl flex-col gap-6 p-4 py-8">
+<main class="pantalla">
     <div>
-        <h1 class="text-2xl font-semibold">Facturación</h1>
-        <p class="text-stone-600">{{ $empresa->razon_social }} · RUC {{ $empresa->ruc }}</p>
+        <h1 class="titulo">Facturación</h1>
+        <p class="text-tinta-suave">{{ $empresa->razon_social }} · RUC {{ $empresa->ruc }}</p>
     </div>
 
     <x-aviso />
 
     @if ($pendientes)
-        <div class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900" role="status">
+        <div class="aviso-alerta rounded-lg border px-4 py-3 text-alerta-fuerte" role="status">
             <p class="font-medium">Falta para poder emitir:</p>
             <ul class="list-disc pl-5">
                 @foreach ($pendientes as $pendiente)
@@ -241,11 +241,11 @@ new #[Title('Facturación')] class extends Component
             </ul>
         </div>
     @else
-        <p class="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-green-900" role="status">Los datos para emitir están completos.</p>
+        <p class="aviso-exito rounded-lg border px-4 py-3" role="status">Los datos para emitir están completos.</p>
     @endif
 
-    <form wire:submit="guardarDomicilio" class="flex flex-col gap-4 rounded-xl border border-stone-200 bg-white p-5">
-        <h2 class="text-lg font-semibold">1. Domicilio fiscal</h2>
+    <form wire:submit="guardarDomicilio" class="flex flex-col gap-4 tarjeta p-5">
+        <h2 class="subtitulo">1. Domicilio fiscal</h2>
         <div class="grid gap-4 sm:grid-cols-2">
             <x-campo nombre="direccion" etiqueta="Dirección" ayuda="Igual que en la ficha RUC." />
             <x-campo nombre="ubigeo" etiqueta="Ubigeo" inputmode="numeric" maxlength="6" ayuda="6 cifras, por ejemplo 150101 para el Cercado de Lima." />
@@ -256,13 +256,13 @@ new #[Title('Facturación')] class extends Component
         <x-boton class="self-start" wire:loading.attr="disabled">Guardar domicilio</x-boton>
     </form>
 
-    <form wire:submit="guardarRegimen" class="flex flex-col gap-4 rounded-xl border border-stone-200 bg-white p-5">
+    <form wire:submit="guardarRegimen" class="flex flex-col gap-4 tarjeta p-5">
         <div>
-            <h2 class="text-lg font-semibold">2. Régimen de IGV</h2>
-            <p class="text-stone-600">Lo define tu contador. La tasa especial tiene requisitos de ventas y de actividad.</p>
+            <h2 class="subtitulo">2. Régimen de IGV</h2>
+            <p class="text-tinta-suave">Lo define tu contador. La tasa especial tiene requisitos de ventas y de actividad.</p>
         </div>
         @if ($regimenes->isNotEmpty())
-            <ul class="divide-y divide-stone-200">
+            <ul class="divide-y divide-borde">
                 @foreach ($regimenes as $guardado)
                     <li wire:key="regimen-{{ $guardado->id }}" class="flex flex-wrap items-center gap-3 py-2">
                         <span class="grow">{{ $guardado->regimen->etiqueta() }}, desde el {{ $guardado->desde->format('d/m/Y') }}</span>
@@ -275,7 +275,7 @@ new #[Title('Facturación')] class extends Component
         @endif
         <div class="grid gap-4 sm:grid-cols-2">
             <x-campo nombre="regimen" etiqueta="Régimen">
-                <select id="regimen" wire:model="regimen" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                <select id="regimen" wire:model="regimen" class="control">
                     <option value="">Elige</option>
                     @foreach (App\Enums\RegimenIgv::cases() as $opcion)
                         <option value="{{ $opcion->value }}">{{ $opcion->etiqueta() }}</option>
@@ -284,7 +284,7 @@ new #[Title('Facturación')] class extends Component
             </x-campo>
             <x-campo nombre="desde" etiqueta="Desde" type="date" />
         </div>
-        <ul class="text-sm text-stone-600">
+        <ul class="text-sm text-tinta-suave">
             @foreach (App\Enums\RegimenIgv::cases() as $opcion)
                 <li>{{ $opcion->etiqueta() }}: {{ $tasas->get($opcion->value)?->map(fn ($tasa) => (float) $tasa->total().' % '.($tasa->hasta ? 'hasta el '.$tasa->hasta->format('d/m/Y') : 'desde el '.$tasa->desde->format('d/m/Y')))->join(', ') ?? 'sin tasa cargada' }}</li>
             @endforeach
@@ -292,10 +292,10 @@ new #[Title('Facturación')] class extends Component
         <x-boton class="self-start" wire:loading.attr="disabled">Guardar régimen</x-boton>
     </form>
 
-    <form wire:submit="guardarClaveSol" class="flex flex-col gap-4 rounded-xl border border-stone-200 bg-white p-5" autocomplete="off">
+    <form wire:submit="guardarClaveSol" class="flex flex-col gap-4 tarjeta p-5" autocomplete="off">
         <div>
-            <h2 class="text-lg font-semibold">3. Usuario y clave SOL</h2>
-            <p class="text-stone-600">{{ $datos->sol_clave ? 'Ya hay una clave guardada y cifrada. Escribe otra solo para reemplazarla.' : 'Crea en SUNAT un usuario secundario solo para emitir. No uses tu clave principal.' }}</p>
+            <h2 class="subtitulo">3. Usuario y clave SOL</h2>
+            <p class="text-tinta-suave">{{ $datos->sol_clave ? 'Ya hay una clave guardada y cifrada. Escribe otra solo para reemplazarla.' : 'Crea en SUNAT un usuario secundario solo para emitir. No uses tu clave principal.' }}</p>
         </div>
         <div class="grid gap-4 sm:grid-cols-2">
             <x-campo nombre="solUsuario" etiqueta="Usuario secundario" autocomplete="off" />
@@ -304,34 +304,34 @@ new #[Title('Facturación')] class extends Component
         <x-boton class="self-start" wire:loading.attr="disabled">Guardar clave SOL</x-boton>
     </form>
 
-    <form wire:submit="guardarCertificado" class="flex flex-col gap-4 rounded-xl border border-stone-200 bg-white p-5" autocomplete="off">
+    <form wire:submit="guardarCertificado" class="flex flex-col gap-4 tarjeta p-5" autocomplete="off">
         <div>
-            <h2 class="text-lg font-semibold">4. Certificado digital</h2>
+            <h2 class="subtitulo">4. Certificado digital</h2>
             @if ($datos->certificado_vence_at)
-                <p @class(['text-stone-600' => $datos->certificado_vence_at->gt(now()->addDays(30)), 'text-red-700' => $datos->certificado_vence_at->lte(now()->addDays(30))])>{{ $datos->certificado_titular }} · vence el {{ $datos->certificado_vence_at->format('d/m/Y') }}</p>
+                <p @class(['text-tinta-suave' => $datos->certificado_vence_at->gt(now()->addDays(30)), 'text-peligro' => $datos->certificado_vence_at->lte(now()->addDays(30))])>{{ $datos->certificado_titular }} · vence el {{ $datos->certificado_vence_at->format('d/m/Y') }}</p>
                 @unless ($datos->certificado_con_ruc)
-                    <p class="text-red-700">El certificado no menciona el RUC {{ $empresa->ruc }}. Comprueba que sea el de esta empresa.</p>
+                    <p class="text-peligro">El certificado no menciona el RUC {{ $empresa->ruc }}. Comprueba que sea el de esta empresa.</p>
                 @endunless
             @else
-                <p class="text-stone-600">Se guarda cifrado y no se puede volver a descargar.</p>
+                <p class="text-tinta-suave">Se guarda cifrado y no se puede volver a descargar.</p>
             @endif
         </div>
         <div class="grid gap-4 sm:grid-cols-2">
             <x-campo nombre="archivo" etiqueta="Archivo .pfx, .p12 o .pem">
-                <input id="archivo" type="file" wire:model="archivo" accept=".pfx,.p12,.pem" class="min-h-11 rounded-lg border border-stone-300 bg-white p-2">
+                <input id="archivo" type="file" wire:model="archivo" accept=".pfx,.p12,.pem" class="min-h-11 rounded-lg border border-borde-fuerte bg-superficie p-2">
             </x-campo>
             <x-campo nombre="claveCertificado" etiqueta="Contraseña del archivo" type="password" autocomplete="new-password" />
         </div>
         <x-boton class="self-start" wire:loading.attr="disabled">Guardar certificado</x-boton>
     </form>
 
-    <section class="flex flex-col gap-4 rounded-xl border border-stone-200 bg-white p-5">
+    <section class="flex flex-col gap-4 tarjeta p-5">
         <div>
-            <h2 class="text-lg font-semibold">5. Locales y series</h2>
-            <p class="text-stone-600">Si ya emitías con otro sistema, usa una serie nueva o indica el último número que usaste. Después del primer comprobante, la serie ya no cambia.</p>
+            <h2 class="subtitulo">5. Locales y series</h2>
+            <p class="text-tinta-suave">Si ya emitías con otro sistema, usa una serie nueva o indica el último número que usaste. Después del primer comprobante, la serie ya no cambia.</p>
         </div>
         @foreach ($locales as $local)
-            <div wire:key="local-{{ $local->id }}" class="flex flex-col gap-3 border-t border-stone-200 pt-4">
+            <div wire:key="local-{{ $local->id }}" class="flex flex-col gap-3 border-t border-borde pt-4">
                 <form wire:submit="guardarCodigo({{ $local->id }})" class="flex flex-wrap items-end gap-3">
                     <h3 class="grow self-center font-medium">{{ $local->nombre }}</h3>
                     <x-campo nombre="codigos.{{ $local->id }}" etiqueta="Código de establecimiento" inputmode="numeric" maxlength="4" ayuda="0000 si es el domicilio fiscal." />
@@ -340,12 +340,12 @@ new #[Title('Facturación')] class extends Component
                 @forelse ($cajas->get($local->id, []) as $caja)
                     <div wire:key="caja-{{ $caja->id }}" class="flex flex-col gap-2">
                         <div class="flex flex-wrap items-center gap-3">
-                            <p class="grow font-medium text-stone-700">{{ $caja->nombre }}{{ $caja->activo ? '' : ' · desactivada' }}</p>
+                            <p class="grow font-medium text-tinta-suave">{{ $caja->nombre }}{{ $caja->activo ? '' : ' · desactivada' }}</p>
                             @if ($caja->series->count() < $tiposElectronicos)
                                 <x-boton type="button" wire:click="crearSeries({{ $caja->id }})" wire:loading.attr="disabled">Crear series</x-boton>
                             @endif
                         </div>
-                        <ul class="divide-y divide-stone-100">
+                        <ul class="divide-y divide-borde">
                             @foreach ($caja->series as $serie)
                                 <li wire:key="serie-{{ $serie->id }}" class="flex flex-wrap items-center gap-3 py-2">
                                     @if ($serieId === $serie->id)
@@ -366,7 +366,7 @@ new #[Title('Facturación')] class extends Component
                         </ul>
                     </div>
                 @empty
-                    <p class="text-stone-600">Este local todavía no tiene cajas. Se crean en Caja.</p>
+                    <p class="text-tinta-suave">Este local todavía no tiene cajas. Se crean en Caja.</p>
                 @endforelse
             </div>
         @endforeach

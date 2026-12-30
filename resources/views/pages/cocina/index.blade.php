@@ -46,20 +46,23 @@ new #[Title('Cocina')] class extends Component
 };
 ?>
 
-<main wire:poll.20s class="mx-auto flex max-w-3xl flex-col gap-4 p-4 py-8">
+<main wire:poll.20s class="pantalla pantalla-angosta">
     <div class="flex flex-wrap items-center justify-between gap-4">
-        <h1 class="text-2xl font-semibold">¿Qué estación es esta pantalla?</h1>
+        <h1 class="titulo">¿Qué estación es esta pantalla?</h1>
         <x-selector-local :locales="$opcionesLocales" />
     </div>
 
     <div class="grid gap-3 sm:grid-cols-2">
         @forelse ($estaciones as $estacion)
-            <a wire:key="estacion-{{ $estacion->id }}" href="{{ route('cocina.estacion', $estacion) }}" class="flex min-h-24 flex-col justify-center rounded-xl border border-stone-300 bg-white px-5 hover:border-amber-700">
-                <span class="text-xl font-semibold">{{ $estacion->nombre }}</span>
-                <span class="text-stone-600">{{ (int) $pendientes->get($estacion->id, 0) }} por preparar</span>
+            <a wire:key="estacion-{{ $estacion->id }}" href="{{ route('cocina.estacion', $estacion) }}" class="tarjeta flex min-h-28 items-center gap-4 p-5 hover:border-marca-700 hover:bg-marca-50">
+                <x-icono nombre="cocina" class="size-8 text-marca-700" />
+                <span>
+                    <span class="block font-titulo text-xl font-semibold">{{ $estacion->nombre }}</span>
+                    <span class="text-tinta-suave">{{ (int) $pendientes->get($estacion->id, 0) }} por preparar</span>
+                </span>
             </a>
         @empty
-            <p class="text-stone-600">Este local no tiene estaciones activas.</p>
+            <p class="text-tinta-suave">Este local no tiene estaciones activas.</p>
         @endforelse
     </div>
 </main>

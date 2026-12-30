@@ -226,16 +226,16 @@ new #[Title('Recetas')] class extends Component
 };
 ?>
 
-<main class="mx-auto flex max-w-6xl flex-col gap-4 p-4 py-6">
+<main class="pantalla">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-semibold">Recetas</h1>
-            <p class="text-stone-600">Son opcionales. Un plato con receta descuenta sus insumos cuando la cocina lo empieza.</p>
+            <h1 class="titulo">Recetas</h1>
+            <p class="text-tinta-suave">Son opcionales. Un plato con receta descuenta sus insumos cuando la cocina lo empieza.</p>
         </div>
         <x-selector-local :locales="$opcionesLocales" />
     </div>
 
-    <section class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white p-4">
+    <section class="flex flex-wrap items-center justify-between gap-3 tarjeta p-4">
         <p class="text-sm">
             <span class="font-medium">Si falta un insumo en {{ $local->nombre }}:</span>
             {{ $local->bloquear_sin_insumos ? 'no deja enviar el plato.' : 'avisa en Insumos y deja vender; el saldo queda negativo.' }}
@@ -243,54 +243,54 @@ new #[Title('Recetas')] class extends Component
         <x-boton tipo="secundario" type="button" wire:click="cambiarBloqueo">{{ $local->bloquear_sin_insumos ? 'Dejar vender' : 'Bloquear' }}</x-boton>
     </section>
 
-    <div class="grid gap-4 lg:grid-cols-[1fr_28rem] lg:items-start">
+    <div class="grid gap-4 xl:grid-cols-[1fr_28rem] xl:items-start">
         <section class="flex flex-col gap-4">
-            <div class="rounded-xl border border-stone-200 bg-white">
-                <div class="flex items-center justify-between gap-3 border-b border-stone-200 p-4">
-                    <h2 class="text-lg font-semibold">Platos</h2>
-                    <input type="search" wire:model.live.debounce.300ms="busca" aria-label="Buscar plato" placeholder="Buscar…" class="min-h-11 rounded-lg border border-stone-300 px-3">
+            <div class="tarjeta">
+                <div class="flex items-center justify-between gap-3 border-b border-borde p-4">
+                    <h2 class="subtitulo">Platos</h2>
+                    <input type="search" wire:model.live.debounce.300ms="busca" aria-label="Buscar plato" placeholder="Buscar…" class="control">
                 </div>
-                <ul class="divide-y divide-stone-200">
+                <ul class="divide-y divide-borde">
                     @forelse ($productos as $producto)
                         <li wire:key="producto-{{ $producto->id }}" class="flex flex-col gap-2 p-4">
                             <p class="font-medium">{{ $producto->nombre }}</p>
                             <div class="flex flex-wrap gap-2">
                                 @foreach ($producto->variantes as $variante)
-                                    <button type="button" wire:click="elegir('variante', {{ $variante->id }})" @class(['min-h-11 rounded-lg border px-3 text-sm', 'border-green-600 bg-green-50' => isset($conReceta[$variante->id]), 'border-stone-300' => ! isset($conReceta[$variante->id]), 'ring-2 ring-amber-600' => $tipo === 'variante' && $duenioId === $variante->id])>
+                                    <button type="button" wire:click="elegir('variante', {{ $variante->id }})" @class(['min-h-11 rounded-lg border px-3 text-sm', 'border-exito bg-exito-suave' => isset($conReceta[$variante->id]), 'border-borde-fuerte' => ! isset($conReceta[$variante->id]), 'ring-2 ring-marca-600' => $tipo === 'variante' && $duenioId === $variante->id])>
                                         {{ $variante->nombre }} · {{ isset($conReceta[$variante->id]) ? 'con receta' : 'sin receta' }}
                                     </button>
                                 @endforeach
                                 @if ($producto->control_stock->cierraElDia())
-                                    <button type="button" wire:click="elegir('produccion', {{ $producto->id }})" @class(['min-h-11 rounded-lg border px-3 text-sm', 'border-green-600 bg-green-50' => isset($conProduccion[$producto->id]), 'border-stone-300' => ! isset($conProduccion[$producto->id])])>
+                                    <button type="button" wire:click="elegir('produccion', {{ $producto->id }})" @class(['min-h-11 rounded-lg border px-3 text-sm', 'border-exito bg-exito-suave' => isset($conProduccion[$producto->id]), 'border-borde-fuerte' => ! isset($conProduccion[$producto->id])])>
                                         Al producir · {{ isset($conProduccion[$producto->id]) ? 'con receta' : 'sin receta' }}
                                     </button>
                                 @endif
                             </div>
                         </li>
                     @empty
-                        <li class="p-4 text-stone-600">No hay platos.</li>
+                        <li class="p-4 text-tinta-suave">No hay platos.</li>
                     @endforelse
                 </ul>
             </div>
 
-            <div class="rounded-xl border border-stone-200 bg-white">
-                <h2 class="border-b border-stone-200 p-4 text-lg font-semibold">Preparaciones</h2>
-                <ul class="divide-y divide-stone-200">
+            <div class="tarjeta">
+                <h2 class="border-b border-borde p-4 subtitulo">Preparaciones</h2>
+                <ul class="divide-y divide-borde">
                     @forelse ($preparaciones as $preparacion)
                         <li wire:key="preparacion-{{ $preparacion->id }}">
-                            <button type="button" wire:click="elegir('preparacion', {{ $preparacion->id }})" class="flex min-h-11 w-full items-center justify-between gap-3 p-4 text-left hover:bg-stone-50">
+                            <button type="button" wire:click="elegir('preparacion', {{ $preparacion->id }})" class="flex min-h-11 w-full items-center justify-between gap-3 p-4 text-left hover:bg-marca-50">
                                 <span class="font-medium">{{ $preparacion->nombre }}</span>
-                                <span class="text-sm text-stone-600">{{ $preparacion->receta ? 'Rinde '.$preparacion->unidad->formatear($preparacion->receta->rinde) : 'Sin receta' }}</span>
+                                <span class="text-sm text-tinta-suave">{{ $preparacion->receta ? 'Rinde '.$preparacion->unidad->formatear($preparacion->receta->rinde) : 'Sin receta' }}</span>
                             </button>
                         </li>
                     @empty
-                        <li class="p-4 text-stone-600">Una preparación es una salsa o un aderezo que se usa en varios platos.</li>
+                        <li class="p-4 text-tinta-suave">Una preparación es una salsa o un aderezo que se usa en varios platos.</li>
                     @endforelse
                 </ul>
-                <form wire:submit="crearPreparacion" class="flex flex-wrap items-end gap-3 border-t border-stone-200 p-4">
+                <form wire:submit="crearPreparacion" class="flex flex-wrap items-end gap-3 border-t border-borde p-4">
                     <x-campo nombre="nombrePreparacion" etiqueta="Nueva preparación" placeholder="Salsa huancaína" />
                     <x-campo nombre="unidadPreparacion" etiqueta="Se mide en">
-                        <select id="unidadPreparacion" wire:model="unidadPreparacion" class="min-h-11 rounded-lg border border-stone-300 bg-white px-3">
+                        <select id="unidadPreparacion" wire:model="unidadPreparacion" class="control">
                             @foreach (App\Enums\UnidadInsumo::cases() as $opcion)
                                 <option value="{{ $opcion->value }}">{{ $opcion->etiqueta() }}</option>
                             @endforeach
@@ -303,14 +303,14 @@ new #[Title('Recetas')] class extends Component
 
         <aside>
             @if ($duenio)
-                <form wire:submit="guardar" class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5">
+                <form x-enfocar wire:submit="guardar" class="scroll-mt-20 flex flex-col gap-3 tarjeta p-5">
                     <div class="flex items-start justify-between gap-3">
-                        <h2 class="text-lg font-semibold">{{ $titulo }}</h2>
-                        <button type="button" wire:click="cerrar" class="min-h-11 px-2 text-sm text-amber-800 underline">Cerrar</button>
+                        <h2 class="subtitulo">{{ $titulo }}</h2>
+                        <button type="button" wire:click="cerrar" class="min-h-11 px-2 text-sm enlace">Cerrar</button>
                     </div>
 
                     @if ($tipo === 'variante')
-                        <p class="text-sm text-stone-600">Lo que gasta un plato. Los extras y opciones no descuentan insumos.</p>
+                        <p class="text-sm text-tinta-suave">Lo que gasta un plato. Los extras y opciones no descuentan insumos.</p>
                     @elseif ($tipo === 'preparacion')
                         <x-campo nombre="rinde" :etiqueta="'Una tanda rinde ('.$duenio->unidad->abreviatura().')'" inputmode="decimal" />
                     @else
@@ -319,7 +319,7 @@ new #[Title('Recetas')] class extends Component
 
                     @foreach ($lineas as $indice => $linea)
                         <div wire:key="linea-{{ $indice }}" class="grid grid-cols-[1fr_7rem_auto] items-center gap-2">
-                            <select aria-label="Insumo o preparación" wire:model.live="lineas.{{ $indice }}.articulo" class="min-h-11 rounded-lg border border-stone-300 bg-white px-2">
+                            <select aria-label="Insumo o preparación" wire:model.live="lineas.{{ $indice }}.articulo" class="min-h-11 rounded-lg border border-borde-fuerte bg-superficie px-2">
                                 <option value="">Elige…</option>
                                 <optgroup label="Insumos">
                                     @foreach ($insumos as $insumo)
@@ -334,18 +334,18 @@ new #[Title('Recetas')] class extends Component
                                     </optgroup>
                                 @endif
                             </select>
-                            <input aria-label="Cantidad" wire:model="lineas.{{ $indice }}.cantidad" inputmode="decimal" placeholder="0.25" class="min-h-11 rounded-lg border border-stone-300 px-3">
-                            <button type="button" wire:click="quitarLinea({{ $indice }})" class="min-h-11 px-2 text-sm text-red-700 underline">Quitar</button>
+                            <input aria-label="Cantidad" wire:model="lineas.{{ $indice }}.cantidad" inputmode="decimal" placeholder="0.25" class="control">
+                            <button type="button" wire:click="quitarLinea({{ $indice }})" class="min-h-11 px-2 text-sm enlace-peligro">Quitar</button>
                         </div>
                     @endforeach
-                    <button type="button" wire:click="agregarLinea" class="min-h-11 self-start text-sm text-amber-800 underline">Agregar insumo</button>
-                    <p class="text-sm text-stone-600">Escribe kilos o litros con punto o coma: 0.25 son 250 gramos.</p>
+                    <button type="button" wire:click="agregarLinea" class="min-h-11 self-start text-sm enlace">Agregar insumo</button>
+                    <p class="text-sm text-tinta-suave">Escribe kilos o litros con punto o coma: 0.25 son 250 gramos.</p>
                     @error('lineas')
-                        <p class="text-sm text-red-700" role="alert">{{ $message }}</p>
+                        <p class="text-sm text-peligro" role="alert">{{ $message }}</p>
                     @enderror
 
                     @if ($resumen)
-                        <div class="rounded-lg bg-stone-50 p-3 text-sm">
+                        <div class="rounded-lg bg-lienzo p-3 text-sm">
                             <p class="font-medium">Hoy descuenta, por plato:</p>
                             @foreach ($resumen as $renglon)
                                 <p>{{ $renglon }}</p>
@@ -354,10 +354,10 @@ new #[Title('Recetas')] class extends Component
                     @endif
 
                     <x-boton wire:loading.attr="disabled">Guardar receta</x-boton>
-                    <p class="text-xs text-stone-500">Para quitar la receta, quita todas las líneas y guarda. Los platos ya enviados a cocina conservan la receta anterior.</p>
+                    <p class="text-xs text-tinta-tenue">Para quitar la receta, quita todas las líneas y guarda. Los platos ya enviados a cocina conservan la receta anterior.</p>
                 </form>
             @else
-                <p class="rounded-xl border border-stone-200 bg-white p-5 text-stone-600">Toca una presentación o una preparación para ver su receta.</p>
+                <x-vacio icono="receta" class="max-xl:hidden">Toca una presentación o una preparación para ver su receta.</x-vacio>
             @endif
         </aside>
     </div>
