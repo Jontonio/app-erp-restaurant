@@ -77,6 +77,20 @@ it('cuadra al céntimo: inicial, más ingresos, menos gastos y retiros, contra e
     expect($turnos->abrir($caja, $cajero, '0')->estaAbierto())->toBeTrue();
 });
 
+it('al cerrar el turno conserva la hora en que se abrió', function () {
+    [, $caja, $cajero] = cajaConCajero();
+    $turnos = app(TurnosCaja::class);
+
+    $this->travelTo('2026-03-10 11:30:00');
+    $turno = $turnos->abrir($caja, $cajero, '100.00');
+
+    $this->travelTo('2026-03-10 22:30:00');
+    $turnos->cerrar($turno, ['100.00' => 1], $cajero);
+
+    expect($turno->fresh()->abierto_at->format('Y-m-d H:i:s'))->toBe('2026-03-10 11:30:00')
+        ->and($turno->fresh()->cerrado_at->format('Y-m-d H:i:s'))->toBe('2026-03-10 22:30:00');
+});
+
 it('un administrador cierra el turno que otro dejó abierto, explicando por qué; otro cajero no puede', function () {
     [$local, $caja, $cajero] = cajaConCajero();
     $turnos = app(TurnosCaja::class);

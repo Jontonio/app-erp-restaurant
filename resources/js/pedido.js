@@ -1,5 +1,6 @@
 import Fuse from 'fuse.js';
 import { agregarACola, claveCarrito, estadoCola, leerJson, uuid } from './cola-envios';
+import { escuchar, textoDeBusqueda, vozDisponible } from './voz';
 
 const sinTildes = (texto) => (texto ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 /** Los importes se suman en céntimos enteros para no arrastrar errores de decimales. */
@@ -27,6 +28,12 @@ export default (config) => ({
     aviso: '',
     error: '',
     carritoVisible: true,
+    vozDisponible: vozDisponible(),
+    escuchando: false,
+    /** Lo que el mozo dijo, tal cual, para que vea qué entendió la tableta. */
+    dicho: '',
+    errorVoz: '',
+    dejarDeEscuchar: null,
 
     init() {
         const guardado = leerJson(this.almacen, null);
@@ -66,16 +73,72 @@ export default (config) => ({
                 nombre: sinTildes(producto.nombre),
                 corto: sinTildes(producto.nombre_corto),
                 sinonimos: producto.sinonimos.map(sinTildes),
+                variantes: producto.variantes.map((variante) => sinTildes(variante.nombre)),
             })),
-            { keys: [{ name: 'nombre', weight: 2 }, { name: 'corto', weight: 2 }, 'sinonimos'], threshold: 0.4, ignoreLocation: true },
+            {
+                keys: [{ name: 'nombre', weight: 2 }, { name: 'corto', weight: 2 }, 'sinonimos', { name: 'variantes', weight: 0.5 }],
+                threshold: 0.4,
+                ignoreLocation: true,
+                includeScore: true,
+            },
         );
     },
 
     get visibles() {
         const texto = sinTildes(this.busqueda.trim());
-        if (texto) return this.buscador.search(texto, { limit: 24 }).map(({ item }) => item.producto);
+        if (texto) return this.buscar(texto);
 
         return this.categoria ? this.productos.filter((producto) => producto.categoria === this.categoria) : this.productos;
+    },
+
+    /**
+     * Con varias palabras ("1/4 pollo brasa") gana el plato que coincide con más de ellas:
+     * buscar la frase entera no encuentra nada cuando el orden o las palabras cambian.
+     */
+    buscar(texto) {
+        const palabras = texto.split(/\s+/).filter((palabra) => palabra.length > 1);
+        if (palabras.length < 2) return this.buscador.search(texto, { limit: 24 }).map(({ item }) => item.producto);
+
+        const puntos = new Map();
+        for (const palabra of palabras) {
+            for (const { item, score } of this.buscador.search(palabra, { limit: 50 })) {
+                const anterior = puntos.get(item.producto) ?? { coincidencias: 0, distancia: 0 };
+                puntos.set(item.producto, { coincidencias: anterior.coincidencias + 1, distancia: anterior.distancia + score });
+            }
+        }
+
+        // Fuera lo que coincide con mucho menos palabras que el mejor: "1/4" se parece a "1 L".
+        const mejor = Math.max(0, ...[...puntos.values()].map(({ coincidencias }) => coincidencias));
+
+        return [...puntos]
+            .filter(([, { coincidencias }]) => coincidencias >= mejor - 1)
+            .sort(([, a], [, b]) => b.coincidencias - a.coincidencias || a.distancia - b.distancia)
+            .slice(0, 24)
+            .map(([producto]) => producto);
+    },
+
+    /** Toca el micrófono: escucha una frase y la escribe en el buscador. Otro toque deja de escuchar. */
+    hablar() {
+        if (this.escuchando) {
+            this.dejarDeEscuchar?.();
+
+            return;
+        }
+
+        this.errorVoz = '';
+        this.dicho = '';
+        this.escuchando = true;
+        this.dejarDeEscuchar = escuchar({
+            alOir: (dicho) => {
+                this.dicho = dicho;
+                this.busqueda = textoDeBusqueda(dicho);
+            },
+            alTerminar: (motivo) => {
+                this.escuchando = false;
+                this.dejarDeEscuchar = null;
+                this.errorVoz = motivo;
+            },
+        });
     },
 
     /** El menor precio que toca ahora, igual que PromocionesDelLocal::precio en el servidor. */
@@ -243,6 +306,7 @@ export default (config) => ({
         }
         this.ficha = null;
         this.busqueda = '';
+        this.dicho = '';
     },
 
     /** El nombre se guarda para poder mostrarlo aunque el plato salga de la carta. */
