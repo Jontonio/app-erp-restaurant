@@ -47,6 +47,7 @@
         'bolsa' => '<path d="M5 8h14l1 13H4zM8.5 11V7a3.5 3.5 0 0 1 7 0v4"/>',
         'moto' => '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l1.5-6H9l-3 3M16.5 11 15 6h-2.5M7 8h4"/>',
         'borrar' => '<path d="M8 5h13v14H8l-5-7zM12 9.5l5 5M17 9.5l-5 5"/>',
+        'microfono' => '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
     ];
 @endphp
 

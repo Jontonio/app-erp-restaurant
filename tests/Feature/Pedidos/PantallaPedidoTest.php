@@ -258,3 +258,11 @@ it('guarda el PIN de autorización del dueño solo con su contraseña', function
     $pagina->set('clave', 'secreta-123')->call('guardarPin')->assertHasNoErrors();
     expect(Hash::check('4321', $dueno->refresh()->pin))->toBeTrue();
 });
+
+it('ofrece al mozo buscar la carta por voz junto al buscador', function () {
+    [$mozo, , $pedido] = cuentaConPlatos();
+
+    Livewire::actingAs($mozo)->test('pages::pedido', ['pedido' => $pedido])
+        ->assertSeeHtml('aria-label="Buscar plato o bebida"')
+        ->assertSeeHtml('x-on:click="hablar()"');
+});

@@ -291,10 +291,21 @@ new #[Title('Pedido')] class extends Component
     @if ($puedeAgregar)
         <div wire:ignore wire:key="carrito" x-data="pedido(@js($config))" x-on:envio-aceptado.window="aceptado($event.detail)" x-on:cola-cambio.window="revisarCola()" x-on:carta-nueva.window="cargarCarta($event.detail.carta, $event.detail.promociones)" class="contents">
             <section class="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-span-3 lg:row-start-2">
-                <div class="relative">
-                    <x-icono nombre="buscar" class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-tinta-tenue" />
-                    <input type="search" x-model="busqueda" placeholder="Buscar plato o bebida" aria-label="Buscar plato o bebida" autocomplete="off"
-                        class="control min-h-12 w-full pr-4 pl-12 text-lg">
+                <div class="flex flex-col gap-2">
+                    <div class="relative">
+                        <x-icono nombre="buscar" class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-tinta-tenue" />
+                        <input type="search" x-model="busqueda" x-on:input="dicho = ''; errorVoz = ''" placeholder="Buscar plato o bebida" aria-label="Buscar plato o bebida" autocomplete="off"
+                            class="control min-h-12 w-full pl-12 text-lg" x-bind:class="vozDisponible ? 'pr-16' : 'pr-4'">
+                        <button type="button" x-show="vozDisponible" x-cloak x-on:click="hablar()" x-bind:aria-pressed="escuchando"
+                            x-bind:aria-label="escuchando ? 'Dejar de escuchar' : 'Buscar por voz'"
+                            class="absolute top-1/2 right-1.5 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-marca-700 hover:bg-marca-50"
+                            x-bind:class="escuchando && 'bg-marca-700 text-white hover:bg-marca-800 animate-pulse'">
+                            <x-icono nombre="microfono" class="size-6" />
+                        </button>
+                    </div>
+                    <p x-show="escuchando && ! dicho" x-cloak role="status" class="text-sm text-tinta-tenue">Escuchando… di el plato, por ejemplo “un cuarto de pollo”.</p>
+                    <p x-show="dicho && busqueda" x-cloak role="status" class="text-sm text-tinta-tenue">Entendí: “<span x-text="dicho"></span>”</p>
+                    <p x-show="errorVoz" x-cloak x-text="errorVoz" role="alert" class="aviso-peligro rounded-lg border px-3 py-2 text-sm"></p>
                 </div>
 
                 <div x-show="! busqueda.trim()" class="-m-1 flex gap-2 overflow-x-auto p-1" role="group" aria-label="Categorías">
