@@ -7,7 +7,7 @@
         {{-- La cola de envíos de la tableta solo manda los pedidos de quien inició sesión. --}}
         <meta name="usuario" content="{{ auth('web')->id() }}">
 
-        @if (app(App\Support\EmpresaActual::class)->id() !== null && auth('web')->user()?->can(App\Enums\Permiso::AtenderMesas->value))
+        @if (! App\Support\Menu::soloApp() && app(App\Support\EmpresaActual::class)->id() !== null && auth('web')->user()?->can(App\Enums\Permiso::AtenderMesas->value))
             {{-- Pantallas que la tableta guarda para poder abrirlas sin conexión. --}}
             @php($localDeTrabajo = app(App\Services\Acceso\LocalesDeTrabajo::class)->de(auth('web')->user())->first())
             @if ($localDeTrabajo)
@@ -47,10 +47,11 @@
         <x-barra />
 
         <div id="contenido" tabindex="-1" @class(['outline-none', 'pb-24 lg:pb-0 lg:pl-64 angosto:pl-18 print:p-0' => $conMenu])>
+        <x-tostadas />
         <x-aviso-cola />
 
         {{-- Solo en páginas de una empresa: el panel de plataforma no tiene empresa activa. --}}
-        @if (app(App\Support\EmpresaActual::class)->id() !== null && auth('web')->user()?->can('tomar-pedido', App\Enums\CanalVenta::Llevar))
+        @if (! App\Support\Menu::soloApp() && app(App\Support\EmpresaActual::class)->id() !== null && auth('web')->user()?->can('tomar-pedido', App\Enums\CanalVenta::Llevar))
             <livewire:platos-listos />
         @endif
 

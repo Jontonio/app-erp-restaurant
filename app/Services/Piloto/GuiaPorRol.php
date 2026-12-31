@@ -21,6 +21,14 @@ class GuiaPorRol
             Rol::Cocina => $this->cocina(),
             Rol::Almacenero => $this->almacenero(),
             Rol::Administrador => $this->administrador(),
+            Rol::Contador => ['Lo que revisas' => [
+                'En “Comprobantes” descargas el Excel del mes. En “SUNAT” ves la respuesta de cada boleta y factura.',
+                'En “Facturación” se cambian el RUC, el régimen de IGV, la clave SOL, el certificado y las series.',
+            ], 'Si se corta la red' => [
+                'Las boletas y facturas se envían solas cuando vuelve. En “SUNAT” ves cuáles faltan y hasta cuándo hay plazo.',
+            ], 'Al terminar' => [
+                'Toca “Salir”, sobre todo si la computadora no es tuya.',
+            ]],
             Rol::Dueno => ['Solo el dueño' => [
                 'En “Facturación” se cambian el régimen de IGV, la clave SOL, el certificado y las series. No los cambies a mitad del servicio.',
             ], ...$this->administrador()],

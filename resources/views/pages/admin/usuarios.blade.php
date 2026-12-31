@@ -3,6 +3,7 @@
 use App\Enums\Rol;
 use App\Models\User;
 use App\Services\Acceso\GuardarUsuario;
+use App\Support\Menu;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -74,7 +75,7 @@ new #[Title('Usuarios')] class extends Component
 
         $datos = $this->validate([
             'name' => ['required', 'string', 'max:60'],
-            'rol' => ['required', Rule::in(array_column(auth()->user()->rol()->rolesQueGestiona(), 'value'))],
+            'rol' => ['required', Rule::in(array_column($this->rolesParaElegir($usuario), 'value'))],
             'email' => $conPin ? ['nullable'] : ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($usuario->id)],
             'password' => $conPin ? ['nullable'] : [Rule::requiredIf($usuario->password === null), 'nullable', 'string', 'min:8'],
             'pin' => [Rule::requiredIf($conPin && $usuario->pin === null), 'nullable', 'digits:4'],
@@ -102,13 +103,27 @@ new #[Title('Usuarios')] class extends Component
         return [
             'usuarios' => User::query()
                 ->with(['roles', 'locales'])
+                // Cocina y almacén no entran a la app: su usuario se conserva, pero no se muestra.
+                ->when(Menu::soloApp(), fn (Builder $query) => $query->withoutRole([Rol::Cocina->value, Rol::Almacenero->value]))
                 ->whereHas('locales', fn (Builder $query) => $query->whereKey($this->localesDelAutor()))
                 ->orderBy('name')
                 ->orderBy('id')
                 ->get(),
-            'roles' => $autor->rol()->rolesQueGestiona(),
+            'roles' => $this->rolesParaElegir($this->usuarioId === null ? new User : User::findOrFail($this->usuarioId)),
             'opcionesLocales' => $autor->localesAccesibles()->orderBy('nombre')->get(),
         ];
+    }
+
+    /**
+     * Los que se ofrecen hoy y el que la persona ya tenía.
+     *
+     * @return list<Rol>
+     */
+    private function rolesParaElegir(User $usuario): array
+    {
+        $actual = $usuario->exists ? $usuario->rol() : null;
+
+        return array_values(array_filter(auth()->user()->rol()->rolesQueGestiona(), fn (Rol $rol): bool => $rol->seOfrece() || $rol === $actual));
     }
 
     /**
@@ -152,8 +167,10 @@ new #[Title('Usuarios')] class extends Component
                     :ayuda="$usuarioId ? 'Déjala vacía para no cambiarla.' : 'Mínimo 8 caracteres.'" />
             </div>
 
+            <div x-show="$wire.rol !== 'contador'">
             <x-campo nombre="pin" etiqueta="PIN de 4 dígitos" type="password" inputmode="numeric" maxlength="4" autocomplete="off"
-                :ayuda="$usuarioId ? 'Déjalo vacío para no cambiarlo.' : 'El personal entra con él; el administrador lo usará para autorizar.'" />
+                :ayuda="$usuarioId ? 'Déjalo vacío para no cambiarlo.' : (App\Support\Menu::soloApp() ? 'Con él entra a la app del celular.' : 'El personal entra con él; el administrador lo usará para autorizar.')" />
+            </div>
 
             <fieldset class="flex flex-col gap-1">
                 <legend class="text-sm font-medium">Locales donde trabaja</legend>

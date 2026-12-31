@@ -56,7 +56,7 @@ new #[Title('Comprobantes')] class extends Component
 
     public function descargar(ControlComprobantes $control): ?BinaryFileResponse
     {
-        Gate::authorize(Permiso::GestionarCajas->value);
+        Gate::authorize(Permiso::VerComprobantes->value);
         [$desde, $hasta] = $this->periodo();
         $empresa = $this->localElegido()->empresa;
         $resumen = $control->resumen($this->elegidos()->modelKeys(), $desde, $hasta);
@@ -253,7 +253,9 @@ new #[Title('Comprobantes')] class extends Component
                         <span class="block font-medium">{{ $nota->codigo() }} · {{ $soles($nota->total) }}</span>
                         <span class="block text-tinta-suave">{{ $nota->created_at->format('d/m/Y H:i') }} · {{ $nota->pedido->destino() }}</span>
                     </span>
-                    <button type="button" wire:click="empezarConversion({{ $nota->id }})" class="min-h-11 px-2 enlace">Dar boleta o factura</button>
+                    @can(App\Enums\Permiso::GestionarCajas->value)
+                        <button type="button" wire:click="empezarConversion({{ $nota->id }})" class="min-h-11 px-2 enlace">Dar boleta o factura</button>
+                    @endcan
                 </li>
             @endforeach
         </ul>

@@ -395,7 +395,7 @@ new #[Title('Devolver o corregir')] class extends Component
                         <x-campo nombre="pin" etiqueta="PIN" type="password" inputmode="numeric" autocomplete="off" />
                     @endunless
                     @error('correccion')
-                        <p class="text-sm text-peligro" role="alert">{{ $message }}</p>
+                        <x-tostada tipo="peligro">{{ $message }}</x-tostada>
                     @enderror
                     <x-boton wire:loading.attr="disabled" wire:confirm="¿Seguro? No se puede deshacer.">{{ $accion === 'devolver' ? "Devolver {$soles($importe)}" : 'Emitir el nuevo' }}</x-boton>
                 @endif

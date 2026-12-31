@@ -21,8 +21,10 @@ enum Permiso: string
     case OperarCaja = 'caja.operar';
     /** Crear cajas, ver y cerrar turnos de otros, descontar sin límite y cerrar el día. */
     case GestionarCajas = 'caja.gestionar';
+    /** Ver, descargar y reenviar los comprobantes electrónicos. */
+    case VerComprobantes = 'comprobantes.ver';
     /** Reportes de ventas, anulaciones, descuentos, caja, stock, costos y márgenes. */
     case VerReportes = 'reportes.ver';
-    /** Régimen de IGV, clave SOL, certificado y series. Solo el dueño. */
+    /** Régimen de IGV, clave SOL, certificado y series. Solo el dueño y el contador. */
     case ConfigurarFacturacion = 'facturacion.configurar';
 }

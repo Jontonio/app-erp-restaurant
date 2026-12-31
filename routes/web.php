@@ -28,6 +28,7 @@ Route::middleware(['auth', 'empresa'])->group(function () {
 
     Route::middleware('can:'.Permiso::GestionarDispositivos->value)->prefix('admin')->name('admin.')->group(function () {
         Route::livewire('/impresoras', 'pages::admin.impresoras')->name('impresoras');
+        Route::livewire('/app-movil', 'pages::admin.app')->name('app');
         Route::get('/impresoras/programa', ProgramaController::class)->name('impresoras.programa');
     });
 
@@ -66,8 +67,8 @@ Route::middleware(['auth', 'empresa'])->group(function () {
         ->whereNumber('venta')
         ->name('venta.ticket');
     Route::livewire('/impresion', 'pages::impresion')->middleware('can:'.Permiso::OperarCaja->value)->name('impresion');
-    Route::livewire('/sunat', 'pages::sunat')->middleware('can:'.Permiso::GestionarCajas->value)->name('sunat');
-    Route::livewire('/comprobantes', 'pages::control')->middleware('can:'.Permiso::GestionarCajas->value)->name('control');
+    Route::livewire('/sunat', 'pages::sunat')->middleware('can:'.Permiso::VerComprobantes->value)->name('sunat');
+    Route::livewire('/comprobantes', 'pages::control')->middleware('can:'.Permiso::VerComprobantes->value)->name('control');
     Route::livewire('/cierre', 'pages::cierre')->middleware('can:'.Permiso::GestionarCajas->value)->name('cierre');
     Route::livewire('/piloto', 'pages::piloto')->middleware('can:'.Permiso::GestionarCajas->value)->name('piloto');
 

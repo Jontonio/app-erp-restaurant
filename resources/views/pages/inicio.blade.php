@@ -102,11 +102,8 @@ new #[Title('Inicio')] class extends Component
     </div>
 
     @if ($local)
-        @if ($impresion['problema'])
-            <p class="aviso aviso-peligro" role="alert">
-                <x-icono nombre="alerta" class="mt-0.5" />
-                <span>{{ $impresion['problema'] }} <a href="{{ route('impresion', ['local' => $local->id]) }}" class="underline">Ver la cola</a></span>
-            </p>
+        @if ($impresion['problema'] && ! Menu::soloApp())
+            <x-tostada tipo="peligro" fija>{{ $impresion['problema'] }} <a href="{{ route('impresion', ['local' => $local->id]) }}">Ver la cola</a></x-tostada>
         @endif
         <x-avisos-sunat :avisos="$avisosSunat" :local="$local" />
 
@@ -123,6 +120,7 @@ new #[Title('Inicio')] class extends Component
                 </div>
             </section>
 
+            @unless (Menu::soloApp())
             <section class="tarjeta flex flex-col p-5" aria-labelledby="en-curso">
                 <h2 id="en-curso" class="subtitulo">En curso ahora</h2>
                 <dl class="mt-2 flex grow flex-col justify-around divide-y divide-borde">
@@ -140,6 +138,7 @@ new #[Title('Inicio')] class extends Component
                     </div>
                 </dl>
             </section>
+            @endunless
 
             <section class="tarjeta p-5" aria-labelledby="mas-vendidos">
                 <h2 id="mas-vendidos" class="subtitulo">Lo más vendido hoy</h2>

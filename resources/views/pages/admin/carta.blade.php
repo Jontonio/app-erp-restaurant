@@ -3,6 +3,7 @@
 use App\Enums\Rubro;
 use App\Livewire\Concerns\EligeLocal;
 use App\Models\Categoria;
+use App\Models\FraseNoEntendida;
 use App\Services\Carta\AplicarPlantilla;
 use App\Services\Carta\PublicarCarta;
 use App\Support\EmpresaActual;
@@ -107,6 +108,11 @@ new #[Title('Carta')] class extends Component
         }
     }
 
+    public function descartarFrase(int $id): void
+    {
+        FraseNoEntendida::where('local_id', $this->localElegido()->id)->findOrFail($id)->delete();
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -117,6 +123,7 @@ new #[Title('Carta')] class extends Component
         return [
             'opcionesLocales' => $this->locales(),
             'puedeComun' => Gate::allows('editar-carta-comun'),
+            'frases' => FraseNoEntendida::where('local_id', $local->id)->orderByDesc('veces')->latest('id')->limit(10)->get(),
             'categorias' => Categoria::query()
                 ->with([
                     'productos' => fn ($query) => $query->orderBy('nombre'),
@@ -237,4 +244,19 @@ new #[Title('Carta')] class extends Component
     @empty
         <p class="text-tinta-suave">Empieza creando una categoría, por ejemplo “Pollos a la brasa”.</p>
     @endforelse
+
+    @if ($frases->isNotEmpty())
+        <section class="flex flex-col gap-2">
+            <h2 class="subtitulo">Lo que la app no entendió al dictar</h2>
+            <p class="text-sm text-tinta-suave">Si es otra forma de llamar a un plato, agrégala como sinónimo en ese producto y la app la entenderá.</p>
+            <ul class="divide-y divide-borde tarjeta">
+                @foreach ($frases as $frase)
+                    <li wire:key="frase-{{ $frase->id }}" class="flex items-center gap-4 px-4 py-3">
+                        <span class="grow">“{{ $frase->texto }}” <span class="text-sm text-tinta-suave">· {{ $frase->veces }} {{ $frase->veces === 1 ? 'vez' : 'veces' }}</span></span>
+                        <x-boton type="button" tipo="secundario" wire:click="descartarFrase({{ $frase->id }})" aria-label="Quitar {{ $frase->texto }} de la lista">Quitar</x-boton>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 </main>

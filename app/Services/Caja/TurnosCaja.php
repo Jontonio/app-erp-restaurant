@@ -92,25 +92,45 @@ class TurnosCaja
      */
     public function cerrar(TurnoCaja $turno, array $arqueo, User $user, ?string $observacion = null): TurnoCaja
     {
-        return DB::transaction(function () use ($turno, $arqueo, $user, $observacion): TurnoCaja {
-            $turno = $this->abierto($turno);
-            $this->comprobarQuienCierra($turno, $user, $observacion);
-            $conteo = [];
-            $contado = '0.00';
+        $conteo = [];
+        $contado = '0.00';
 
-            foreach (self::DENOMINACIONES as $denominacion) {
-                $cantidad = (int) ($arqueo[$denominacion] ?? 0);
+        foreach (self::DENOMINACIONES as $denominacion) {
+            $cantidad = (int) ($arqueo[$denominacion] ?? 0);
 
-                if ($cantidad < 0) {
-                    throw new CajaRechazada('Las cantidades del arqueo no pueden ser negativas.');
-                }
-
-                if ($cantidad > 0) {
-                    $conteo[$denominacion] = $cantidad;
-                    $contado = bcadd($contado, bcmul($denominacion, (string) $cantidad, 2), 2);
-                }
+            if ($cantidad < 0) {
+                throw new CajaRechazada('Las cantidades del arqueo no pueden ser negativas.');
             }
 
+            if ($cantidad > 0) {
+                $conteo[$denominacion] = $cantidad;
+                $contado = bcadd($contado, bcmul($denominacion, (string) $cantidad, 2), 2);
+            }
+        }
+
+        return $this->cerrarContado($turno, $contado, $conteo, $user, $observacion);
+    }
+
+    /**
+     * Cierra el turno con el total contado, sin el detalle de billetes y monedas: así lo pide la app móvil.
+     */
+    public function cerrarConTotal(TurnoCaja $turno, string $contado, User $user, ?string $observacion = null): TurnoCaja
+    {
+        if (bccomp($contado, '0', 2) < 0) {
+            throw new CajaRechazada('El efectivo contado no puede ser negativo.');
+        }
+
+        return $this->cerrarContado($turno, $contado, [], $user, $observacion);
+    }
+
+    /**
+     * @param  array<string, int>  $conteo  Cantidad por denominación; vacío si solo se dio el total
+     */
+    private function cerrarContado(TurnoCaja $turno, string $contado, array $conteo, User $user, ?string $observacion): TurnoCaja
+    {
+        return DB::transaction(function () use ($turno, $contado, $conteo, $user, $observacion): TurnoCaja {
+            $turno = $this->abierto($turno);
+            $this->comprobarQuienCierra($turno, $user, $observacion);
             $esperado = $this->resumen->de($turno)['esperado'];
             $turno->update([
                 'cerrado_at' => now(),

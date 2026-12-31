@@ -630,10 +630,8 @@ new #[Title('Caja')] class extends Component
 
     <x-aviso />
 
-    @if ($impresion['problema'])
-        <p class="aviso-peligro rounded-lg border px-4 py-3" role="alert">
-            {{ $impresion['problema'] }} <a href="{{ route('impresion', ['local' => $local->id]) }}" class="underline">Ver la cola</a>
-        </p>
+    @if ($impresion['problema'] && ! App\Support\Menu::soloApp())
+        <x-tostada tipo="peligro" fija>{{ $impresion['problema'] }} <a href="{{ route('impresion', ['local' => $local->id]) }}">Ver la cola</a></x-tostada>
     @endif
 
     <x-avisos-sunat :avisos="$avisosSunat" :local="$local" />
@@ -698,6 +696,8 @@ new #[Title('Caja')] class extends Component
     @else
         <div class="grid gap-4 xl:grid-cols-[1fr_26rem] xl:items-start">
             <section class="flex min-w-0 flex-col gap-4">
+                {{-- Con el sistema solo para la app, los pedidos se cobran en el celular. --}}
+                @unless (App\Support\Menu::soloApp())
                 <div class="tarjeta overflow-x-auto">
                     <h2 class="subtitulo border-b border-borde px-4 py-3">Cuentas por cobrar</h2>
                     <table class="w-full text-left">
@@ -729,6 +729,7 @@ new #[Title('Caja')] class extends Component
                         </tbody>
                     </table>
                 </div>
+                @endunless
 
                 <div class="grid gap-4 md:grid-cols-2 md:items-start">
                     <section class="tarjeta p-5">
@@ -955,7 +956,7 @@ new #[Title('Caja')] class extends Component
                     </form>
                 @elseif ($cerrando)
                     <x-arqueo :turno="$turno" />
-                @else
+                @elseif (! App\Support\Menu::soloApp())
                     <x-vacio icono="caja" class="max-xl:hidden">Toca una cuenta para cobrarla.</x-vacio>
                 @endif
 

@@ -19,8 +19,8 @@ class Menu
         ['Caja', Permiso::OperarCaja, 'caja', 'Caja', 'caja', ['caja.corregir']],
         ['Caja', Permiso::OperarCaja, 'impresion', 'Impresión', 'impresora', []],
         ['Caja', Permiso::GestionarCajas, 'cierre', 'Cierre del día', 'candado', []],
-        ['Caja', Permiso::GestionarCajas, 'control', 'Comprobantes', 'comprobante', []],
-        ['Caja', Permiso::GestionarCajas, 'sunat', 'SUNAT', 'envio', []],
+        ['Caja', Permiso::VerComprobantes, 'control', 'Comprobantes', 'comprobante', []],
+        ['Caja', Permiso::VerComprobantes, 'sunat', 'SUNAT', 'envio', []],
         ['Almacén', Permiso::GestionarStock, 'stock', 'Stock', 'stock', []],
         ['Almacén', Permiso::GestionarStock, 'insumos', 'Insumos', 'insumo', []],
         ['Almacén', Permiso::GestionarStock, 'compras', 'Compras', 'compra', []],
@@ -36,9 +36,24 @@ class Menu
         ['Gestión', Permiso::GestionarSalones, 'admin.salones', 'Salones', 'salon', []],
         ['Gestión', Permiso::GestionarUsuarios, 'admin.usuarios', 'Usuarios', 'usuarios', []],
         ['Gestión', Permiso::GestionarDispositivos, 'admin.dispositivos', 'Equipos', 'equipo', []],
+        ['Gestión', Permiso::GestionarDispositivos, 'admin.app', 'App móvil', 'celular', []],
         ['Gestión', Permiso::GestionarDispositivos, 'admin.impresoras', 'Impresoras', 'impresora', []],
         ['Gestión', Permiso::ConfigurarFacturacion, 'admin.facturacion', 'Facturación', 'ajustes', []],
     ];
+
+    /** Lo que se administra para la app de pedido y cobro. Lo demás se oculta con MENU_SOLO_APP. */
+    private const PARA_LA_APP = [
+        'agotados', 'caja', 'control', 'sunat', 'admin.carta', 'admin.promociones',
+        'reportes', 'admin.usuarios', 'admin.dispositivos', 'admin.app', 'admin.facturacion',
+    ];
+
+    /**
+     * Solo quita enlaces: las pantallas ocultas siguen existiendo, con sus permisos.
+     */
+    public static function soloApp(): bool
+    {
+        return (bool) config('app.menu_solo_app');
+    }
 
     /**
      * @return array<string, list<array{ruta: string, texto: string, icono: string, activo: bool}>>
@@ -48,7 +63,7 @@ class Menu
         $grupos = [];
 
         foreach (self::ENLACES as [$grupo, $permiso, $ruta, $texto, $icono, $otras]) {
-            if ($usuario->can($permiso->value)) {
+            if ((! self::soloApp() || in_array($ruta, self::PARA_LA_APP, true)) && $usuario->can($permiso->value)) {
                 $grupos[$grupo][] = $this->enlace($ruta, $texto, $icono, $otras);
             }
         }
@@ -62,7 +77,7 @@ class Menu
     public function personales(User $usuario): array
     {
         return array_values(array_filter([
-            $usuario->rol() ? $this->enlace('guia', 'Guía', 'guia') : null,
+            $usuario->rol() && ! self::soloApp() ? $this->enlace('guia', 'Guía', 'guia') : null,
             $usuario->rol()?->entraConPin() ? null : $this->enlace('cuenta', 'Mi cuenta', 'usuario'),
         ]));
     }

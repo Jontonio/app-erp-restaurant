@@ -16,6 +16,7 @@ use App\Models\Venta;
 use App\Services\Caja\CobrarCuenta;
 use App\Services\Caja\GestionCajas;
 use App\Services\Caja\TurnosCaja;
+use App\Services\Facturacion\ConfigurarFacturacion;
 use App\Services\Facturacion\EmitirComprobante;
 use App\Services\Facturacion\FacturadorElectronico;
 use App\Services\Pedidos\EnviarPedido;
@@ -246,3 +247,19 @@ it('pone un combo en una sola línea, con su precio', function () {
     expect(delXml($boleta, 'InvoiceLine/Item/Description'))->toBe(['Combo familiar'])
         ->and($boleta->total)->toBe('60.00');
 });
+
+it('fija el RUC desde el primer comprobante con valor, no por los de prueba', function (bool $produccion) {
+    config(['facturacion.produccion' => $produccion]);
+    $anterior = $this->local->empresa->ruc;
+    emitir(ventaDe('10.00'));
+    $cambiar = fn (string $ruc) => app(ConfigurarFacturacion::class)->negocio(['ruc' => $ruc, 'razon_social' => 'Nombre nuevo S.A.C.', 'nombre_comercial' => null]);
+
+    if ($produccion) {
+        expect(fn () => $cambiar('20131312955'))->toThrow(FacturacionRechazada::class, 'Ya hay comprobantes emitidos');
+        $cambiar($anterior);
+    } else {
+        $cambiar('20131312955');
+    }
+
+    expect($this->local->empresa->refresh()->only(['ruc', 'razon_social']))->toBe(['ruc' => $produccion ? $anterior : '20131312955', 'razon_social' => 'Nombre nuevo S.A.C.']);
+})->with(['prueba' => [false], 'producción' => [true]]);

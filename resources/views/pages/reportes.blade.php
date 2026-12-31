@@ -121,7 +121,7 @@ new #[Title('Reportes')] class extends Component
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
             <h1 class="titulo">Reportes</h1>
-            <p class="text-tinta-suave">Ventas, anulaciones, descuentos, caja y stock del período.</p>
+            <p class="text-tinta-suave">{{ App\Support\Menu::soloApp() ? 'Ventas, medios de pago, anulaciones, descuentos y caja del período.' : 'Ventas, anulaciones, descuentos, caja y stock del período.' }}</p>
         </div>
         <x-selector-local :locales="$opcionesLocales" />
     </div>
@@ -154,6 +154,7 @@ new #[Title('Reportes')] class extends Component
                 <p class="text-sm text-tinta-suave">Anulado ({{ $resumen['anuladas'] }} ventas)</p>
                 <p class="cifra">{{ $soles($resumen['anulado']) }}</p>
             </div>
+            @unless (App\Support\Menu::soloApp())
             <div class="tarjeta p-4">
                 <p class="text-sm text-tinta-suave">Costo y margen</p>
                 <p class="cifra">{{ $soles($resumen['costo']) }}{{ $resumen['margen'] !== null ? ' · '.$resumen['margen'].' %' : '' }}</p>
@@ -161,16 +162,21 @@ new #[Title('Reportes')] class extends Component
                     <p class="text-sm text-tinta-suave">{{ $resumen['sin_costo'] }} {{ $resumen['sin_costo'] === 1 ? 'línea sin costo' : 'líneas sin costo' }}: no tienen receta o un insumo no tiene precio.</p>
                 @endif
             </div>
+            @endunless
         </section>
 
         <div class="grid gap-4 lg:grid-cols-2">
-            <x-reporte-tabla titulo="Por plato" :columnas="['Plato', 'Cant.', 'Vendido', 'Costo', 'Margen']" :filas="array_map(fn ($f) => [$f['plato'], $f['cantidad'], $soles($f['importe']), $soles($f['costo']), $f['margen'] === null ? '—' : $soles($f['margen'])], $porPlato)" vacio="No hubo ventas." />
+            <x-reporte-tabla titulo="Por plato" :columnas="array_slice(['Plato', 'Cant.', 'Vendido', 'Costo', 'Margen'], 0, App\Support\Menu::soloApp() ? 3 : 5)" :filas="array_map(fn ($f) => array_slice([$f['plato'], $f['cantidad'], $soles($f['importe']), $soles($f['costo']), $f['margen'] === null ? '—' : $soles($f['margen'])], 0, App\Support\Menu::soloApp() ? 3 : 5), $porPlato)" vacio="No hubo ventas." />
             <x-reporte-tabla titulo="Medios de pago" :columnas="['Medio', 'Operaciones', 'Monto']" :filas="array_map(fn ($f) => [$f['medio'], $f['operaciones'], $soles($f['monto'])], $porMedio)" vacio="No hubo pagos." />
             <x-reporte-tabla titulo="Anulaciones" :columnas="['Fecha', 'Qué', 'Importe', 'Motivo', 'Autorizó']" :filas="array_map(fn ($f) => [$f['fecha']->format('d/m H:i'), $f['que'], $soles($f['importe']), $f['motivo'], $f['autorizo']], $anulaciones)" vacio="No hubo anulaciones." />
             <x-reporte-tabla titulo="Descuentos" :columnas="['Fecha', 'Venta', 'Subtotal', 'Descuento', 'Motivo', 'Autorizó']" :filas="array_map(fn ($f) => [$f['fecha']->format('d/m H:i'), $f['venta'], $soles($f['subtotal']), $soles($f['descuento']), $f['motivo'], $f['autorizo']], $descuentos)" vacio="No hubo descuentos." />
             <x-reporte-tabla titulo="Diferencias de caja" :columnas="['Cierre', 'Caja', 'Cajero', 'Esperado', 'Contado', 'Diferencia']" :filas="array_map(fn ($f) => [$f['cierre']->format('d/m H:i'), $f['caja'], $f['cajero'], $soles($f['esperado']), $soles($f['contado']), $soles($f['diferencia'])], $caja)" vacio="No se cerraron turnos." />
+            @unless (App\Support\Menu::soloApp())
             <x-reporte-tabla titulo="Mermas y sobrantes" :columnas="['Fecha', 'Artículo', 'Tipo', 'Cantidad', 'Valor', 'Motivo']" :filas="array_map(fn ($f) => [$f['fecha']->format('d/m H:i'), $f['articulo'], $f['tipo'], $f['cantidad'], $soles($f['valor']), $f['motivo']], $mermas)" vacio="No hubo mermas ni ajustes." />
+            @endunless
         </div>
+        @unless (App\Support\Menu::soloApp())
         <x-reporte-tabla titulo="Stock de insumos ahora" :columnas="['Insumo', 'Saldo', 'Costo unitario', 'Valor', '']" :filas="array_map(fn ($f) => [$f['insumo'], $f['saldo'], $soles($f['costo']), $soles($f['valor']), $f['por_comprar'] ? 'Por comprar' : ''], $stock)" vacio="No hay insumos." />
+        @endunless
     @endif
 </main>

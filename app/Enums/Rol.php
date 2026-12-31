@@ -2,9 +2,12 @@
 
 namespace App\Enums;
 
+use App\Support\Menu;
+
 enum Rol: string
 {
     case Dueno = 'dueno';
+    case Contador = 'contador';
     case Administrador = 'administrador';
     case Cajero = 'cajero';
     case Mozo = 'mozo';
@@ -15,6 +18,7 @@ enum Rol: string
     {
         return match ($this) {
             self::Dueno => 'Dueño',
+            self::Contador => 'Contador',
             self::Administrador => 'Administrador de local',
             self::Cajero => 'Cajero',
             self::Mozo => 'Mozo',
@@ -24,11 +28,27 @@ enum Rol: string
     }
 
     /**
-     * El personal entra con PIN en un equipo vinculado; dueños y administradores, con correo.
+     * El personal entra con PIN en un equipo vinculado; dueño, contador y administradores, con correo.
      */
     public function entraConPin(): bool
     {
-        return ! in_array($this, [self::Dueno, self::Administrador], true);
+        return ! in_array($this, [self::Dueno, self::Contador, self::Administrador], true);
+    }
+
+    /**
+     * Con el sistema solo para la app, el local trabaja en el celular y al panel entran el dueño y el contador.
+     */
+    public function entraAlPanel(): bool
+    {
+        return ! Menu::soloApp() || in_array($this, [self::Dueno, self::Contador], true);
+    }
+
+    /**
+     * Con el sistema solo para la app no se ofrecen los roles de cocina, almacén ni administrador de local.
+     */
+    public function seOfrece(): bool
+    {
+        return ! Menu::soloApp() || in_array($this, [self::Dueno, self::Contador, self::Cajero, self::Mozo], true);
     }
 
     /**
@@ -47,7 +67,7 @@ enum Rol: string
     public function rolesQueGestiona(): array
     {
         return match ($this) {
-            self::Dueno => [self::Administrador, ...self::personal()],
+            self::Dueno => [self::Contador, self::Administrador, ...self::personal()],
             self::Administrador => self::personal(),
             default => [],
         };
@@ -75,8 +95,10 @@ enum Rol: string
                 Permiso::GestionarStock,
                 Permiso::OperarCaja,
                 Permiso::GestionarCajas,
+                Permiso::VerComprobantes,
                 Permiso::VerReportes,
             ],
+            self::Contador => [Permiso::VerReportes, Permiso::VerComprobantes, Permiso::ConfigurarFacturacion],
             // La carta y las mesas muestran importes: cocina y almacén no las ven.
             self::Mozo => [Permiso::VerCarta, Permiso::VerMesas, Permiso::AtenderMesas],
             self::Cajero => [Permiso::VerCarta, Permiso::VerMesas, Permiso::TomarSinMesa, Permiso::OperarCaja],

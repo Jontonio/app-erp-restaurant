@@ -1,3 +1,6 @@
+# La raíz del proyecto está cerrada (../.htaccess); esta carpeta es la única pública.
+Require all granted
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes

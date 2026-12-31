@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\DocumentoIdentidad;
 use App\Enums\Permiso;
 use App\Enums\RegimenIgv;
 use App\Enums\TipoDocumento;
@@ -27,6 +28,12 @@ use Livewire\WithFileUploads;
 new #[Title('Facturación')] class extends Component
 {
     use WithFileUploads;
+
+    public string $ruc = '';
+
+    public string $razonSocial = '';
+
+    public string $nombreComercial = '';
 
     public string $direccion = '';
 
@@ -77,6 +84,10 @@ new #[Title('Facturación')] class extends Component
     public function mount(): void
     {
         $datos = DatosFiscales::actuales();
+        $empresa = auth()->user()->empresa;
+        $this->ruc = $empresa->ruc;
+        $this->razonSocial = $empresa->razon_social;
+        $this->nombreComercial = (string) $empresa->nombre_comercial;
 
         foreach (['direccion', 'ubigeo', 'departamento', 'provincia', 'distrito'] as $campo) {
             $this->{$campo} = (string) $datos->{$campo};
@@ -84,6 +95,35 @@ new #[Title('Facturación')] class extends Component
 
         $this->desde = today()->toDateString();
         $this->codigos = Local::pluck('codigo_sunat', 'id')->all();
+    }
+
+    public function guardarNegocio(ConfigurarFacturacion $configurar): void
+    {
+        $empresa = auth()->user()->empresa;
+        $this->ruc = trim($this->ruc);
+        $this->razonSocial = trim($this->razonSocial);
+        $this->nombreComercial = trim($this->nombreComercial);
+        $datos = $this->validate([
+            'ruc' => ['required', 'digits:11', Rule::unique('empresas', 'ruc')->ignore($empresa->id), function (string $campo, string $valor, Closure $fallar) use ($empresa): void {
+                if ($valor !== $empresa->ruc && ! DocumentoIdentidad::Ruc->acepta($valor)) {
+                    $fallar('Ese RUC no es válido. Revisa los números.');
+                }
+            }],
+            'razonSocial' => ['required', 'string', 'max:200'],
+            'nombreComercial' => ['nullable', 'string', 'max:200'],
+        ], ['ruc.unique' => 'Ese RUC ya está registrado en otra empresa.'], ['ruc' => 'RUC', 'razonSocial' => 'razón social', 'nombreComercial' => 'nombre comercial']);
+        $cambiaRuc = $datos['ruc'] !== $empresa->ruc;
+
+        $this->intentar('ruc', function () use ($configurar, $datos, $cambiaRuc): void {
+            $configurar->negocio([
+                'ruc' => $datos['ruc'],
+                'razon_social' => $datos['razonSocial'],
+                'nombre_comercial' => $datos['nombreComercial'] ?: null,
+            ]);
+            session()->flash('aviso', $cambiaRuc ? 'RUC guardado. Escribe la clave SOL y sube el certificado de este RUC.' : 'Datos del negocio guardados.');
+            // El menú también muestra el nombre de la empresa.
+            $this->redirectRoute('admin.facturacion');
+        });
     }
 
     public function guardarDomicilio(ConfigurarFacturacion $configurar): void
@@ -203,6 +243,7 @@ new #[Title('Facturación')] class extends Component
         return [
             'empresa' => auth()->user()->empresa,
             'datos' => DatosFiscales::actuales(),
+            'rucFijo' => $configurar->rucFijo(),
             'pendientes' => $configurar->pendientes(),
             'regimenes' => RegimenEmpresa::orderByDesc('desde')->get(),
             'tasas' => TasaImpuesto::where(fn ($query) => $query->whereNull('hasta')->orWhere('hasta', '>=', today()))->orderBy('desde')->get()->groupBy('regimen'),
@@ -244,8 +285,25 @@ new #[Title('Facturación')] class extends Component
         <p class="aviso-exito rounded-lg border px-4 py-3" role="status">Los datos para emitir están completos.</p>
     @endif
 
+    @unless (config('facturacion.produccion'))
+        <p class="aviso-alerta rounded-lg border px-4 py-3 text-alerta-fuerte" role="status"><span class="font-medium">Modo de prueba.</span> Las boletas y facturas salen marcadas como prueba, sin valor tributario.</p>
+    @endunless
+
+    <form wire:submit="guardarNegocio" class="flex flex-col gap-4 tarjeta p-5">
+        <div>
+            <h2 class="subtitulo">1. Datos del negocio</h2>
+            <p class="text-tinta-suave">Salen en cada boleta y factura. Escríbelos igual que en la ficha RUC.</p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+            <x-campo nombre="ruc" etiqueta="RUC" inputmode="numeric" maxlength="11" :readonly="$rucFijo" :ayuda="$rucFijo ? 'Ya hay comprobantes emitidos con este RUC, por eso no cambia.' : '11 cifras. No cambia después del primer comprobante real.'" />
+            <x-campo nombre="razonSocial" etiqueta="Razón social" />
+            <x-campo nombre="nombreComercial" etiqueta="Nombre comercial (opcional)" ayuda="El nombre grande del ticket de la app se cambia en App móvil." />
+        </div>
+        <x-boton class="self-start" wire:loading.attr="disabled">Guardar datos</x-boton>
+    </form>
+
     <form wire:submit="guardarDomicilio" class="flex flex-col gap-4 tarjeta p-5">
-        <h2 class="subtitulo">1. Domicilio fiscal</h2>
+        <h2 class="subtitulo">2. Domicilio fiscal</h2>
         <div class="grid gap-4 sm:grid-cols-2">
             <x-campo nombre="direccion" etiqueta="Dirección" ayuda="Igual que en la ficha RUC." />
             <x-campo nombre="ubigeo" etiqueta="Ubigeo" inputmode="numeric" maxlength="6" ayuda="6 cifras, por ejemplo 150101 para el Cercado de Lima." />
@@ -258,7 +316,7 @@ new #[Title('Facturación')] class extends Component
 
     <form wire:submit="guardarRegimen" class="flex flex-col gap-4 tarjeta p-5">
         <div>
-            <h2 class="subtitulo">2. Régimen de IGV</h2>
+            <h2 class="subtitulo">3. Régimen de IGV</h2>
             <p class="text-tinta-suave">Lo define tu contador. La tasa especial tiene requisitos de ventas y de actividad.</p>
         </div>
         @if ($regimenes->isNotEmpty())
@@ -294,7 +352,7 @@ new #[Title('Facturación')] class extends Component
 
     <form wire:submit="guardarClaveSol" class="flex flex-col gap-4 tarjeta p-5" autocomplete="off">
         <div>
-            <h2 class="subtitulo">3. Usuario y clave SOL</h2>
+            <h2 class="subtitulo">4. Usuario y clave SOL</h2>
             <p class="text-tinta-suave">{{ $datos->sol_clave ? 'Ya hay una clave guardada y cifrada. Escribe otra solo para reemplazarla.' : 'Crea en SUNAT un usuario secundario solo para emitir. No uses tu clave principal.' }}</p>
         </div>
         <div class="grid gap-4 sm:grid-cols-2">
@@ -306,7 +364,7 @@ new #[Title('Facturación')] class extends Component
 
     <form wire:submit="guardarCertificado" class="flex flex-col gap-4 tarjeta p-5" autocomplete="off">
         <div>
-            <h2 class="subtitulo">4. Certificado digital</h2>
+            <h2 class="subtitulo">5. Certificado digital</h2>
             @if ($datos->certificado_vence_at)
                 <p @class(['text-tinta-suave' => $datos->certificado_vence_at->gt(now()->addDays(30)), 'text-peligro' => $datos->certificado_vence_at->lte(now()->addDays(30))])>{{ $datos->certificado_titular }} · vence el {{ $datos->certificado_vence_at->format('d/m/Y') }}</p>
                 @unless ($datos->certificado_con_ruc)
@@ -327,7 +385,7 @@ new #[Title('Facturación')] class extends Component
 
     <section class="flex flex-col gap-4 tarjeta p-5">
         <div>
-            <h2 class="subtitulo">5. Locales y series</h2>
+            <h2 class="subtitulo">6. Locales y series</h2>
             <p class="text-tinta-suave">Si ya emitías con otro sistema, usa una serie nueva o indica el último número que usaste. Después del primer comprobante, la serie ya no cambia.</p>
         </div>
         @foreach ($locales as $local)

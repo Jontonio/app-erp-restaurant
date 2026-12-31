@@ -1,19 +1,5 @@
-{{-- Comandas guardadas en la tableta que todavía no confirma el servidor. --}}
-<div x-data="avisoCola" x-on:cola-cambio.window="actualizar()" x-cloak class="mx-auto flex max-w-7xl flex-col gap-2 px-4 sm:px-6 lg:px-8">
-    <p x-show="sinRed" role="status" class="mt-3 aviso-alerta rounded-lg border px-4 py-3">
-        <strong>Sin conexión.</strong> Ves la última copia guardada. Puedes tomar pedidos en cuentas que ya abriste, para llevar y delivery. Se actualizará sola.
-    </p>
-
-    <p x-show="pendientes.length && cola.detenida" role="status" class="mt-3 aviso-alerta rounded-lg border px-4 py-3">
-        <strong x-text="pendientes.length === 1 ? '1 pedido sin enviar.' : `${pendientes.length} pedidos sin enviar.`"></strong>
-        <span x-text="{
-            red: 'No hay conexión. Están guardados en esta tableta y se enviarán solos.',
-            servidor: 'El servidor no responde. Están guardados y se reintenta solo.',
-            sesion: 'Vuelve a entrar para enviarlos.',
-        }[cola.detenida]"></span>
-        <a x-show="cola.detenida === 'sesion'" href="{{ route('inicio') }}" class="underline">Entrar</a>
-    </p>
-
+{{-- Comandas guardadas en la tableta que todavía no confirma el servidor. Los avisos salen como tostadas; aquí quedan las que alguien debe corregir o descartar. --}}
+<div x-data="avisoCola" x-effect="avisar()" x-on:cola-cambio.window="actualizar()" x-cloak class="mx-auto flex max-w-7xl flex-col gap-2 px-4 sm:px-6 lg:px-8">
     <template x-for="registro in rechazados" x-bind:key="registro.clave">
         <div role="alert" class="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-peligro-borde bg-peligro-suave px-4 py-3">
             <p class="grow"><strong x-text="`No se envió: ${registro.etiqueta}.`"></strong> <span x-text="registro.mensaje"></span></p>
@@ -21,8 +7,4 @@
             <x-boton type="button" tipo="secundario" x-on:click="confirm('¿Descartar este pedido? No se enviará a cocina.') && quitar(registro.clave)">Descartar</x-boton>
         </div>
     </template>
-
-    <p x-show="deOtros" role="status" class="mt-3 aviso-alerta rounded-lg border px-4 py-3">
-        Esta tableta guarda pedidos sin enviar de <strong x-text="deOtros"></strong>. Se enviarán cuando vuelva a entrar aquí.
-    </p>
 </div>

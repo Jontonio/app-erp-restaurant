@@ -7,6 +7,7 @@ use App\Exceptions\FacturacionRechazada;
 use App\Models\Auditoria;
 use App\Models\Caja;
 use App\Models\DatosFiscales;
+use App\Models\Empresa;
 use App\Models\Local;
 use App\Models\RegimenEmpresa;
 use App\Models\Serie;
@@ -209,3 +210,38 @@ it('avisa qué falta hasta completar los datos', function () {
         ->set('regimen', 'restaurante_mype')->call('guardarRegimen')->assertHasNoErrors()
         ->assertSee('Los datos para emitir están completos');
 });
+
+it('guarda el RUC y la razón social, y con otro RUC pide de nuevo la clave SOL', function () {
+    $this->travelBack();
+    $empresa = $this->local->empresa;
+    app(ConfigurarFacturacion::class)->claveSol('EMISOR01', 'clave');
+    app(ConfigurarFacturacion::class)->certificado(app(LeerCertificado::class)->handle(certificadoDePrueba('20131312955')['pfx'], 'secreta', $empresa->ruc));
+
+    Livewire::actingAs($this->dueno)->test('pages::admin.facturacion')
+        ->assertSet('ruc', $empresa->ruc)
+        ->set('ruc', '20131312955')->set('razonSocial', 'Mi Pollería S.A.C.')->set('nombreComercial', '')
+        ->call('guardarNegocio')->assertHasNoErrors()->assertRedirect(route('admin.facturacion'));
+
+    expect($empresa->refresh()->only(['ruc', 'razon_social', 'nombre_comercial']))->toBe(['ruc' => '20131312955', 'razon_social' => 'Mi Pollería S.A.C.', 'nombre_comercial' => null])
+        ->and(DatosFiscales::actuales()->sol_clave)->toBeNull()
+        ->and(DatosFiscales::actuales()->certificado_con_ruc)->toBeTrue()
+        ->and(Auditoria::where('accion', 'facturacion.negocio')->sole()->despues['ruc'])->toBe('20131312955');
+
+    app(ConfigurarFacturacion::class)->claveSol('EMISOR02', 'clave');
+    Livewire::actingAs($this->dueno->fresh())->test('pages::admin.facturacion')->set('razonSocial', 'Otro nombre S.A.C.')->call('guardarNegocio')->assertHasNoErrors();
+    expect(DatosFiscales::actuales()->sol_usuario)->toBe('EMISOR02');
+});
+
+it('rechaza un RUC mal escrito o de otra empresa', function (Closure $ruc) {
+    $antes = $this->local->empresa->ruc;
+
+    Livewire::actingAs($this->dueno)->test('pages::admin.facturacion')
+        ->set('ruc', $ruc())->set('razonSocial', 'Mi Pollería S.A.C.')
+        ->call('guardarNegocio')->assertHasErrors('ruc');
+
+    expect($this->local->empresa->refresh()->ruc)->toBe($antes);
+})->with([
+    'incompleto' => [fn () => '2013131295'],
+    'dígito errado' => [fn () => '20131312954'],
+    'de otra empresa' => [fn () => Empresa::factory()->create(['ruc' => '20131312955'])->ruc],
+]);

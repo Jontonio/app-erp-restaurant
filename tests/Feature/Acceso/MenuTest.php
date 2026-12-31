@@ -39,3 +39,16 @@ it('marca en el menú la página en la que está', function () {
         ->assertSee('Saltar al contenido')
         ->assertSeeInOrder(['aria-current="page"', 'Reportes'], false);
 });
+
+it('con el menú de la app oculta lo que no usa, sin quitar el acceso', function () {
+    config(['app.menu_solo_app' => true]);
+    $dueno = User::factory()->conRol(Rol::Dueno, $this->local)->create();
+
+    expect(rutasDelMenu($dueno))->toBe([
+        'agotados', 'caja', 'control', 'sunat', 'admin.carta', 'admin.promociones',
+        'reportes', 'admin.usuarios', 'admin.dispositivos', 'admin.app', 'admin.facturacion',
+    ]);
+
+    $this->actingAs($dueno)->get(route('inicio'))->assertOk()->assertDontSee('Mesas ocupadas');
+    $this->actingAs($dueno)->get(route('stock'))->assertOk();
+});

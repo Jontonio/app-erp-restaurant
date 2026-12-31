@@ -1,5 +1,6 @@
 import Fuse from 'fuse.js';
 import { agregarACola, claveCarrito, estadoCola, leerJson, uuid } from './cola-envios';
+import { texto } from './tostadas';
 
 const sinTildes = (texto) => (texto ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 /** Los importes se suman en céntimos enteros para no arrastrar errores de decimales. */
@@ -24,8 +25,6 @@ export default (config) => ({
     promociones: [],
     /** Hora del servidor en milisegundos: decide qué promociones valen. */
     ahora: 0,
-    aviso: '',
-    error: '',
     carritoVisible: true,
 
     init() {
@@ -183,7 +182,7 @@ export default (config) => ({
 
     tocar(producto) {
         if (producto.agotado) return;
-        this.aviso = '';
+        this.avisar('');
 
         if (producto.variantes.length === 1 && this.secciones(producto).length === 0) {
             this.sumar({ variante_id: producto.variantes[0].id, cantidad: 1, nota: '', elegidas: {} });
@@ -292,8 +291,9 @@ export default (config) => ({
     },
 
     enviar() {
-        this.error = this.faltaDelCliente();
-        if (this.error || !this.puedeEnviar) return;
+        const falta = this.faltaDelCliente();
+        this.avisar(falta, 'peligro');
+        if (falta || !this.puedeEnviar) return;
 
         const items = this.items.map((item) => {
             const { producto } = this.buscarVariante(item.variante_id);
@@ -324,14 +324,21 @@ export default (config) => ({
                 carrito: { items: this.items, cliente: this.cliente },
             });
         } catch {
-            this.error = 'La tableta no tiene espacio para guardar el pedido. No se envió.';
+            this.avisar('La tableta no tiene espacio para guardar el pedido. No se envió.', 'peligro');
 
             return;
         }
 
         this.items = [];
         this.cliente = clienteVacio();
-        this.aviso = 'Pedido guardado. Enviando…';
+        this.avisar('Pedido guardado. Enviando…');
+    },
+
+    /** Una sola tostada para el envío: cada paso reemplaza al anterior. */
+    avisar(mensaje, tipo = 'exito') {
+        const tostadas = this.$store.tostadas;
+        if (mensaje) tostadas.mostrar(tipo, texto(mensaje), { id: 'envio' });
+        else tostadas.quitar('envio');
     },
 
     /** Si el envío no salió, el aviso general lo explica: aquí ya no debe decir "Enviando…". */
@@ -339,7 +346,7 @@ export default (config) => ({
         const { registros, detenida } = estadoCola();
         const propios = registros.filter(({ destino, usuario }) => destino === config.destino && usuario === String(config.usuario));
 
-        if (propios.length && (detenida || propios.some(({ estado }) => estado === 'rechazado'))) this.aviso = '';
+        if (propios.length && (detenida || propios.some(({ estado }) => estado === 'rechazado'))) this.avisar('');
     },
 
     aceptado({ registro, respuesta }) {
@@ -352,10 +359,11 @@ export default (config) => ({
             return;
         }
 
-        this.aviso =
+        this.avisar(
             centimos(respuesta.total) === registro.total
                 ? 'Pedido enviado.'
-                : `Pedido enviado. Un precio cambió: son ${soles(centimos(respuesta.total))} en lugar de ${soles(registro.total)}.`;
+                : `Pedido enviado. Un precio cambió: son ${soles(centimos(respuesta.total))} en lugar de ${soles(registro.total)}.`,
+        );
         this.$wire.$refresh();
     },
 });

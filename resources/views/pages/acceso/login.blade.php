@@ -2,6 +2,7 @@
 
 use App\Services\Acceso\AccesoPorCorreo;
 use App\Services\Acceso\VinculoDispositivo;
+use App\Support\Menu;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -29,12 +30,12 @@ new #[Title('Ingresar')] class extends Component
      */
     public function with(VinculoDispositivo $vinculo): array
     {
-        return ['equipoVinculado' => $vinculo->actual() !== null];
+        return ['equipoVinculado' => ! Menu::soloApp() && $vinculo->actual() !== null];
     }
 };
 ?>
 
-<x-acceso titulo="Ingresar" bajada="Para dueños y administradores de local.">
+<x-acceso titulo="Ingresar" :bajada="App\Support\Menu::soloApp() ? 'Para el dueño y el contador. El personal usa la app del celular.' : 'Para dueños y administradores de local.'">
     <form wire:submit="entrar" class="flex flex-col gap-4">
         <x-campo nombre="email" etiqueta="Correo" type="email" autocomplete="username" autofocus />
         <x-campo nombre="password" etiqueta="Contraseña" type="password" autocomplete="current-password" />

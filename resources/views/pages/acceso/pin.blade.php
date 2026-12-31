@@ -85,7 +85,7 @@ new #[Title('Entrar con PIN')] class extends Component
             </div>
 
             @error('pin')
-                <p class="aviso aviso-peligro" role="alert"><x-icono nombre="alerta" class="mt-0.5" /> <span>{{ $message }}</span></p>
+                <x-tostada tipo="peligro">{{ $message }}</x-tostada>
             @enderror
 
             <div class="grid grid-cols-3 gap-3">

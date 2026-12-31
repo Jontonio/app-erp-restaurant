@@ -21,24 +21,37 @@ class AccesoPorCorreo
     ) {}
 
     /**
-     * Ingreso de dueños y administradores de local.
+     * Ingreso al panel de quienes tienen correo.
      *
      * @throws ValidationException
      */
     public function entrar(string $email, string $password): void
     {
-        $this->intentar('web', $email, $password, function (User $user): ?string {
-            $rol = $this->empresaActual->ejecutarComo($user->empresa, fn (): ?Rol => $user->rol());
-
-            return match (true) {
-                ! $user->activo => 'Tu usuario está desactivado.',
-                $user->empresa->estado !== EstadoEmpresa::Activa => 'La empresa está suspendida.',
-                $rol === null || $rol->entraConPin() => 'Tu usuario entra con PIN en un equipo del local.',
-                default => null,
-            };
-        });
+        $this->intentar('web', $email, $password, fn (User $user): ?string => $this->motivoDeRechazo($user) ?? $this->fueraDelPanel($user));
 
         session()->forget(AccesoPorPin::SESION_DISPOSITIVO);
+    }
+
+    /**
+     * Por qué alguien que acertó su contraseña no puede entrar con correo; nulo si puede.
+     */
+    public function motivoDeRechazo(User $user): ?string
+    {
+        $rol = $this->empresaActual->ejecutarComo($user->empresa, fn (): ?Rol => $user->rol());
+
+        return match (true) {
+            ! $user->activo => 'Tu usuario está desactivado.',
+            $user->empresa->estado !== EstadoEmpresa::Activa => 'La empresa está suspendida.',
+            $rol === null || $rol->entraConPin() => 'Tu usuario entra con PIN en un equipo del local.',
+            default => null,
+        };
+    }
+
+    private function fueraDelPanel(User $user): ?string
+    {
+        return $this->empresaActual->ejecutarComo($user->empresa, fn (): bool => $user->rol()->entraAlPanel())
+            ? null
+            : 'Tu usuario trabaja en la app del celular. Aquí solo entran el dueño y el contador.';
     }
 
     /**

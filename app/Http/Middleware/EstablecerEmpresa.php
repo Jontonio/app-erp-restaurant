@@ -46,6 +46,11 @@ class EstablecerEmpresa
 
         $this->empresaActual->establecer($user->empresa);
 
+        if (! ($user->rol()?->entraAlPanel() ?? true)) {
+            $this->cerrarSesion();
+            abort(403, 'Tu usuario trabaja en la app del celular. Aquí solo entran el dueño y el contador.');
+        }
+
         if (! $this->sesionValida($user)) {
             $this->cerrarSesion();
 

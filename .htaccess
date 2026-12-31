@@ -1,0 +1,2 @@
+# Apache solo entrega la carpeta public. Lo demás (.env, código, copias) nunca sale por la web.
+Require all denied

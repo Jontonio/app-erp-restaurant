@@ -119,6 +119,7 @@ new #[Title('Pedido')] class extends Component
 
     public function pedirAnulacion(int $itemId): void
     {
+        $this->resetErrorBag();
         $item = $this->item($itemId);
 
         $this->cancelarAnulacion();
@@ -171,6 +172,7 @@ new #[Title('Pedido')] class extends Component
 
     public function imprimirPrecuenta(ColaImpresion $cola): void
     {
+        $this->resetErrorBag();
         abort_unless($this->puedeImprimir(), 403);
         $pedido = $this->pedido();
         abort_unless($pedido->estado->estaEnCurso(), 422);
@@ -181,6 +183,7 @@ new #[Title('Pedido')] class extends Component
 
     public function asignarRepartidor(string $usuarioId): void
     {
+        $this->resetErrorBag();
         Gate::authorize('tomar-pedido', CanalVenta::from($this->canal));
         $pedido = $this->pedido();
         abort_unless($pedido->canal === CanalVenta::Delivery && $pedido->estado->estaEnCurso(), 422);
@@ -322,7 +325,6 @@ new #[Title('Pedido')] class extends Component
             <section x-ref="porEnviar" x-intersect:enter.threshold.10="carritoVisible = true" x-intersect:leave="carritoVisible = false" class="flex flex-col gap-3 overflow-hidden rounded-xl border-2 border-marca-700 bg-superficie p-5 lg:col-start-2 lg:row-start-2">
                 <h2 class="subtitulo flex items-center justify-between gap-3">Por enviar <span x-show="unidades" x-text="unidades" class="rounded-full bg-marca-100 px-3 py-0.5 text-base text-marca-800"></span></h2>
 
-                <p x-show="aviso" x-text="aviso" role="status" class="aviso-exito rounded-lg border px-3 py-2"></p>
                 <p x-show="items.length === 0" class="text-tinta-suave">Toca un plato para agregarlo.</p>
 
                 <ul class="flex flex-col divide-y divide-borde">
@@ -363,7 +365,6 @@ new #[Title('Pedido')] class extends Component
                     </div>
                 @endif
 
-                <p x-show="error" x-text="error" role="alert" class="aviso-peligro rounded-lg border px-3 py-2"></p>
                 <p class="flex items-baseline justify-between border-t border-borde pt-3 text-xl font-semibold tabular-nums"><span>Total</span> <span x-text="soles(total)"></span></p>
                 <x-boton type="button" x-on:click="enviar()" x-bind:disabled="! puedeEnviar" class="min-h-12 text-lg">Enviar pedido</x-boton>
             </section>
@@ -430,7 +431,7 @@ new #[Title('Pedido')] class extends Component
             @endif
 
             @error('pedido')
-                <p class="text-peligro" role="alert">{{ $message }}</p>
+                <x-tostada tipo="peligro">{{ $message }}</x-tostada>
             @enderror
 
             @if ($pedido->canal !== App\Enums\CanalVenta::Salon)

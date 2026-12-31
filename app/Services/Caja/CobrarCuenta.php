@@ -38,7 +38,7 @@ use Illuminate\Support\Facades\DB;
  * misma clave devuelve la venta original.
  *
  * @phpstan-type Linea array{pedido_item_id: ?int, descripcion: string, cantidad: int, precio: string, importe: string}
- * @phpstan-type DatosCobro array{clave: string, modo: string, platos?: array<int, int>, monto?: ?string, descuento?: ?string, descuento_motivo?: ?string, pagos: list<array{medio: string, monto: string, recibido?: ?string, referencia?: ?string}>, cliente_nombre?: ?string, cliente_documento?: ?string, comprobante?: ?array{tipo: TipoDocumento, cliente: DatosCliente}}
+ * @phpstan-type DatosCobro array{clave: string, modo: string, platos?: array<int, int>, monto?: ?string, descuento?: ?string, descuento_motivo?: ?string, pagos: list<array{medio: string, monto: string, recibido?: ?string, referencia?: ?string}>, cliente_nombre?: ?string, cliente_documento?: ?string, comprobante?: ?array{tipo: TipoDocumento, cliente: DatosCliente}, imprimir?: bool}
  *
  * @phpstan-import-type DatosCliente from EmitirComprobante
  */
@@ -167,10 +167,14 @@ class CobrarCuenta
         }
 
         // Una cuenta con descuento total no lleva comprobante de pago.
-        if (isset($datos['comprobante']) && bccomp($total, '0', 2) > 0) {
-            $this->impresion->comprobante($this->emitir->handle($venta, $datos['comprobante']['tipo'], $datos['comprobante']['cliente'], $cajero), $cajero);
-        } else {
-            $this->impresion->notaVenta($venta, $cajero);
+        $comprobante = isset($datos['comprobante']) && bccomp($total, '0', 2) > 0
+            ? $this->emitir->handle($venta, $datos['comprobante']['tipo'], $datos['comprobante']['cliente'], $cajero)
+            : null;
+
+        if ($datos['imprimir'] ?? true) {
+            $comprobante === null
+                ? $this->impresion->notaVenta($venta, $cajero)
+                : $this->impresion->comprobante($comprobante, $cajero);
         }
 
         $this->registrarEnPedido($pedido, $subtotal, $division);

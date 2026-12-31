@@ -79,6 +79,7 @@ new #[Title('Equipos')] class extends Component
     <h1 class="titulo">Equipos</h1>
     <x-aviso />
 
+    @unless (App\Support\Menu::soloApp())
     <form wire:submit="vincular" class="flex max-w-lg flex-col gap-4 tarjeta p-5">
         <div>
             <h2 class="subtitulo">Vincular este equipo</h2>
@@ -97,6 +98,12 @@ new #[Title('Equipos')] class extends Component
 
         <x-boton wire:loading.attr="disabled">Vincular y cerrar mi sesión</x-boton>
     </form>
+    @endunless
+
+    <div class="max-w-lg tarjeta p-5">
+        <h2 class="subtitulo">Vincular la app del celular</h2>
+        <p class="text-sm text-tinta-suave">En la app escribe la dirección <strong>{{ request()->getSchemeAndHttpHost().request()->getBaseUrl() }}</strong>, tu correo y tu contraseña. El equipo aparecerá en esta lista y desde aquí lo puedes desvincular.</p>
+    </div>
 
     <ul class="divide-y divide-borde tarjeta">
         @forelse ($dispositivos as $dispositivo)

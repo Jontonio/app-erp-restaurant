@@ -103,6 +103,7 @@ new #[Title('Compras')] class extends Component
 
     public function agregarLinea(): void
     {
+        $this->resetErrorBag();
         if (count($this->lineas) < self::MAXIMO_LINEAS) {
             $this->lineas[] = ['articulo' => '', 'cantidad' => '', 'contenido' => '1', 'importe' => '', 'con_igv' => true];
         }
@@ -451,7 +452,7 @@ new #[Title('Compras')] class extends Component
             <p class="text-lg">Total: <strong>{{ $soles($totalEscrito) }}</strong> <span class="text-sm text-tinta-suave">Debe coincidir con el comprobante.</span></p>
 
             @error('compra')
-                <p class="text-peligro" role="alert">{{ $message }}</p>
+                <x-tostada tipo="peligro">{{ $message }}</x-tostada>
             @enderror
 
             <div class="flex gap-3">

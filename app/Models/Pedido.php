@@ -71,11 +71,12 @@ class Pedido extends Model
 
     /**
      * Dónde se entrega: las mesas, o el nombre del cliente. Una cuenta cobrada ya no
-     * ocupa mesas: se nombra la última que tuvo.
+     * ocupa mesas: se nombra la última que tuvo. En la app móvil se pide en el mostrador,
+     * también para comer en el local, y no hay mesa.
      */
     public function destino(): string
     {
-        return $this->canal === CanalVenta::Salon
+        return $this->canal === CanalVenta::Salon && ($this->mesa_id !== null || $this->mesas->isNotEmpty())
             ? 'Mesa '.($this->mesas->isEmpty() ? $this->mesa?->nombre : $this->mesas->pluck('nombre')->join(' + '))
             : "{$this->canal->etiqueta()} · {$this->cliente_nombre}";
     }

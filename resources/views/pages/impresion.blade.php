@@ -82,7 +82,7 @@ new #[Title('Impresión')] class extends Component
     </div>
 
     @error('cola')
-        <p class="text-peligro" role="alert">{{ $message }}</p>
+        <x-tostada tipo="peligro">{{ $message }}</x-tostada>
     @enderror
 
     <section class="tarjeta p-5">

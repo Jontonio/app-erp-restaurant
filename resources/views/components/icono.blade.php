@@ -43,6 +43,7 @@
         'reloj' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
         'exito' => '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9"/>',
         'alerta' => '<path d="M12 4 2.5 20h19zM12 10v4.5M12 17.3v.2"/>',
+        'celular' => '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
         'bolsa' => '<path d="M5 8h14l1 13H4zM8.5 11V7a3.5 3.5 0 0 1 7 0v4"/>',
         'moto' => '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l1.5-6H9l-3 3M16.5 11 15 6h-2.5M7 8h4"/>',
         'borrar' => '<path d="M8 5h13v14H8l-5-7zM12 9.5l5 5M17 9.5l-5 5"/>',

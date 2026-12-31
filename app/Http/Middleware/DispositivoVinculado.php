@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Services\Acceso\VinculoDispositivo;
 use App\Support\EmpresaActual;
+use App\Support\Menu;
 use Closure;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
@@ -24,6 +25,10 @@ class DispositivoVinculado
      */
     public function handle(Request $request, Closure $next): Response
     {
+        if (Menu::soloApp()) {
+            throw new AuthenticationException('El personal entra en la app del celular.', redirectTo: route('login'));
+        }
+
         $dispositivo = $this->vinculo->actual()
             ?? throw new AuthenticationException('Equipo sin vincular.', redirectTo: route('login'));
 

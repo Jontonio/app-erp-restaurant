@@ -7,6 +7,7 @@ use App\Enums\TipoDocumento;
 use App\Exceptions\FacturacionRechazada;
 use App\Models\Auditoria;
 use App\Models\Caja;
+use App\Models\Comprobante;
 use App\Models\DatosFiscales;
 use App\Models\Empresa;
 use App\Models\RegimenEmpresa;
@@ -21,6 +22,49 @@ use SensitiveParameter;
  */
 class ConfigurarFacturacion
 {
+    public function __construct(private LeerCertificado $leerCertificado) {}
+
+    /**
+     * Quién emite. El RUC solo cambia antes del primer comprobante con valor tributario; con
+     * otro RUC, la clave SOL anterior ya no sirve y se borra.
+     *
+     * @param  array{ruc: string, razon_social: string, nombre_comercial: string|null}  $negocio
+     */
+    public function negocio(array $negocio): void
+    {
+        DB::transaction(function () use ($negocio): void {
+            $empresa = Empresa::whereKey(app(EmpresaActual::class)->idObligatorio())->lockForUpdate()->firstOrFail();
+            $antes = $empresa->only(['ruc', 'razon_social', 'nombre_comercial']);
+
+            if ($empresa->ruc !== $negocio['ruc']) {
+                if ($this->rucFijo()) {
+                    throw new FacturacionRechazada("Ya hay comprobantes emitidos con el RUC {$empresa->ruc}. Para otro RUC se crea otra empresa.");
+                }
+
+                $datos = DatosFiscales::actuales();
+
+                if ($datos->exists) {
+                    $datos->fill([
+                        'sol_usuario' => null,
+                        'sol_clave' => null,
+                        'certificado_con_ruc' => filled($datos->certificado) && $this->leerCertificado->mencionaRuc($datos->certificado, $negocio['ruc']),
+                    ])->save();
+                }
+            }
+
+            $empresa->update($negocio);
+            Auditoria::registrar('facturacion.negocio', $empresa, $antes, $negocio);
+        });
+    }
+
+    /**
+     * Los comprobantes de prueba no fijan el RUC.
+     */
+    public function rucFijo(): bool
+    {
+        return Comprobante::where('prueba', false)->exists();
+    }
+
     /**
      * @param  array{direccion: string, ubigeo: string, departamento: string, provincia: string, distrito: string}  $domicilio
      */

@@ -1,3 +1,3 @@
 @if (session('aviso'))
-    <p class="aviso aviso-exito" role="status"><x-icono nombre="exito" class="mt-0.5" /> <span>{{ session('aviso') }}</span></p>
+    <x-tostada>{{ session('aviso') }}</x-tostada>
 @endif

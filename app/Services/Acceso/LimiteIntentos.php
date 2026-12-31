@@ -27,6 +27,11 @@ class LimiteIntentos
         }
     }
 
+    public function restantes(string $clave): int
+    {
+        return RateLimiter::remaining($clave, self::MAXIMO);
+    }
+
     public function limpiar(string $clave): void
     {
         RateLimiter::clear($clave);

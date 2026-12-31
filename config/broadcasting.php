@@ -42,9 +42,9 @@ return [
                 'useTLS' => env('REVERB_SCHEME', 'https') === 'https',
             ],
             'client_options' => [
-                // Si Reverb no responde, guardar un cambio no debe quedar esperando.
+                // Reverb está en el mismo servidor: si no responde enseguida, la venta no lo espera.
                 'connect_timeout' => 1,
-                'timeout' => 2,
+                'timeout' => 1,
             ],
         ],
 

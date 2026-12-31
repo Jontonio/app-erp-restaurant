@@ -11,6 +11,7 @@ use App\Models\ProductoLocal;
 use App\Models\Variante;
 use App\Services\Carta\GuardarProducto;
 use App\Support\EmpresaActual;
+use App\Support\Menu;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -214,6 +215,11 @@ new #[Title('Producto')] class extends Component
         $this->resetErrorBag();
         $this->estacionId = $configuracion?->estacion_id;
         $this->disponible = $configuracion?->disponible ?? $this->productoId === null;
+
+        // La app no usa cocina: la estación se pone sola y no se pregunta.
+        if (Menu::soloApp()) {
+            $this->estacionId ??= Estacion::where('local_id', $local->id)->where('activo', true)->orderBy('id')->value('id');
+        }
 
         if ($this->productoId === null) {
             return;
@@ -442,7 +448,9 @@ new #[Title('Producto')] class extends Component
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-campo nombre="nombre" etiqueta="Nombre" />
-                    <x-campo nombre="nombreCorto" etiqueta="Nombre corto" ayuda="Para la comanda y los botones. Opcional." maxlength="30" />
+                    @unless (Menu::soloApp())
+                        <x-campo nombre="nombreCorto" etiqueta="Nombre corto" ayuda="Para la comanda y los botones. Opcional." maxlength="30" />
+                    @endunless
                     <x-campo nombre="categoriaId" etiqueta="Categoría">
                         <select id="categoriaId" wire:model="categoriaId" class="{{ $caja }}">
                             @foreach ($categorias as $categoria)
@@ -513,7 +521,7 @@ new #[Title('Producto')] class extends Component
                 <input type="checkbox" wire:model="disponible" class="size-5"> Se vende en este local
             </label>
 
-            @if ($tipo === 'simple')
+            @if ($tipo === 'simple' && ! Menu::soloApp())
                 <x-campo nombre="estacionId" etiqueta="Estación que lo prepara">
                     <select id="estacionId" wire:model="estacionId" class="{{ $caja }}">
                         <option value="">Elige una estación</option>
@@ -533,6 +541,7 @@ new #[Title('Producto')] class extends Component
                             <input type="text" wire:model="variantes.{{ $i }}.nombre" placeholder="1/4" @disabled(! $puedeComun) class="{{ $caja }}">
                         </label>
                         @foreach (App\Enums\CanalVenta::cases() as $canal)
+                            @continue ($canal === App\Enums\CanalVenta::Delivery && Menu::soloApp())
                             <label class="text-sm">{{ $canal->etiqueta() }}
                                 <input type="text" inputmode="decimal" id="precio-{{ $i }}-{{ $canal->value }}" wire:model="variantes.{{ $i }}.precios.{{ $canal->value }}" class="{{ $caja }}">
                             </label>
@@ -593,7 +602,7 @@ new #[Title('Producto')] class extends Component
             <section class="flex flex-col gap-4 tarjeta p-5">
                 <div>
                     <h2 class="subtitulo">Opciones y extras</h2>
-                    <p class="text-sm text-tinta-suave">Con mínimo 1 el mozo está obligado a elegir (pecho o pierna). Con mínimo 0 son extras.</p>
+                    <p class="text-sm text-tinta-suave">Con mínimo 1 hay que elegir (pecho o pierna). Con mínimo 0 son extras.</p>
                 </div>
 
                 @foreach ($grupos as $g => $grupo)
@@ -638,7 +647,7 @@ new #[Title('Producto')] class extends Component
         @endif
 
         @if ($errors->any())
-            <p class="text-peligro" role="alert">No se guardó: revisa los campos marcados.</p>
+            <x-tostada tipo="peligro">No se guardó: revisa los campos marcados.</x-tostada>
         @endif
 
         <div><x-boton wire:loading.attr="disabled">Guardar producto</x-boton></div>

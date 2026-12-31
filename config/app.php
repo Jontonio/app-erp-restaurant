@@ -67,6 +67,9 @@ return [
 
     'timezone' => env('APP_TIMEZONE', 'America/Lima'),
 
+    // Deja en el menú solo lo que administra la app de pedido y cobro (App\Support\Menu).
+    'menu_solo_app' => (bool) env('MENU_SOLO_APP', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

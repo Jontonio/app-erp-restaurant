@@ -46,9 +46,17 @@ class LeerCertificado
         return [
             'certificado' => $this->exportarLlave($llave).$pemCertificado,
             'certificado_titular' => mb_substr($this->titular($datos['subject']), 0, 255),
-            'certificado_con_ruc' => str_contains((string) json_encode($datos['subject']), $ruc),
+            'certificado_con_ruc' => $this->mencionaRuc($certificado, $ruc),
             'certificado_vence_at' => $vence,
         ];
+    }
+
+    /**
+     * El certificado guardado o recién leído nombra ese RUC.
+     */
+    public function mencionaRuc(#[SensitiveParameter] OpenSSLCertificate|string $certificado, string $ruc): bool
+    {
+        return str_contains((string) json_encode(openssl_x509_parse($certificado)['subject'] ?? []), $ruc);
     }
 
     /**

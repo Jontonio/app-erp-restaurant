@@ -118,7 +118,7 @@ new #[Title('Envíos a SUNAT')] class extends Component
 
     private function baja(int $id): Correccion
     {
-        Gate::authorize(Permiso::GestionarCajas->value);
+        Gate::authorize(Permiso::VerComprobantes->value);
         $this->resetErrorBag();
 
         return Correccion::where('local_id', $this->localElegido()->id)->whereNotNull('estado')->findOrFail($id);
@@ -126,7 +126,7 @@ new #[Title('Envíos a SUNAT')] class extends Component
 
     private function envio(int $id): EnvioSunat
     {
-        Gate::authorize(Permiso::GestionarCajas->value);
+        Gate::authorize(Permiso::VerComprobantes->value);
         $this->resetErrorBag();
 
         return EnvioSunat::where('local_id', $this->localElegido()->id)->findOrFail($id);
@@ -147,7 +147,7 @@ new #[Title('Envíos a SUNAT')] class extends Component
     <x-avisos-sunat :$avisos :$local :enlace="false" />
 
     @error('envio')
-        <p class="aviso-peligro rounded-lg border px-4 py-3" role="alert">{{ $message }}</p>
+        <x-tostada tipo="peligro">{{ $message }}</x-tostada>
     @enderror
 
     <fieldset class="flex flex-wrap gap-2">
@@ -192,7 +192,7 @@ new #[Title('Envíos a SUNAT')] class extends Component
                     @if (($pendiente && $envio->resumen_id === null) || $envio->estado === App\Enums\EstadoSunat::Revisar)
                         <x-boton type="button" tipo="secundario" wire:click="reintentar({{ $envio->id }})" wire:loading.attr="disabled">Enviar ahora</x-boton>
                     @endif
-                    @if (in_array($envio->estado, [App\Enums\EstadoSunat::Rechazado, App\Enums\EstadoSunat::Vencido], true) && $envio->comprobante->origen === null && $envio->comprobante->anulacion === null)
+                    @if (in_array($envio->estado, [App\Enums\EstadoSunat::Rechazado, App\Enums\EstadoSunat::Vencido], true) && $envio->comprobante->origen === null && auth()->user()->can(App\Enums\Permiso::OperarCaja->value) && $envio->comprobante->anulacion === null)
                         <a href="{{ route('caja.corregir', ['local' => $local->id, 'numero' => $envio->comprobante->codigo()]) }}" class="inline-flex min-h-11 items-center px-2 enlace">Emitir otro</a>
                     @endif
                 </li>

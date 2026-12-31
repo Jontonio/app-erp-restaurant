@@ -15,7 +15,7 @@
             <path class="text-aji-400" d="M13 9h2v2h2v2h2v2h-2v2h-2v2h-2v-2h-2v-2H9v-2h2v-2h2z" />
         </svg>
 
-        <p class="relative mt-auto hidden max-w-md p-10 font-titulo text-3xl leading-tight font-semibold lg:block">El pedido sale de la mesa y llega a cocina y caja al instante.</p>
+        <p class="relative mt-auto hidden max-w-md p-10 font-titulo text-3xl leading-tight font-semibold lg:block">{{ App\Support\Menu::soloApp() ? 'Tu carta, tus ventas y tus comprobantes en un solo lugar.' : 'El pedido sale de la mesa y llega a cocina y caja al instante.' }}</p>
         <div class="greca relative" aria-hidden="true"></div>
     </div>
 

@@ -68,6 +68,7 @@ new #[Title('Estaciones')] class extends Component
 
     public function alternar(int $id): void
     {
+        $this->resetErrorBag();
         $estacion = $this->estacion($id);
 
         if ($estacion->activo && ProductoLocal::where('estacion_id', $estacion->id)->exists()) {
@@ -129,7 +130,7 @@ new #[Title('Estaciones')] class extends Component
     </form>
 
     @error('estaciones')
-        <p class="text-peligro" role="alert">{{ $message }}</p>
+        <x-tostada tipo="peligro">{{ $message }}</x-tostada>
     @enderror
 
     <ul class="divide-y divide-borde tarjeta">

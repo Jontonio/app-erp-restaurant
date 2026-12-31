@@ -129,7 +129,7 @@ new #[Title('Cierre del día')] class extends Component
 
                 <x-campo nombre="observacion" etiqueta="Observación (opcional)" />
                 @error('cierre')
-                    <p class="text-sm text-peligro" role="alert">{{ $message }}</p>
+                    <x-tostada tipo="peligro">{{ $message }}</x-tostada>
                 @enderror
                 <x-boton wire:loading.attr="disabled" wire:confirm="¿Cerrar el día? No se puede deshacer.">Cerrar el día</x-boton>
             </form>

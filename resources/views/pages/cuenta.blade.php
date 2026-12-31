@@ -60,11 +60,13 @@ new #[Title('Mi cuenta')] class extends Component
         <x-boton wire:loading.attr="disabled">Guardar</x-boton>
     </form>
 
+    @unless (auth()->user()->rol() === App\Enums\Rol::Contador)
     <form wire:submit="guardarPin" class="flex flex-col gap-4 border-t border-borde pt-6">
-        <h2 class="subtitulo">PIN de autorización</h2>
-        <p class="text-tinta-suave">{{ auth()->user()->pin ? 'Ya tienes un PIN.' : 'Todavía no tienes un PIN.' }} Con él autorizas en la tableta del mozo que se anule un plato enviado.</p>
+        <h2 class="subtitulo">{{ App\Support\Menu::soloApp() ? 'PIN de la app' : 'PIN de autorización' }}</h2>
+        <p class="text-tinta-suave">{{ auth()->user()->pin ? 'Ya tienes un PIN.' : 'Todavía no tienes un PIN.' }} {{ App\Support\Menu::soloApp() ? 'Con él entras a la app del celular y autorizas anulaciones.' : 'Con él autorizas en la tableta del mozo que se anule un plato enviado.' }}</p>
         <x-campo nombre="clave" etiqueta="Contraseña" type="password" autocomplete="current-password" />
         <x-campo nombre="pin" etiqueta="PIN nuevo de 4 dígitos" type="password" inputmode="numeric" maxlength="4" autocomplete="off" />
         <x-boton tipo="secundario" wire:loading.attr="disabled">Guardar PIN</x-boton>
     </form>
+    @endunless
 </main>

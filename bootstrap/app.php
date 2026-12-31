@@ -1,8 +1,10 @@
 <?php
 
+use App\Exceptions\ErrorDeApp;
 use App\Http\Middleware\DispositivoVinculado;
 use App\Http\Middleware\EstablecerEmpresa;
 use App\Services\Acceso\VinculoDispositivo;
+use App\Support\Menu;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -32,7 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectTo(
             guests: fn (Request $request): string => match (true) {
                 $request->is('plataforma', 'plataforma/*') => route('plataforma.login'),
-                $request->hasCookie(VinculoDispositivo::COOKIE) => route('acceso.pin'),
+                ! Menu::soloApp() && $request->hasCookie(VinculoDispositivo::COOKIE) => route('acceso.pin'),
                 default => route('login'),
             },
             users: fn (Request $request): string => route(
@@ -50,4 +52,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // La app móvil espera siempre un código y un mensaje.
+        $exceptions->dontReport(ErrorDeApp::class);
+        $exceptions->render(fn (Throwable $e, Request $request) => $request->is('api/v1/*') ? ErrorDeApp::desde($e)->render() : null);
     })->create();

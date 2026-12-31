@@ -240,6 +240,30 @@
         @apply border-info-borde bg-info-suave text-info-fuerte;
     }
 
+    .tostada {
+        @apply pointer-events-auto flex w-full items-start gap-3 rounded-xl border border-borde bg-superficie py-3 pr-3 pl-4 shadow-lg motion-safe:animate-[tostada_180ms_ease-out];
+    }
+
+    .tostada-icono {
+        @apply grid size-9 shrink-0 place-items-center rounded-full;
+    }
+
+    .tostada-exito .tostada-icono {
+        @apply bg-exito-suave text-exito;
+    }
+
+    .tostada-alerta .tostada-icono {
+        @apply bg-alerta-suave text-alerta-fuerte;
+    }
+
+    .tostada-peligro .tostada-icono {
+        @apply bg-peligro-suave text-peligro;
+    }
+
+    .tostada-info .tostada-icono {
+        @apply bg-info-suave text-info;
+    }
+
     .insignia {
         @apply inline-flex shrink-0 items-center gap-1 rounded-full border border-transparent px-2.5 py-0.5 text-sm font-medium whitespace-nowrap;
     }
@@ -302,5 +326,12 @@
 @media print {
     body {
         background: white;
+    }
+}
+
+@keyframes tostada {
+    from {
+        opacity: 0;
+        transform: translateY(-0.5rem);
     }
 }

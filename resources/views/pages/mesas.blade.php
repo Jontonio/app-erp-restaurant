@@ -286,7 +286,7 @@ new #[Title('Mesas')] class extends Component
                     </div>
 
                     @error('mesa')
-                        <p class="aviso aviso-peligro" role="alert"><x-icono nombre="alerta" class="mt-0.5" /> <span>{{ $message }}</span></p>
+                        <x-tostada tipo="peligro">{{ $message }}</x-tostada>
                     @enderror
 
                     @if ($pedido && ! $modo && ! $porUnir)
