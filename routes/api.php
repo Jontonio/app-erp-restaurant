@@ -48,7 +48,7 @@ Route::prefix('v1')->name('app.')->group(function () {
         Route::post('/ventas/cotizar', [VentasController::class, 'cotizar'])->name('cotizar');
 
         Route::middleware('can:'.Permiso::OperarCaja->value)->group(function () {
-            Route::get('/clientes/consulta', [NegocioController::class, 'cliente'])->name('cliente');
+            Route::get('/clientes/consulta', [NegocioController::class, 'cliente'])->middleware('throttle:30,1')->name('cliente');
             Route::post('/caja/abrir', [CajaController::class, 'abrir'])->name('caja.abrir');
             Route::post('/caja/cerrar', [CajaController::class, 'cerrar'])->name('caja.cerrar');
 

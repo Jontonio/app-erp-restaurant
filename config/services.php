@@ -28,6 +28,11 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Autocompleta el cliente de la app por su DNI o RUC. Vacío, solo recuerda a los ya facturados.
+    'consulta_documentos' => [
+        'url' => env('CONSULTA_DOCUMENTOS_URL', 'https://api-consulta-info.profito.io'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

@@ -185,7 +185,8 @@ Instalación, procesos y datos de prueba: `README.md`.
 - La app recibe el dinero en céntimos enteros (`app/Support/Centimos.php`).
 - Las ventas y los pagos llevan clave de idempotencia: repetir el pedido no debe duplicarlos.
 - Lo que cambia entre negocios se guarda en `ConfiguracionApp` y se edita en Gestión > App móvil. No escribir nada de un negocio en el código.
-- Pendiente: PDF del comprobante para WhatsApp, consulta de RUC/DNI y confirmación automática de Yape/Plin.
+- El cliente se autocompleta por DNI o RUC: primero los ya facturados y luego `ConsultaDocumentos` (`CONSULTA_DOCUMENTOS_URL`).
+- Pendiente: confirmación automática de Yape/Plin.
 
 ## Acceso
 

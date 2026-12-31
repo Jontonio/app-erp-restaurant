@@ -14,6 +14,7 @@ use App\Models\Producto;
 use App\Models\Scopes\EmpresaScope;
 use App\Services\AppMovil\CartaDeApp;
 use App\Services\AppMovil\ComprobantesDeApp;
+use App\Services\AppMovil\ConsultaDocumentos;
 use App\Services\Facturacion\TasaVigente;
 use App\Support\EmpresaActual;
 use Illuminate\Http\JsonResponse;
@@ -80,14 +81,18 @@ class NegocioController extends Controller
     /**
      * Último nombre y dirección con que se le emitió un comprobante a ese documento.
      */
-    public function cliente(Request $request): JsonResponse
+    public function cliente(Request $request, ConsultaDocumentos $consulta): JsonResponse
     {
-        $datos = $request->validate(['tipo' => ['required', Rule::in(['dni', 'ruc'])], 'numero' => ['required', 'digits_between:8,11']]);
+        $datos = $request->validate(['tipo' => ['required', Rule::in(['dni', 'ruc'])], 'numero' => ['required', $request->input('tipo') === 'ruc' ? 'digits:11' : 'digits:8']]);
         $comprobante = Comprobante::where('cliente_tipo', $datos['tipo'] === 'dni' ? DocumentoIdentidad::Dni : DocumentoIdentidad::Ruc)
             ->where('cliente_numero', $datos['numero'])
             ->latest('id')
-            ->first(['cliente_numero', 'cliente_nombre', 'cliente_direccion'])
-            ?? throw new ErrorDeApp(404, 'no_encontrado', 'No se encontró ese documento.');
+            ->first(['cliente_numero', 'cliente_nombre', 'cliente_direccion']);
+
+        if ($comprobante === null) {
+            return response()->json($consulta->buscar($datos['tipo'], $datos['numero'])
+                ?? throw new ErrorDeApp(404, 'no_encontrado', 'No se encontró ese documento.'));
+        }
 
         return response()->json([
             'numero' => $comprobante->cliente_numero,
