@@ -172,3 +172,33 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Run `vendor/bin/pest` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
 
 </laravel-boost-guidelines>
+
+# ERP para restaurantes
+
+Instalación, procesos y datos de prueba: `README.md`.
+
+## App móvil (`../erp-pos-app`)
+
+- Rutas en `routes/api.php` (`/api/v1`), controladores en `app/Http/Controllers/AppMovil`, lógica en `app/Services/AppMovil`.
+- El contrato es `src/api/esquemas.ts` de la app. Si cambia una respuesta, cambiar los dos proyectos.
+- Sin pago confirmado no se emite ni se imprime ningún comprobante.
+- La app recibe el dinero en céntimos enteros (`app/Support/Centimos.php`).
+- Las ventas y los pagos llevan clave de idempotencia: repetir el pedido no debe duplicarlos.
+- Lo que cambia entre negocios se guarda en `ConfiguracionApp` y se edita en Gestión > App móvil. No escribir nada de un negocio en el código.
+- Pendiente: PDF del comprobante para WhatsApp, consulta de RUC/DNI y confirmación automática de Yape/Plin.
+
+## Acceso
+
+- `MENU_SOLO_APP=true`: al panel entran solo el dueño y el contador (`Rol::entraAlPanel()`), y `app/Support/Menu.php` oculta lo que la app no usa. No borrar esos módulos: siguen activos con `false`.
+- El PIN es de 4 dígitos.
+
+## Facturación
+
+- Se usa `greenter/lite` directo. No instalar `laravel-greenter`: envuelve la misma librería.
+- El certificado y la clave SOL viven solo en el ERP, nunca en la app ni en el repositorio.
+- La tasa de IGV sale de `tasas_impuesto` según el régimen y la fecha. No escribirla en el código. Restaurante MYPE: 10.5% hasta el 31/12/2026 y 15% durante 2027; para 2028 hay que cargar la tasa que corresponda.
+- El RUC ya no se cambia después del primer comprobante real.
+
+## Avisos
+
+Los mensajes salen como tostadas (`resources/js/tostadas.js`). Los errores de un campo van junto al campo.
